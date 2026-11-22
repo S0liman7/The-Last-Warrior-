@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wolf"
+display_name = "Frost Wolf"
+health_points = 3
+awareness = 380.0
+warning_seconds = 0.35
+recovery_seconds = 0.8
+patrol_speed = 46.0
+body_size = Vector2(44,28)
+body_center = Vector2(0,-15)
+accent = Color(0.66,0.86,1,1)

@@ -1,0 +1,62 @@
+{
+	"engine": "4.7.2-stable (official)",
+	"label": "before",
+	"renderer": "NVIDIA GeForce GTX 1650",
+	"results": {
+		"enemy_crowd": {
+			"draw_calls": 1513.1,
+			"figure_draw_ms": 6.423,
+			"figure_flushes": 28.0,
+			"figures": 14,
+			"fps": 42.2,
+			"frame_ms": 23.702,
+			"physics_ms": 3.3,
+			"process_ms": 35.375,
+			"slowest_1pct_ms": 28.762
+		},
+		"forest_road": {
+			"draw_calls": 521.9,
+			"figure_draw_ms": 0.89,
+			"figure_flushes": 4.0,
+			"figures": 2,
+			"fps": 90.8,
+			"frame_ms": 11.01,
+			"physics_ms": 1.005,
+			"process_ms": 21.414,
+			"slowest_1pct_ms": 17.751
+		},
+		"kagemaru_clones": {
+			"draw_calls": 637.5,
+			"figure_draw_ms": 1.264,
+			"figure_flushes": 5.1,
+			"figures": 1,
+			"fps": 91.3,
+			"frame_ms": 10.952,
+			"physics_ms": 2.86,
+			"process_ms": 15.469,
+			"slowest_1pct_ms": 17.792
+		},
+		"kurogane_demon": {
+			"draw_calls": 419.4,
+			"figure_draw_ms": 0.621,
+			"figure_flushes": 2.0,
+			"figures": 1,
+			"fps": 130.9,
+			"frame_ms": 7.641,
+			"physics_ms": 0.814,
+			"process_ms": 11.624,
+			"slowest_1pct_ms": 11.868
+		},
+		"yukiko_spin": {
+			"draw_calls": 462.0,
+			"figure_draw_ms": 0.883,
+			"figure_flushes": 2.0,
+			"figures": 1,
+			"fps": 124.2,
+			"frame_ms": 8.05,
+			"physics_ms": 0.93,
+			"process_ms": 12.316,
+			"slowest_1pct_ms": 13.204
+		}
+	}
+}

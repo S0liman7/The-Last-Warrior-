@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://identity/kagemaru.tres" id="1_2qq13"]
+
+[resource]
+script = ExtResource("1")
+title = "The Bamboo Shadow"
+phase_message = "Kagemaru splits into shadows. Only the real one casts a shadow on the ground."
+accent = Color(0.6, 0.45, 0.86, 1)
+identity = ExtResource("1_2qq13")
+health_points = 30
+defeat_seconds = 2.2
+body_size = Vector2(30, 60)
+body_center = Vector2(0, -30)
+hurt_size = Vector2(38, 66)
+hurt_center = Vector2(0, -33)

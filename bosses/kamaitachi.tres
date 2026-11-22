@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://identity/kamaitachi.tres" id="1_3gkx1"]
+
+[resource]
+script = ExtResource("1")
+id = "kamaitachi"
+display_name = "Kamaitachi"
+title = "The Sickle Wind"
+phase_message = "Two more whirlwinds answer the weasel's call."
+accent = Color(0.75, 0.92, 1, 1)
+identity = ExtResource("1_3gkx1")
+health_points = 24
+intro_seconds = 2.2
+defeat_seconds = 2.0
+body_size = Vector2(30, 44)
+body_center = Vector2(0, -22)
+hurt_size = Vector2(40, 50)
+hurt_center = Vector2(0, -26)

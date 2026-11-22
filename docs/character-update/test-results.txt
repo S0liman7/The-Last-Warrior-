@@ -1,0 +1,289 @@
+THE LAST DELIVERY - COURIER POLISH / 2026-10-16 / GODOT 4.7.2
+SOURCE REGRESSION (actual output; import progress omitted)
+TITLE READY
+PASS: Courier lands on solid ground in the test room
+PASS: Controlled acceleration moves the courier
+PASS: Holding jump produces a higher jump than tapping
+PASS: Dash is locked at the start
+PASS: Overlapping damage removes one HP during invulnerability
+PASS: Tending a lantern restores health and records a checkpoint
+PASS: Staff active window damages the forward hurtbox
+PASS: One swing cannot damage the same enemy twice
+PASS: A later swing can hit the target again
+PASS: Death fades and respawns with full health
+PASS: Death preserves ability and keepsake while recording the death
+PASS: Respawn uses the active lantern location
+PASS: A dangerous drop damages once and returns to temporary safe ground
+VERTICAL SLICE: 0 failures
+PASS: Title screen is the configured initial state
+PASS: New adventure confirmation does not itself change progress
+PASS: Safe solid arrival in h0
+PASS: Camera bounded to h0
+PASS: Safe solid arrival in h1
+PASS: Camera bounded to h1
+PASS: Safe solid arrival in keeper
+PASS: Camera bounded to keeper
+PASS: Safe solid arrival in h2
+PASS: Camera bounded to h2
+PASS: Safe solid arrival in f0
+PASS: Camera bounded to f0
+PASS: Safe solid arrival in f1
+PASS: Camera bounded to f1
+PASS: Safe solid arrival in f2
+PASS: Camera bounded to f2
+PASS: Safe solid arrival in matriarch
+PASS: Camera bounded to matriarch
+PASS: Safe solid arrival in t0
+PASS: Camera bounded to t0
+PASS: Safe solid arrival in t1
+PASS: Camera bounded to t1
+PASS: Safe solid arrival in warden
+PASS: Camera bounded to warden
+PASS: Safe solid arrival in beacon
+PASS: Camera bounded to beacon
+PASS: Safe solid arrival in secret_letters
+PASS: Camera bounded to secret_letters
+PASS: Safe solid arrival in secret_stars
+PASS: Camera bounded to secret_stars
+PASS: All fourteen discovered rooms are tracked once
+PASS: Eastern boundary stays locked before dash
+PASS: First shrine grants and permanently records dash
+PASS: Dash acquisition pauses for a short instruction
+PASS: Dash acquisition opens the required route boundary
+PASS: Works exit is physically locked without power
+PASS: Lever opens the gate and records permanent power
+PASS: A return gate opens from its far side
+PASS: Opened Works shortcut reconnects to the Hollow
+PASS: The unlocked shortcut works in the reverse direction
+PASS: Unique keepsake cannot be collected repeatedly
+PASS: Unknown keepsake IDs are rejected
+PASS: Pause freezes platforms and active play time
+PASS: Settings work while the world remains paused
+PASS: Moving platforms resume after pause
+PASS: Tab closes the map even when a menu button has focus
+PASS: A recall bell returns the lift to its safe landing
+PASS: Pause freezes enemy projectiles
+PASS: Room changes clear temporary projectiles
+PASS: Final checkpoint sits directly before the boss
+PASS: Boss encounter closes both arena boundaries
+PASS: Boss awakens and shows its health bar
+PASS: Warden cycles all three telegraphed attacks
+PASS: Pausing during a boss attack freezes its attack clock
+PASS: Dying in the boss fight returns safely to the final shrine
+PASS: Boss retry creates a fresh encounter
+PASS: Victory records the boss and reopens the arena
+PASS: Defeated boss stops attacking and hides its health bar
+PASS: Reloading a defeated boss room cannot trap the player
+PASS: Delivering the core reaches the completion screen
+PASS: Completion stops active play-time recording
+PASS: Return to Title works after the ending
+PASS: Progress writes an atomic local JSON save
+PASS: Atomic saving replaces an existing file successfully
+PASS: Valid JSON save reloads successfully
+PASS: Loading restores abilities, victory and completed state
+PASS: A completed save loads at the shrine near the ending
+PASS: Malformed save data is rejected without crashing
+PASS: Missing save is handled gracefully
+PASS: Unsafe checkpoint coordinates cannot be loaded
+PASS: New adventure resets all permanent progression
+ADVENTURE INTEGRATION: 71 checks, 0 failures
+PASS: Ballistic route reaches the exit in h0
+PASS: Ballistic route reaches the exit in h1
+PASS: Reachable support below h1 / secret_letters
+PASS: Ballistic route reaches the exit in h2
+PASS: Reachable support below h2 / dash_shrine
+PASS: Ballistic route reaches the exit in f0
+PASS: Ballistic route reaches the exit in f1
+PASS: Reachable support below f1 / works_power
+PASS: Ballistic route reaches the exit in f2
+PASS: Reachable support below f2 / bell
+PASS: Ballistic route reaches the exit in t0
+PASS: Reachable support below t0 / secret_stars
+PASS: Ballistic route reaches the exit in t1
+PASS: Ballistic route reaches the exit in warden
+PASS: Ballistic route reaches the exit in beacon
+PASS: Reachable support below beacon / delivery
+PASS: Ballistic route reaches the exit in secret_letters
+PASS: Reachable support below secret_letters / h1
+PASS: Reachable support below secret_letters / letter
+PASS: Ballistic route reaches the exit in secret_stars
+PASS: Reachable support below secret_stars / t0
+PASS: Reachable support below secret_stars / star
+PASS: Ballistic route reaches the exit in keeper
+PASS: Ballistic route reaches the exit in matriarch
+PASS: Opening gap is achievable without dash (actual physics)
+PASS: Dash practice gap is achievable after the shrine (actual physics)
+PASS: Shrine's ascending stone steps are achievable (actual physics)
+PASS: Final high bridge is achievable with dash (actual physics)
+PASS: Coyote time accepts a jump shortly after leaving stone
+PASS: Jump buffer fires a press made just before landing
+PASS: Dash cannot cross the solid unpowered gate
+PASS: Moving lift carries the courier without sliding off
+TRAVERSAL: 32 checks, 0 failures
+PASS: Dash has a compact 2–4 pose trail, direction 1
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimages are spaced by world distance
+PASS: A fading afterimage stays at its original world position
+PASS: Animation preserves the existing dash distance
+PASS: Trail spawning stops when the movement dash ends
+PASS: Afterimages expire cleanly
+PASS: Dash has a compact 2–4 pose trail, direction -1
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimages are spaced by world distance
+PASS: A fading afterimage stays at its original world position
+PASS: Animation preserves the existing dash distance
+PASS: Trail spawning stops when the movement dash ends
+PASS: Afterimages expire cleanly
+PASS: Air dash captures the correct directional pose, direction -1
+PASS: An airborne dash consumes its real readiness
+PASS: An expired cooldown cannot grant a second airborne dash
+PASS: Landing restores the airborne dash after cooldown
+PASS: Air dash captures the correct directional pose, direction 1
+PASS: An airborne dash consumes its real readiness
+PASS: An expired cooldown cannot grant a second airborne dash
+PASS: Landing restores the airborne dash after cooldown
+PASS: A left swing hits the visible forward target and leaves the rear target unharmed
+PASS: A mirrored swing still deals damage only once
+PASS: WIND is not READY while control is locked
+PASS: WIND is not READY during hurt
+PASS: Attack anticipation cannot be dash-cancelled
+PASS: Attack recovery consistently allows a dash cancel
+PASS: Dash cancel disables staff damage and discards a queued swing
+PASS: Cancelled attack buffer cannot create extra damage events
+PASS: First ground strike starts with a harmless anticipation
+PASS: Staff hitbox is enabled only during the active contact window
+PASS: Pause freezes an active staff strike
+PASS: Buffered recovery input produces the returning ground strike
+PASS: Ground attacks have different, returning weapon arcs
+PASS: Hurt immediately cleans up the cancelled attack hitbox
+PASS: Hurt has priority over attack and dash presentation
+PASS: Falling attack uses the compact, correctly mirrored air pose
+PASS: Air attack preserves airborne steering
+PASS: Landing during a swing does not swap or restart its animation
+PASS: Dashing into a wall stops the burst and its trail
+PASS: A blocked dash cannot spawn trailing snapshots later
+PASS: Taking damage interrupts the dash and clears its effects
+PASS: Death takes priority and removes active dash images
+PASS: Respawn begins with full health and no lingering effects
+PASS: Room transitions clear world-fixed trails and impact flashes
+PASS: An early v1 save encounters both new bosses normally
+PASS: A midgame v1 save retains upgrades and skips only the newly passed boss
+PASS: A late v1 save receives sensible defaults for both inserted bosses
+PASS: Subsequent saves use the updated version
+COMBAT POLISH: 52 checks, 0 failures
+PASS: keeper: encounter waits beyond a safe checkpoint landing
+PASS: keeper: entrance locks controls before combat begins
+PASS: keeper: introduction is harmless
+PASS: keeper: health bar and reveal use the correct name
+PASS: keeper: entrance animation pauses
+PASS: keeper: combat starts after control has been restored
+PASS: keeper: arena closes both boundaries
+PASS: keeper: marked attacks give a harmless warning
+PASS: keeper: hazard telegraph pauses at the same location
+PASS: keeper: half health produces the distinct armour/wing transition
+PASS: keeper: phase transition pauses and resumes cleanly
+PASS: keeper: phase change clears leftover hazards
+PASS: keeper: player death cancels boss attack timers immediately
+PASS: keeper: player death cancels lingering danger immediately
+PASS: keeper: death returns to a nearby shrine with full health
+PASS: keeper: retry restores initial health, phase and state
+PASS: keeper: defeat saves victory and opens the route
+PASS: keeper: defeat disables every damaging/vulnerable boss area
+PASS: keeper: victory cancels active danger
+PASS: keeper: mechanical/energy animation stops after defeat
+PASS: keeper: saved victory never recreates a blocking boss
+PASS: matriarch: encounter waits beyond a safe checkpoint landing
+PASS: matriarch: entrance locks controls before combat begins
+PASS: matriarch: introduction is harmless
+PASS: matriarch: health bar and reveal use the correct name
+PASS: matriarch: entrance animation pauses
+PASS: matriarch: combat starts after control has been restored
+PASS: matriarch: arena closes both boundaries
+PASS: matriarch: marked attacks give a harmless warning
+PASS: matriarch: hazard telegraph pauses at the same location
+PASS: matriarch: half health produces the distinct armour/wing transition
+PASS: matriarch: phase transition pauses and resumes cleanly
+PASS: matriarch: phase change clears leftover hazards
+PASS: matriarch: player death cancels boss attack timers immediately
+PASS: matriarch: player death cancels lingering danger immediately
+PASS: matriarch: death returns to a nearby shrine with full health
+PASS: matriarch: retry restores initial health, phase and state
+PASS: matriarch: defeat saves victory and opens the route
+PASS: matriarch: defeat disables every damaging/vulnerable boss area
+PASS: matriarch: victory cancels active danger
+PASS: matriarch: mechanical/energy animation stops after defeat
+PASS: matriarch: saved victory never recreates a blocking boss
+PASS: warden: encounter waits beyond a safe checkpoint landing
+PASS: warden: entrance locks controls before combat begins
+PASS: warden: introduction is harmless
+PASS: warden: health bar and reveal use the correct name
+PASS: warden: entrance animation pauses
+PASS: warden: combat starts after control has been restored
+PASS: warden: arena closes both boundaries
+PASS: warden: marked attacks give a harmless warning
+PASS: warden: hazard telegraph pauses at the same location
+PASS: warden: half health produces the distinct armour/wing transition
+PASS: warden: phase transition pauses and resumes cleanly
+PASS: warden: phase change clears leftover hazards
+PASS: warden: player death cancels boss attack timers immediately
+PASS: warden: player death cancels lingering danger immediately
+PASS: warden: death returns to a nearby shrine with full health
+PASS: warden: retry restores initial health, phase and state
+PASS: warden: defeat saves victory and opens the route
+PASS: warden: defeat disables every damaging/vulnerable boss area
+PASS: warden: victory cancels active danger
+PASS: warden: mechanical/energy animation stops after defeat
+PASS: warden: saved victory never recreates a blocking boss
+PASS: All three victories survive a version-2 save/reload
+PASS: Keeper gates the existing dash shrine, not the other way round
+PASS: Matriarch integrates between the Works and the Spire
+ENCOUNTER LIFECYCLE: 66 checks, 0 failures
+INPUT VICTORY: keeper attempt 1 player HP 3 frames 1077 dash unlocked false
+INPUT VICTORY: matriarch attempt 1 player HP 4 frames 1323 dash unlocked true
+INPUT VICTORY: warden attempt 1 player HP 5 frames 2632 dash unlocked true
+BOSS INPUT PLAYTHROUGHS: 0 failures
+All seven source checks passed, including normal-input boss victories.
+
+WINDOWS HEADLESS
+BUILD PASS: Packed main scene and title load
+BUILD PASS: Pack includes music and effects
+BUILD PASS: Exported courier moves on packed terrain
+BUILD PASS: Packed keeper encounter starts
+BUILD PASS: Packed keeper hazard resource loads
+BUILD PASS: keeper victory clears hazards and opens the packed arena
+BUILD PASS: Packed matriarch encounter starts
+BUILD PASS: Packed matriarch hazard resource loads
+BUILD PASS: matriarch victory clears hazards and opens the packed arena
+BUILD PASS: Packed warden encounter starts
+BUILD PASS: Packed warden hazard resource loads
+BUILD PASS: warden victory clears hazards and opens the packed arena
+BUILD PASS: Exported game reaches its ending
+BUILD PASS: Exported Return to Title works
+WINDOWS EXPORT SMOKE: 0 failures
+
+WINDOWS GRAPHICAL / OPENGL / DUMMY AUDIO
+BUILD PASS: Packed main scene and title load
+BUILD PASS: Pack includes music and effects
+BUILD PASS: Exported courier moves on packed terrain
+BUILD PASS: Packed keeper encounter starts
+BUILD PASS: Packed keeper hazard resource loads
+BUILD PASS: keeper victory clears hazards and opens the packed arena
+BUILD PASS: Packed matriarch encounter starts
+BUILD PASS: Packed matriarch hazard resource loads
+BUILD PASS: matriarch victory clears hazards and opens the packed arena
+BUILD PASS: Packed warden encounter starts
+BUILD PASS: Packed warden hazard resource loads
+BUILD PASS: warden victory clears hazards and opens the packed arena
+BUILD PASS: Exported game reaches its ending
+BUILD PASS: Exported Return to Title works
+WINDOWS EXPORT SMOKE: 0 failures
+
+PLAYER SCENE EDITOR PREVIEW: exit 0, no script errors.
+MOVIE MAKER / staged character showcase
+CHARACTER SHOWCASE: completed
+808 frames at 60 FPS (movie length: 00:00:13:28), recorded in 00:00:28 (46% of real-time speed).
+CPU render time: 5.46 seconds (average: 6.75 ms/frame)
+GPU render time: 4.24 seconds (average: 5.25 ms/frame)
+Encoding time: 9.44 seconds (average: 11.68 ms/frame)

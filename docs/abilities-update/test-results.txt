@@ -1,0 +1,1190 @@
+ABILITIES UPDATE (1.2) - RAW VERIFICATION OUTPUT
+Run 14 November 2026, Godot 4.7.2 stable official ed1daf0bf, Windows x64, NVIDIA GeForce GTX 1650.
+Source checks: headless, --fixed-fps 60, one process per script.
+
+===== res://tests/load_all.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOAD scripts/art.gd true
+LOAD scripts/background.gd true
+LOAD scripts/boss.gd true
+LOAD scripts/boss_arena.gd true
+LOAD scripts/boss_base.gd true
+LOAD scripts/boss_bellfin.gd true
+LOAD scripts/boss_hazard.gd true
+LOAD scripts/boss_keeper.gd true
+LOAD scripts/boss_matriarch.gd true
+LOAD scripts/boss_pose.gd true
+LOAD scripts/boss_postmaster.gd true
+LOAD scripts/boss_profile.gd true
+LOAD scripts/boss_rook.gd true
+LOAD scripts/boss_visual.gd true
+LOAD scripts/build_verifier.gd true
+LOAD scripts/controls.gd true
+LOAD scripts/conveyor.gd true
+LOAD scripts/courier_abilities.gd true
+LOAD scripts/courier_rig.gd true
+LOAD scripts/courier_skins.gd true
+LOAD scripts/courier_style.gd true
+LOAD scripts/dash_pose.gd true
+LOAD scripts/enemy.gd true
+LOAD scripts/enemy_drifter.gd true
+LOAD scripts/enemy_guard.gd true
+LOAD scripts/enemy_profile.gd true
+LOAD scripts/enemy_shardling.gd true
+LOAD scripts/enemy_spore.gd true
+LOAD scripts/enemy_tactical.gd true
+LOAD scripts/enemy_visual.gd true
+LOAD scripts/enemy_weaver.gd true
+LOAD scripts/foreground.gd true
+LOAD scripts/health_pips.gd true
+LOAD scripts/interactable.gd true
+LOAD scripts/lantern_tether.gd true
+LOAD scripts/main.gd true
+LOAD scripts/moving_platform.gd true
+LOAD scripts/paper_dart.gd true
+LOAD scripts/player.gd true
+LOAD scripts/player_combat.gd true
+LOAD scripts/player_effects.gd true
+LOAD scripts/player_visual.gd true
+LOAD scripts/postal_anchor.gd true
+LOAD scripts/postal_city.gd true
+LOAD scripts/postal_enemy.gd true
+LOAD scripts/postal_enemy_visual.gd true
+LOAD scripts/progress.gd true
+LOAD scripts/projectile.gd true
+LOAD scripts/room.gd true
+LOAD scripts/sound.gd true
+LOAD scripts/staff_swing.gd true
+LOAD scripts/terrain.gd true
+LOAD scripts/world_data.gd true
+LOAD scripts/world_details.gd true
+LOAD scripts/world_fx.gd true
+LOAD scripts/components/health.gd true
+LOAD scripts/components/hurtbox.gd true
+LOAD scripts/components/strike_area.gd true
+LOAD ui/dart_pips.gd true
+LOAD ui/interface.gd true
+LOAD ui/letter_illustration.gd true
+LOAD ui/map_view.gd true
+LOAD ui/paper_grain.gd true
+LOAD ui/postal_hud.gd true
+LOAD ui/prompt_bar.gd true
+LOAD ui/screen_tint.gd true
+LOAD ui/title_stage.gd true
+LOAD tools/generate_audio.gd true
+TITLE READY
+[stderr bytes: 0]
+
+===== res://tests/vertical_slice.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS: Courier lands on solid ground in the test room
+PASS: Controlled acceleration moves the courier
+PASS: Holding jump produces a higher jump than tapping
+PASS: Dash is locked at the start
+PASS: Overlapping damage removes one HP during invulnerability
+PASS: Tending a lantern restores health and records a checkpoint
+PASS: Staff active window damages the forward hurtbox
+PASS: One swing cannot damage the same enemy twice
+PASS: A later swing can hit the target again
+PASS: Death fades and respawns with full health
+PASS: Death preserves ability and keepsake while recording the death
+PASS: Respawn uses the active lantern location
+PASS: A dangerous drop damages once and returns to temporary safe ground
+VERTICAL SLICE: 0 failures
+[stderr bytes: 0]
+
+===== res://tests/traversal_test.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS: Ballistic route reaches the exit in h0
+PASS: Reachable support below h0 / wind_permit
+PASS: Ballistic route reaches the exit in h1
+PASS: Reachable support below h1 / secret_letters
+PASS: Ballistic route reaches the exit in h2
+PASS: Reachable support below h2 / wind_permit
+PASS: Ballistic route reaches the exit in f0
+PASS: Ballistic route reaches the exit in f1
+PASS: Reachable support below f1 / works_power
+PASS: Ballistic route reaches the exit in f2
+PASS: Reachable support below f2 / bell
+PASS: Ballistic route reaches the exit in t0
+PASS: Reachable support below t0 / secret_stars
+PASS: Ballistic route reaches the exit in t1
+PASS: Ballistic route reaches the exit in warden
+PASS: Ballistic route reaches the exit in beacon
+PASS: Reachable support below beacon / delivery
+PASS: Ballistic route reaches the exit in secret_letters
+PASS: Reachable support below secret_letters / h1
+PASS: Reachable support below secret_letters / letter
+PASS: Ballistic route reaches the exit in secret_stars
+PASS: Reachable support below secret_stars / t0
+PASS: Reachable support below secret_stars / star
+PASS: Ballistic route reaches the exit in keeper
+PASS: Ballistic route reaches the exit in matriarch
+PASS: Opening gap is achievable without dash (actual physics)
+PASS: Dash practice gap is achievable after the shrine (actual physics)
+PASS: Shrine's ascending stone steps are achievable (actual physics)
+PASS: Final high bridge is achievable with dash (actual physics)
+PASS: Coyote time accepts a jump shortly after leaving stone
+PASS: Jump buffer fires a press made just before landing
+PASS: Dash cannot cross the solid unpowered gate
+PASS: Moving lift carries the courier without sliding off
+TRAVERSAL: 33 checks, 0 failures
+[stderr bytes: 0]
+
+===== res://tests/combat_polish_test.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS: Dash has a compact 2–4 pose trail, direction 1
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimages are spaced by world distance
+PASS: A fading afterimage stays at its original world position
+PASS: Animation preserves the existing dash distance
+PASS: Trail spawning stops when the movement dash ends
+PASS: Afterimages expire cleanly
+PASS: Dash has a compact 2–4 pose trail, direction -1
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimage freezes the actual mirrored dash pose
+PASS: Afterimages are spaced by world distance
+PASS: A fading afterimage stays at its original world position
+PASS: Animation preserves the existing dash distance
+PASS: Trail spawning stops when the movement dash ends
+PASS: Afterimages expire cleanly
+PASS: Air dash captures the correct directional pose, direction -1
+PASS: An airborne dash consumes its real readiness
+PASS: An expired cooldown cannot grant a second airborne dash
+PASS: Landing restores the airborne dash after cooldown
+PASS: Air dash captures the correct directional pose, direction 1
+PASS: An airborne dash consumes its real readiness
+PASS: An expired cooldown cannot grant a second airborne dash
+PASS: Landing restores the airborne dash after cooldown
+PASS: A left swing hits the visible forward target and leaves the rear target unharmed
+PASS: A mirrored swing still deals damage only once
+PASS: WIND is not READY while control is locked
+PASS: WIND is not READY during hurt
+PASS: Attack anticipation cannot be dash-cancelled
+PASS: Attack recovery consistently allows a dash cancel
+PASS: Dash cancel disables staff damage and discards a queued swing
+PASS: Cancelled attack buffer cannot create extra damage events
+PASS: First ground strike starts with a harmless anticipation
+PASS: Staff hitbox is enabled only during the active contact window
+PASS: Pause freezes an active staff strike
+PASS: Buffered recovery input produces the returning ground strike
+PASS: Ground attacks have different, returning weapon arcs
+PASS: Hurt immediately cleans up the cancelled attack hitbox
+PASS: Hurt has priority over attack and dash presentation
+PASS: Falling attack uses the compact, correctly mirrored air pose
+PASS: Air attack preserves airborne steering
+PASS: Landing during a swing does not swap or restart its animation
+PASS: Dashing into a wall stops the burst and its trail
+PASS: A blocked dash cannot spawn trailing snapshots later
+PASS: Taking damage interrupts the dash and clears its effects
+PASS: Death takes priority and removes active dash images
+PASS: Respawn begins with full health and no lingering effects
+PASS: Room transitions clear world-fixed trails and impact flashes
+PASS: An early v1 save encounters both new bosses normally
+PASS: A midgame v1 save retains upgrades and skips only the newly passed boss
+PASS: A late v1 save receives sensible defaults for both inserted bosses
+PASS: Subsequent saves use the postal-city schema
+COMBAT POLISH: 52 checks, 0 failures
+[stderr bytes: 0]
+
+===== res://tests/postal_slice.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+POSTAL SLICE PASS: Representative room starts safely on postal terrain
+POSTAL SLICE PASS: Fresh adventure starts with sealed movement permits
+POSTAL SLICE PASS: Exit prevents permanently missing the early movement lessons
+POSTAL SLICE PASS: Saffron coat and deep teal scarf use the playable shared rig
+POSTAL SLICE PASS: Wind permit unlocks through the real interaction/dialogue
+POSTAL SLICE PASS: Lantern reel unlocks through the real interaction/dialogue
+POSTAL SLICE PASS: Reel dialogue contains the real typed tutorial pages
+POSTAL SLICE PASS: Both permits open the first route
+POSTAL SLICE PASS: Predictable visible in-range anchor selection
+POSTAL SLICE PASS: Q readiness uses the actual ability conditions
+POSTAL SLICE PASS: Q pulls the real CharacterBody2D through physics
+POSTAL SLICE PASS: Tether cannot restore an expended airborne dash
+POSTAL SLICE PASS: Pause freezes the tether clock
+POSTAL SLICE PASS: Arrival consumes the single airborne tether
+POSTAL SLICE PASS: Release momentum is capped
+POSTAL SLICE PASS: Practice tether crosses the real roof gap and lands safely
+POSTAL SLICE PASS: Only landing refreshes the airborne tether charge
+POSTAL SLICE PASS: A solid obstruction rejects the anchor
+POSTAL SLICE PASS: Q cannot pull through a solid wall
+POSTAL SLICE PASS: Damage interrupts tether and deactivates attack contact
+POSTAL SLICE PASS: Room transition clears tether targets, thread and arrival effect
+POSTAL SLICE PASS: Transition arrives on safe solid ground
+POSTAL SLICE PASS: Skitter defeated with normal movement/jump/hook input and ordinary HP
+POSTAL SLICE: 23 checks, 0 failures; duel HP 5
+[stderr bytes: 0]
+
+===== res://tests/postal_tether_test.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TETHER PASS: Directional selection predictably prefers the left anchor
+TETHER PASS: Left tether moves through real physics and mirrors the reaching pose
+TETHER PASS: Jump cancellation keeps both airborne restrictions consumed
+TETHER PASS: Cancelled pull has bounded upward/release momentum
+TETHER PASS: Up selects the upper clear anchor
+TETHER PASS: Down selects the lower clear anchor
+TETHER PASS: An anchor beyond the 300-pixel interaction range cannot report READY
+TETHER PASS: A wall introduced during a pull stops motion and cancels the thread
+TETHER PASS: Attack cancels tether into the actual airborne hook swing
+TETHER PASS: Tether cancellation cannot create overlapping hidden attacks
+TETHER PASS: Dash consistently cancels tether and takes animation priority
+TETHER PASS: Dash after tether cannot refresh either airborne charge
+TETHER PASS: Map pauses the thread even if Q is released during the menu
+TETHER PASS: Releasing Q while paused cancels safely after resuming
+TETHER PASS: Death interrupts the pull, clears effects and takes visual priority
+TETHER PASS: Retry restores a clean tether without removing the earned reel
+POSTAL TETHER: 16 checks, 0 failures
+[stderr bytes: 0]
+
+===== res://tests/postal_enemy_test.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+POSTAL ENEMY PASS: Umbrella blocks frontal contact with a distinct block response
+POSTAL ENEMY PASS: Umbrella accepts a rear strike
+POSTAL ENEMY PASS: Umbrella lowers its shield for preparation and recovery
+POSTAL ENEMY PASS: Hurt interrupts a regular enemy's active strike
+POSTAL ENEMY PASS: Cable Weaver visibly warns before descending
+POSTAL ENEMY PASS: Weaver locks its target and is harmless during the cable warning
+POSTAL ENEMY PASS: Weaver completes a finite descent and enters recovery
+POSTAL ENEMY PASS: Weaver pauses at ground-level hook range
+POSTAL ENEMY PASS: Off-camera Weaver cannot begin an ambush even inside its test awareness radius
+POSTAL ENEMY PASS: Paper Ray folds before diving
+POSTAL ENEMY PASS: Ray dive direction does not track after its warning starts
+POSTAL ENEMY PASS: Ray enters a guaranteed recovery after its pass
+POSTAL ENEMY PASS: Paper Ray descends into standing melee range
+POSTAL ENEMY PASS: Ink Spitter charges before releasing a glob
+POSTAL ENEMY PASS: Ink glob uses one fixed marked landing
+POSTAL ENEMY PASS: Ink landing warning is visible before damage is enabled
+POSTAL ENEMY PASS: Spore/ink warning lifetime pauses
+POSTAL ENEMY PASS: One emitter cannot stack extra ink patches
+POSTAL ENEMY PASS: Emitter defeat immediately clears its lingering ink
+POSTAL ENEMY PASS: Room cap limits patches to three
+POSTAL ENEMY PASS: Bell warning precedes a visible, temporary speed/recovery buff
+POSTAL ENEMY PASS: Bell defeat ends its aura immediately without changing HP ownership
+POSTAL ENEMY PASS: Ram plants its wheels for a long visible windup
+POSTAL ENEMY PASS: A missed Ram charge stops against an actual solid wall
+POSTAL ENEMY PASS: Wall stun deactivates Ram contact and cannot pass through the wall
+POSTAL ENEMY PASS: Mimic visibly opens before leaping
+POSTAL ENEMY PASS: Mimic performs its finite leap attack
+POSTAL ENEMY PASS: Mimic leap uses real gravity-aware movement
+POSTAL ENEMY PASS: Mimic remains open and vulnerable after landing
+POSTAL ENEMY INPUT VICTORY: skitter HP 5 frames 90
+POSTAL ENEMY PASS: Normal-input victory against skitter
+POSTAL ENEMY INPUT VICTORY: umbrella HP 5 frames 96
+POSTAL ENEMY PASS: Normal-input victory against umbrella
+POSTAL ENEMY INPUT VICTORY: ink HP 5 frames 60
+POSTAL ENEMY PASS: Normal-input victory against ink
+POSTAL ENEMY INPUT VICTORY: cable HP 4 frames 177
+POSTAL ENEMY PASS: Normal-input victory against cable
+POSTAL ENEMY INPUT VICTORY: ray HP 5 frames 124
+POSTAL ENEMY PASS: Normal-input victory against ray
+POSTAL ENEMY INPUT VICTORY: mimic HP 5 frames 60
+POSTAL ENEMY PASS: Normal-input victory against mimic
+POSTAL ENEMY INPUT VICTORY: bell HP 5 frames 60
+POSTAL ENEMY PASS: Normal-input victory against bell
+POSTAL ENEMY INPUT VICTORY: ram HP 5 frames 126
+POSTAL ENEMY PASS: Normal-input victory against ram
+POSTAL ENEMY INPUT VICTORY: placed Umbrella + Bell HP 5 frames 162
+POSTAL ENEMY PASS: Placed complementary two-enemy encounter is beatable
+POSTAL ENEMY INPUT VICTORY: three-role fixture HP 5 frames 209
+POSTAL ENEMY PASS: Three-role support/melee fixture is beatable with ordinary HP
+POSTAL ENEMIES: 39 checks, 0 failures
+[stderr bytes: 0]
+
+===== res://tests/postal_adventure_test.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+POSTAL ADVENTURE PASS: Fourteen connected postal rooms retain a compact scope
+POSTAL ADVENTURE PASS: Room has an explicit purpose: h0
+POSTAL ADVENTURE PASS: Room connection names a real destination: h0
+POSTAL ADVENTURE PASS: Room connection names a real destination: h0
+POSTAL ADVENTURE PASS: Safe grounded arrival: h0
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: h0
+POSTAL ADVENTURE PASS: Room has an explicit purpose: h1
+POSTAL ADVENTURE PASS: Room connection names a real destination: h1
+POSTAL ADVENTURE PASS: Room connection names a real destination: h1
+POSTAL ADVENTURE PASS: Safe grounded arrival: h1
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: h1
+POSTAL ADVENTURE PASS: Room has an explicit purpose: h2
+POSTAL ADVENTURE PASS: Room connection names a real destination: h2
+POSTAL ADVENTURE PASS: Room connection names a real destination: h2
+POSTAL ADVENTURE PASS: Safe grounded arrival: h2
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: h2
+POSTAL ADVENTURE PASS: Room has an explicit purpose: f0
+POSTAL ADVENTURE PASS: Room connection names a real destination: f0
+POSTAL ADVENTURE PASS: Room connection names a real destination: f0
+POSTAL ADVENTURE PASS: Safe grounded arrival: f0
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: f0
+POSTAL ADVENTURE PASS: Room has an explicit purpose: f1
+POSTAL ADVENTURE PASS: Room connection names a real destination: f1
+POSTAL ADVENTURE PASS: Room connection names a real destination: f1
+POSTAL ADVENTURE PASS: Safe grounded arrival: f1
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: f1
+POSTAL ADVENTURE PASS: Room has an explicit purpose: f2
+POSTAL ADVENTURE PASS: Room connection names a real destination: f2
+POSTAL ADVENTURE PASS: Room connection names a real destination: f2
+POSTAL ADVENTURE PASS: Safe grounded arrival: f2
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: f2
+POSTAL ADVENTURE PASS: Room has an explicit purpose: t0
+POSTAL ADVENTURE PASS: Room connection names a real destination: t0
+POSTAL ADVENTURE PASS: Room connection names a real destination: t0
+POSTAL ADVENTURE PASS: Safe grounded arrival: t0
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: t0
+POSTAL ADVENTURE PASS: Room has an explicit purpose: t1
+POSTAL ADVENTURE PASS: Room connection names a real destination: t1
+POSTAL ADVENTURE PASS: Room connection names a real destination: t1
+POSTAL ADVENTURE PASS: Safe grounded arrival: t1
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: t1
+POSTAL ADVENTURE PASS: Room has an explicit purpose: warden
+POSTAL ADVENTURE PASS: Room connection names a real destination: warden
+POSTAL ADVENTURE PASS: Room connection names a real destination: warden
+POSTAL ADVENTURE PASS: Safe grounded arrival: warden
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: warden
+POSTAL ADVENTURE PASS: Room has an explicit purpose: beacon
+POSTAL ADVENTURE PASS: Room connection names a real destination: beacon
+POSTAL ADVENTURE PASS: Room connection names a real destination: beacon
+POSTAL ADVENTURE PASS: Safe grounded arrival: beacon
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: beacon
+POSTAL ADVENTURE PASS: Room has an explicit purpose: secret_letters
+POSTAL ADVENTURE PASS: Room connection names a real destination: secret_letters
+POSTAL ADVENTURE PASS: Room connection names a real destination: secret_letters
+POSTAL ADVENTURE PASS: Safe grounded arrival: secret_letters
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: secret_letters
+POSTAL ADVENTURE PASS: Room has an explicit purpose: secret_stars
+POSTAL ADVENTURE PASS: Room connection names a real destination: secret_stars
+POSTAL ADVENTURE PASS: Room connection names a real destination: secret_stars
+POSTAL ADVENTURE PASS: Safe grounded arrival: secret_stars
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: secret_stars
+POSTAL ADVENTURE PASS: Room has an explicit purpose: keeper
+POSTAL ADVENTURE PASS: Room connection names a real destination: keeper
+POSTAL ADVENTURE PASS: Room connection names a real destination: keeper
+POSTAL ADVENTURE PASS: Safe grounded arrival: keeper
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: keeper
+POSTAL ADVENTURE PASS: Room has an explicit purpose: matriarch
+POSTAL ADVENTURE PASS: Room connection names a real destination: matriarch
+POSTAL ADVENTURE PASS: Room connection names a real destination: matriarch
+POSTAL ADVENTURE PASS: Safe grounded arrival: matriarch
+POSTAL ADVENTURE PASS: Camera is bounded by finished room dimensions: matriarch
+POSTAL ADVENTURE PASS: Exactly eight postal enemy archetypes are placed in the live world
+POSTAL ADVENTURE PASS: Post office restores health and records its permanent checkpoint
+POSTAL ADVENTURE PASS: Friendly conversations show short typed pages and pause nearby threats
+POSTAL ADVENTURE PASS: Active play time excludes conversation pause
+POSTAL ADVENTURE PASS: Escape can skip a conversation cleanly
+POSTAL ADVENTURE PASS: Pump route starts visibly locked
+POSTAL ADVENTURE PASS: Valve opens the service gate and keeps a legacy flag alias
+POSTAL ADVENTURE PASS: Valve visibly lowers the water level as well as changing progression
+POSTAL ADVENTURE PASS: Powered parcel lift runs on the saved pump state
+POSTAL ADVENTURE PASS: Actual Q arrival powers the high express-lift relay
+POSTAL ADVENTURE PASS: Express lift reconnects to the canal entrance safely
+POSTAL ADVENTURE PASS: Letter is supported by an actual reachable ledge: letter
+POSTAL ADVENTURE PASS: Collected envelope shows its person/location story: letter
+POSTAL ADVENTURE PASS: Letter ID cannot be collected twice: letter
+POSTAL ADVENTURE PASS: Recipient completes the delivery and shows a unique illustration: letter
+POSTAL ADVENTURE PASS: A completed delivery cannot duplicate its reward: letter
+POSTAL ADVENTURE PASS: Letter is supported by an actual reachable ledge: bell
+POSTAL ADVENTURE PASS: Collected envelope shows its person/location story: bell
+POSTAL ADVENTURE PASS: Letter ID cannot be collected twice: bell
+POSTAL ADVENTURE PASS: Recipient completes the delivery and shows a unique illustration: bell
+POSTAL ADVENTURE PASS: A completed delivery cannot duplicate its reward: bell
+POSTAL ADVENTURE PASS: Letter is supported by an actual reachable ledge: star
+POSTAL ADVENTURE PASS: Collected envelope shows its person/location story: star
+POSTAL ADVENTURE PASS: Letter ID cannot be collected twice: star
+POSTAL ADVENTURE PASS: Recipient completes the delivery and shows a unique illustration: star
+POSTAL ADVENTURE PASS: A completed delivery cannot duplicate its reward: star
+POSTAL ADVENTURE PASS: All three optional deliveries are individually tracked
+POSTAL ADVENTURE PASS: Delivery reward unlocks the courier scarf palette
+POSTAL ADVENTURE PASS: Schema-3 progress writes atomically to the dedicated QA file
+POSTAL ADVENTURE PASS: Schema-3 reload preserves both abilities and completed deliveries
+POSTAL ADVENTURE PASS: Permanent boss and shortcut changes survive reload
+POSTAL ADVENTURE PASS: Continue loads the saved postal terminal through the real menu command
+POSTAL ADVENTURE PASS: Pause remains keyboard accessible
+POSTAL ADVENTURE PASS: Music, SFX, shake and scarf settings have a validated round trip
+POSTAL ADVENTURE PASS: Controls can be opened from pause without unpausing the world
+POSTAL ADVENTURE PASS: Discovered map pauses all gameplay
+POSTAL ADVENTURE PASS: An existing version-2 adventure loads through explicit migration
+POSTAL ADVENTURE PASS: Migration retains collected items and grants the newly added route tool
+POSTAL ADVENTURE PASS: Old bosses, pump and shortcuts map to the postal milestones
+POSTAL ADVENTURE PASS: Invalid saved coordinates and unknown rooms are repaired to a safe terminal
+POSTAL ADVENTURE PASS: An unknown checkpoint falls back to the safe first post office
+POSTAL ADVENTURE PASS: Version-1 insertion migration and postal remapping compose correctly
+POSTAL ADVENTURE PASS: Unknown future save formats fail gracefully
+POSTAL ADVENTURE PASS: Malformed newly added save fields fail gracefully without a runtime conversion
+POSTAL ADVENTURE PASS: Invalid JSON disables Continue without crashing
+POSTAL ADVENTURE PASS: New Game confirms before replacing even an invalid or future save file
+POSTAL ADVENTURE PASS: Missing save files are handled gracefully
+POSTAL ADVENTURE PASS: Final delivery waits for the player's explicit interaction
+POSTAL ADVENTURE PASS: Final parcel restarts the network and reaches a proper completion screen
+POSTAL ADVENTURE PASS: Completion records optional deliveries and the final parcel
+POSTAL ADVENTURE PASS: Return to Title works after completion
+POSTAL ADVENTURE PASS: Completed saves resume safely beside the final tower route
+POSTAL ADVENTURE PASS: A defeated Postmaster cannot respawn or trap a completed save
+POSTAL ADVENTURE PASS: The ending can be replayed from a completed save
+POSTAL ADVENTURE PASS: New Adventure confirms before replacing an existing save
+POSTAL ADVENTURE PASS: Confirmed restart clears progress and plays the new introduction
+POSTAL ADVENTURE PASS: Introduction returns control to a playable first room
+POSTAL ADVENTURE: 128 checks, 0 failures
+[stderr bytes: 0]
+
+===== res://tests/postal_boss_lifecycle.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+POSTAL BOSS PASS: rook entrance reveals its name before returning control
+POSTAL BOSS PASS: rook shares health-bar layout and closes the arena
+POSTAL BOSS PASS: rook intro pauses
+POSTAL BOSS PASS: rook starts only after control returns
+POSTAL BOSS PASS: rook has three distinct, deterministic attack roles
+POSTAL BOSS PASS: rook / slash has a harmless readable preparation
+POSTAL BOSS PASS: rook / slash warnings and effect timers freeze on pause
+POSTAL BOSS PASS: rook / slash transitions into its finite strike
+POSTAL BOSS PASS: rook / slash supplies a recovery window
+POSTAL BOSS PASS: rook / slash strike deactivates during recovery
+POSTAL BOSS PASS: rook / leap has a harmless readable preparation
+POSTAL BOSS PASS: rook / leap warnings and effect timers freeze on pause
+POSTAL BOSS PASS: rook / leap transitions into its finite strike
+POSTAL BOSS PASS: rook / leap supplies a recovery window
+POSTAL BOSS PASS: rook / leap strike deactivates during recovery
+POSTAL BOSS PASS: rook / hook has a harmless readable preparation
+POSTAL BOSS PASS: rook / hook warnings and effect timers freeze on pause
+POSTAL BOSS PASS: rook / hook transitions into its finite strike
+POSTAL BOSS PASS: Rook's thrown hook travels away and returns instead of lingering at the hand
+POSTAL BOSS PASS: rook / hook supplies a recovery window
+POSTAL BOSS PASS: rook / hook strike deactivates during recovery
+POSTAL BOSS PASS: rook reaches the half-health material/rhythm change
+POSTAL BOSS PASS: rook phase change cannot cause a hidden damaging strike
+POSTAL BOSS PASS: rook half-health transition pauses cleanly
+POSTAL BOSS PASS: rook resumes its familiar attack roles after the phase change
+POSTAL BOSS PASS: rook aborts immediately on courier death
+POSTAL BOSS PASS: rook death cleanup disables all lingering hazards before retry
+POSTAL BOSS PASS: rook retry rebuilds the initial boss state at its nearby terminal
+POSTAL BOSS PASS: rook retry starts with full health outside the trigger
+POSTAL BOSS PASS: rook victory records the new save flag and its stable legacy alias
+POSTAL BOSS PASS: rook victory immediately disables damage and opens both exits
+POSTAL BOSS PASS: rook victory removes temporary hazards
+POSTAL BOSS PASS: Rook completes the surrender beat and becomes a conversation
+POSTAL BOSS PASS: Rook's surrender conversation reveals the next route
+POSTAL BOSS PASS: rook defeat animation reaches a finite resting state
+POSTAL BOSS PASS: rook victory can be loaded from a real JSON file
+POSTAL BOSS PASS: rook remains defeated after reloading the room and save
+POSTAL BOSS PASS: bellfin entrance reveals its name before returning control
+POSTAL BOSS PASS: bellfin shares health-bar layout and closes the arena
+POSTAL BOSS PASS: bellfin intro pauses
+POSTAL BOSS PASS: bellfin starts only after control returns
+POSTAL BOSS PASS: bellfin has three distinct, deterministic attack roles
+POSTAL BOSS PASS: bellfin / surge has a harmless readable preparation
+POSTAL BOSS PASS: bellfin / surge warnings and effect timers freeze on pause
+POSTAL BOSS PASS: bellfin / surge transitions into its finite strike
+POSTAL BOSS PASS: bellfin / surge supplies a recovery window
+POSTAL BOSS PASS: bellfin / surge strike deactivates during recovery
+POSTAL BOSS PASS: Bellfin returns its head/side to standing hook range after surge
+POSTAL BOSS PASS: bellfin / dive has a harmless readable preparation
+POSTAL BOSS PASS: bellfin / dive warnings and effect timers freeze on pause
+POSTAL BOSS PASS: bellfin / dive transitions into its finite strike
+POSTAL BOSS PASS: bellfin / dive supplies a recovery window
+POSTAL BOSS PASS: bellfin / dive strike deactivates during recovery
+POSTAL BOSS PASS: Bellfin returns its head/side to standing hook range after dive
+POSTAL BOSS PASS: bellfin / droplets has a harmless readable preparation
+POSTAL BOSS PASS: bellfin / droplets warnings and effect timers freeze on pause
+POSTAL BOSS PASS: bellfin / droplets transitions into its finite strike
+POSTAL BOSS PASS: bellfin / droplets supplies a recovery window
+POSTAL BOSS PASS: bellfin / droplets strike deactivates during recovery
+POSTAL BOSS PASS: Bellfin returns its head/side to standing hook range after droplets
+POSTAL BOSS PASS: bellfin reaches the half-health material/rhythm change
+POSTAL BOSS PASS: bellfin phase change cannot cause a hidden damaging strike
+POSTAL BOSS PASS: bellfin half-health transition pauses cleanly
+POSTAL BOSS PASS: bellfin resumes its familiar attack roles after the phase change
+POSTAL BOSS PASS: bellfin aborts immediately on courier death
+POSTAL BOSS PASS: bellfin death cleanup disables all lingering hazards before retry
+POSTAL BOSS PASS: bellfin retry rebuilds the initial boss state at its nearby terminal
+POSTAL BOSS PASS: bellfin retry starts with full health outside the trigger
+POSTAL BOSS PASS: bellfin victory records the new save flag and its stable legacy alias
+POSTAL BOSS PASS: bellfin victory immediately disables damage and opens both exits
+POSTAL BOSS PASS: bellfin victory removes temporary hazards
+POSTAL BOSS PASS: bellfin defeat animation reaches a finite resting state
+POSTAL BOSS PASS: Bellfin victory lowers the canal and reveals the route
+POSTAL BOSS PASS: bellfin victory can be loaded from a real JSON file
+POSTAL BOSS PASS: bellfin remains defeated after reloading the room and save
+POSTAL BOSS PASS: postmaster entrance reveals its name before returning control
+POSTAL BOSS PASS: postmaster shares health-bar layout and closes the arena
+POSTAL BOSS PASS: postmaster intro pauses
+POSTAL BOSS PASS: postmaster starts only after control returns
+POSTAL BOSS PASS: postmaster has three distinct, deterministic attack roles
+POSTAL BOSS PASS: postmaster / stamp has a harmless readable preparation
+POSTAL BOSS PASS: postmaster / stamp warnings and effect timers freeze on pause
+POSTAL BOSS PASS: postmaster / stamp transitions into its finite strike
+POSTAL BOSS PASS: postmaster chamber stays closed during the active cycle
+POSTAL BOSS PASS: postmaster / stamp supplies a recovery window
+POSTAL BOSS PASS: postmaster / stamp strike deactivates during recovery
+POSTAL BOSS PASS: Postmaster opens the vulnerable parcel mechanism after stamp
+POSTAL BOSS PASS: postmaster / parcels has a harmless readable preparation
+POSTAL BOSS PASS: postmaster / parcels warnings and effect timers freeze on pause
+POSTAL BOSS PASS: postmaster / parcels transitions into its finite strike
+POSTAL BOSS PASS: postmaster chamber stays closed during the active cycle
+POSTAL BOSS PASS: postmaster / parcels supplies a recovery window
+POSTAL BOSS PASS: postmaster / parcels strike deactivates during recovery
+POSTAL BOSS PASS: Postmaster opens the vulnerable parcel mechanism after parcels
+POSTAL BOSS PASS: postmaster / letters has a harmless readable preparation
+POSTAL BOSS PASS: postmaster / letters warnings and effect timers freeze on pause
+POSTAL BOSS PASS: postmaster / letters transitions into its finite strike
+POSTAL BOSS PASS: postmaster chamber stays closed during the active cycle
+POSTAL BOSS PASS: postmaster / letters supplies a recovery window
+POSTAL BOSS PASS: postmaster / letters strike deactivates during recovery
+POSTAL BOSS PASS: Postmaster opens the vulnerable parcel mechanism after letters
+POSTAL BOSS PASS: postmaster reaches the half-health material/rhythm change
+POSTAL BOSS PASS: postmaster phase change cannot cause a hidden damaging strike
+POSTAL BOSS PASS: postmaster half-health transition pauses cleanly
+POSTAL BOSS PASS: postmaster resumes its familiar attack roles after the phase change
+POSTAL BOSS PASS: postmaster aborts immediately on courier death
+POSTAL BOSS PASS: postmaster death cleanup disables all lingering hazards before retry
+POSTAL BOSS PASS: postmaster retry rebuilds the initial boss state at its nearby terminal
+POSTAL BOSS PASS: postmaster retry starts with full health outside the trigger
+POSTAL BOSS PASS: postmaster victory records the new save flag and its stable legacy alias
+POSTAL BOSS PASS: postmaster victory immediately disables damage and opens both exits
+POSTAL BOSS PASS: postmaster victory removes temporary hazards
+POSTAL BOSS PASS: Postmaster defeat stops the actual conveyor floor velocities
+POSTAL BOSS PASS: postmaster defeat animation reaches a finite resting state
+POSTAL BOSS PASS: postmaster victory can be loaded from a real JSON file
+POSTAL BOSS PASS: postmaster remains defeated after reloading the room and save
+POSTAL BOSS LIFECYCLE: 116 checks, 0 failures
+[stderr bytes: 0]
+
+===== res://tests/postal_boss_input.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+POSTAL INPUT VICTORY: rook attempt 1 HP 5 frames 1245 dash false actual tethers 0 pull frames 0
+POSTAL INPUT VICTORY: bellfin attempt 1 HP 3 frames 1512 dash true actual tethers 0 pull frames 0
+POSTAL INPUT VICTORY: postmaster attempt 1 HP 5 frames 3840 dash true actual tethers 4 pull frames 121
+POSTAL BOSS INPUT: 0 failures
+[stderr bytes: 0]
+
+===== res://tests/polish_update_test.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+POLISH PASS: QA mode starts from default settings instead of inheriting the player's preferences
+POLISH PASS: A fresh adventure points at the wind permit
+POLISH PASS: With the permit, the hint moves to the lantern reel
+POLISH PASS: With both tools, the hint names Rook's crossing
+POLISH PASS: After Rook, the hint names the pump valve
+POLISH PASS: With the pump open, the hint names the Bellfin canal
+POLISH PASS: After Bellfin, the hint names the Postmaster
+POLISH PASS: After the Postmaster, the hint is the hand delivery
+POLISH PASS: No letters carried means no carried-letter line
+POLISH PASS: A collected, undelivered letter names its recipient
+POLISH PASS: Prompts start with keyboard names
+POLISH PASS: A terminal that has not been reached is not yet the retry point
+POLISH PASS: Walking past a terminal saves the route without pressing interact
+POLISH PASS: On the standard route passing a terminal does not heal; resting stays a choice
+POLISH PASS: The save is announced in the world as well as in the toast
+POLISH PASS: The toast explains that resting is still available
+POLISH PASS: The terminal that will be used for a retry raises its pennant
+POLISH PASS: A retry now returns to the terminal beside the boss, not the first post office
+POLISH PASS: Resting at a terminal still restores health
+POLISH PASS: Tower Window's first terminal becomes the retry point on arrival
+POLISH PASS: The second terminal in the same room takes over when it is reached
+POLISH PASS: Relaxed route adds three seals immediately, even mid-adventure
+POLISH PASS: The HUD fits eight seals inside its panel
+POLISH PASS: On the relaxed route a terminal restores health as the courier passes
+POLISH PASS: Returning to the standard route trims the extra seals without harm
+POLISH PASS: A session started on the relaxed route begins with eight seals
+POLISH PASS: The standard five seals return with the setting
+POLISH PASS: Leaving a room protects the locked courier for the length of the fade
+POLISH PASS: A hit during the fade is ignored instead of defeating a courier who cannot retry
+POLISH PASS: The transition completes with a living, controllable courier
+POLISH PASS: A new room starts with an empty effect layer that owns no collision
+POLISH PASS: Jumping kicks up dust
+POLISH PASS: Landing from a full jump raises a larger puff
+POLISH PASS: World dust stays out of the courier's own dash/impact particle list
+POLISH PASS: Enemy hit pips stay hidden until the first landed hook
+POLISH PASS: A landed hit shows remaining hits and a spark burst
+POLISH PASS: A stopped machine lets go of paper scraps and a ring
+POLISH PASS: Every effect expires on its own
+POLISH PASS: Taking damage flushes the screen edge and scatters sparks
+POLISH PASS: The last health seal turns on the low-health pulse
+POLISH PASS: Restoring health ends the low-health pulse
+POLISH PASS: Room transitions discard the previous room's effects
+POLISH PASS: The trailing bar appears full with the boss
+POLISH PASS: A boss hit scatters sparks from the struck mechanism
+POLISH PASS: A hit drops the bar at once while the pale trail lags behind
+POLISH PASS: The trail settles onto the real value
+POLISH PASS: Ordinary retries keep the ordinary message, loss 1
+POLISH PASS: Ordinary retries keep the ordinary message, loss 2
+POLISH PASS: The third loss in one room mentions the relaxed route once
+POLISH PASS: Touching the pad switches every prompt to pad names
+POLISH PASS: A half-tilted stick runs at full speed, so jump distances stay predictable
+POLISH PASS: Stick drift inside the dead zone does not move the courier
+POLISH PASS: The D-pad moves as well as the stick
+POLISH PASS: A jumps
+POLISH PASS: X swings the parcel-hook
+POLISH PASS: RB dashes
+POLISH PASS: B also dashes
+POLISH PASS: The tether readiness line names the pad button
+POLISH PASS: Holding LB tethers to the highlighted anchor
+POLISH PASS: The prompt bar carries the action; the key or button is drawn beside it
+POLISH PASS: Y reads the notice
+POLISH PASS: Route notices name pad buttons while a pad is in use
+POLISH PASS: Conversation buttons show the pad's own shortcuts
+POLISH PASS: Conversation text is written out rather than appearing at once
+POLISH PASS: The first press completes the line being written
+POLISH PASS: The next press turns the page
+POLISH PASS: Writing continues while the world stays paused
+POLISH PASS: B closes the conversation
+POLISH PASS: The press that closed the conversation does not also dash or jump
+POLISH PASS: Start pauses with a focused button
+POLISH PASS: The pause menu states the next step of the route
+POLISH PASS: A activates the focused Resume button
+POLISH PASS: Back opens the map with the same route hint
+POLISH PASS: B closes the map
+POLISH PASS: The controls page lists keyboard and controller side by side
+POLISH PASS: B steps back from Controls to the pause menu
+POLISH PASS: A key press switches the prompts back to keyboard names
+POLISH PASS: Fullscreen has its own action and starts off
+POLISH PASS: F11 toggles the fullscreen setting
+POLISH PASS: F11 toggles it back
+POLISH PASS: Settings offers shake, fullscreen and the relaxed route
+POLISH PASS: Settings opens with Back focused
+POLISH PASS: Changing the scarf keeps the cursor on the scarf button
+POLISH PASS: Fullscreen and relaxed route have a validated settings round trip
+POLISH PASS: Malformed new settings are ignored without discarding valid ones
+POLISH PASS: A QA save is written for the title summary
+POLISH PASS: The save summary reports the saved terminal and time
+POLISH PASS: The title names where Continue will resume, and the game version
+POLISH PASS: With a save present the title focuses Continue, not New Game
+POLISH PASS: Without a save the title says so and focuses New Game
+POLISH UPDATE: 90 checks, 0 failures
+[stderr bytes: 0]
+
+===== res://tests/abilities_test.gd =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ABILITY PASS: A new adventure has learned none of the four new abilities
+ABILITY PASS: Controls lists the new abilities and says where each is learned
+ABILITY PASS: Without Updraft a second press in the air does not jump
+ABILITY PASS: Without the umbrella a held press in the air does not glide
+ABILITY PASS: Without Parcel Slam, down plus attack in the air is the ordinary air swing
+ABILITY PASS: Without Paper Darts the throw button does nothing
+ABILITY PASS: The HUD keeps its two status lines until darts are learned
+ABILITY PASS: The surrendered Rook waits at the crossing
+ABILITY PASS: The first talk with Rook teaches Paper Darts inside his own conversation
+ABILITY PASS: The gift names the keyboard keys while the keyboard is in use
+ABILITY PASS: Later talks with Rook are his ordinary conversation
+ABILITY PASS: Learning darts adds a third HUD line with the throw key
+ABILITY PASS: F throws one paper dart and spends one of three
+ABILITY PASS: The courier shows a throwing pose while the legs keep their stance
+ABILITY PASS: The dart flies the way the courier faces
+ABILITY PASS: A dart strikes the first machine in its path once
+ABILITY PASS: Three throws empty the satchel
+ABILITY PASS: With no darts left the button waits
+ABILITY PASS: Three darts stop a three-seal Brass Skitter
+ABILITY PASS: Darts refold on their own after a short time
+ABILITY PASS: All three refold when left alone
+ABILITY PASS: A wall stops a dart before the machine behind it
+ABILITY PASS: A raised umbrella turns a dart away from the front
+ABILITY PASS: Pause freezes a dart in flight
+ABILITY PASS: A room change clears darts in flight
+ABILITY PASS: A room change does not refill the satchel
+ABILITY PASS: A retry starts with all three darts
+ABILITY PASS: The right trigger throws a dart
+ABILITY PASS: The HUD names the trigger while a pad is in use
+ABILITY PASS: The umbrella stand waits past Ivo's shelter in Rainworks Landing
+ABILITY PASS: Taking it teaches the glide with the keyboard's own key
+ABILITY PASS: Afterwards the stand offers the lesson again
+ABILITY PASS: A jump held from the ground never opens the umbrella
+ABILITY PASS: A jump pressed just before landing still jumps on landing; the umbrella waits
+ABILITY PASS: The umbrella waits a moment after the press
+ABILITY PASS: A press in the air, kept held, opens the umbrella and slows the fall
+ABILITY PASS: The glide pose draws the open umbrella
+ABILITY PASS: Steering keeps full running speed under the umbrella
+ABILITY PASS: Letting go closes the umbrella
+ABILITY PASS: Once closed, the courier falls normally again
+ABILITY PASS: Attacking closes the umbrella
+ABILITY PASS: Landing closes it too
+ABILITY PASS: The Updraft stand is at the start of the Parcel Lift Exchange
+ABILITY PASS: Taking it teaches the second jump
+ABILITY PASS: A second press in the air jumps again
+ABILITY PASS: The second jump is a somersault
+ABILITY PASS: Updraft reaches clearly higher than a single jump
+ABILITY PASS: The second jump does not restore the airborne dash
+ABILITY PASS: Only one second jump per airborne period
+ABILITY PASS: Landing refreshes the second jump
+ABILITY PASS: Holding after the somersault opens the umbrella
+ABILITY PASS: The lantern tether still pulls as before
+ABILITY PASS: The press that lets go of the thread does not also flip
+ABILITY PASS: A second press after letting go flips
+ABILITY PASS: The Parcel Slam stand is at the entrance of the Aerial Sorting Galleries
+ABILITY PASS: Taking it teaches down plus attack with the keyboard's names
+ABILITY PASS: On the ground, down plus attack is still the ground swing
+ABILITY PASS: In the air, down plus attack starts the slam with a short hang
+ABILITY PASS: The slam has its own plunging pose
+ABILITY PASS: Nothing else can start during a slam
+ABILITY PASS: Then it drops straight down, fast
+ABILITY PASS: The slam ends in a landing
+ABILITY PASS: The landing shockwave hits a nearby machine twice
+ABILITY PASS: A machine out of reach is untouched
+ABILITY PASS: The shockwave is drawn as a ring with dust
+ABILITY PASS: The landing holds the courier still for a moment
+ABILITY PASS: Control returns after the short recovery
+ABILITY PASS: Slamming onto a machine strikes it and bounces the courier up
+ABILITY PASS: Taking damage interrupts the slam
+ABILITY PASS: All four abilities are recorded
+ABILITY PASS: Abilities are an optional field of the existing schema 3
+ABILITY PASS: A QA save with abilities is written
+ABILITY PASS: New Adventure forgets learned abilities
+ABILITY PASS: Learned abilities survive a reload
+ABILITY PASS: A save from 1.1 or earlier loads with no new abilities
+ABILITY PASS: Unknown or repeated ability names are dropped on load
+ABILITY PASS: A malformed abilities field fails gracefully
+ABILITY PASS: Non-text ability entries fail gracefully
+ABILITY PASS: An ability cannot be learned twice, and unknown ones are refused
+ABILITY PASS: Learned rows on the controls page lose their where-to-find note
+ABILITY PASS: The new Wayfarer outfit is the default look
+ABILITY PASS: The Classic outfit keeps the original courier colours exactly
+ABILITY PASS: Settings shows the outfit with a live preview
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: nightowl
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: airmail
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: classic
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: wayfarer
+ABILITY PASS: The outfit button cycles Night Owl, Air Mail, Classic, then Wayfarer
+ABILITY PASS: Earned scarf colours still apply on top of any outfit
+ABILITY PASS: The chosen outfit has a validated settings round trip
+ABILITY PASS: An unknown outfit value is ignored: pirate
+ABILITY PASS: An unknown outfit value is ignored: 7
+ABILITY PASS: The title screen shows the chosen outfit
+ABILITIES UPDATE: 93 checks, 0 failures
+[stderr bytes: 0]
+
+===== exported EXE on this PC =====
+Start-Process refused: "An Application Control policy has blocked this file." (Smart App Control on; CodeIntegrity events 3033/3077). The EXE is unsigned.
+
+===== exported pack run by the signed Godot 4.7.2 program, -- --qa-smoke (headless) =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BUILD PASS: Packed configured main scene and moving city title load
+BUILD PASS: Packed district music, cues and lantern thread assets exist
+BUILD PASS: Exported saffron courier moves on packed city terrain
+BUILD PASS: Packed route permits unlock through real interactions
+BUILD PASS: Exported Q tether selects and pulls toward a packed postal anchor
+BUILD PASS: Packed skitter profile, AI and illustrated scene load
+BUILD PASS: Packed skitter defeat immediately disables contact
+BUILD PASS: Packed umbrella profile, AI and illustrated scene load
+BUILD PASS: Packed umbrella defeat immediately disables contact
+BUILD PASS: Packed ink profile, AI and illustrated scene load
+BUILD PASS: Packed ink defeat immediately disables contact
+BUILD PASS: Packed cable profile, AI and illustrated scene load
+BUILD PASS: Packed cable defeat immediately disables contact
+BUILD PASS: Packed ray profile, AI and illustrated scene load
+BUILD PASS: Packed ray defeat immediately disables contact
+BUILD PASS: Packed mimic profile, AI and illustrated scene load
+BUILD PASS: Packed mimic defeat immediately disables contact
+BUILD PASS: Packed bell profile, AI and illustrated scene load
+BUILD PASS: Packed bell defeat immediately disables contact
+BUILD PASS: Packed ram profile, AI and illustrated scene load
+BUILD PASS: Packed ram defeat immediately disables contact
+BUILD PASS: Packed pause freezes the powered parcel lift
+BUILD PASS: Packed Settings keeps gameplay paused
+BUILD PASS: Packed Controls keeps gameplay paused
+BUILD PASS: Packed input map carries controller bindings for play and menus, plus the fullscreen key
+BUILD PASS: Packed terminal saves the route when the courier walks past
+BUILD PASS: Packed relaxed route adds three health seals
+BUILD PASS: Packed standard route keeps five seals; the effect layer is present
+BUILD PASS: Packed default outfit is the new Wayfarer
+BUILD PASS: Packed Updraft stand teaches a working second jump
+BUILD PASS: Packed throw key launches a paper dart
+BUILD PASS: Packed rook introduction returns control
+BUILD PASS: Packed rook telegraph/hazard resource works
+BUILD PASS: Packed rook victory saves the route and clears hazards
+BUILD PASS: Packed bellfin introduction returns control
+BUILD PASS: Packed bellfin telegraph/hazard resource works
+BUILD PASS: Packed bellfin victory saves the route and clears hazards
+BUILD PASS: Packed postmaster introduction returns control
+BUILD PASS: Packed postmaster telegraph/hazard resource works
+BUILD PASS: Packed postmaster victory saves the route and clears hazards
+BUILD PASS: Packed optional letter produces its recipient illustration
+BUILD PASS: Packed runtime migrates old milestones and repairs invalid locations
+BUILD PASS: Packed defeated machine cannot trap a loaded adventure
+BUILD PASS: Packed final parcel still waits for player interaction
+BUILD PASS: Exported game reaches the postal-network ending
+BUILD PASS: Exported Return to Title works
+BUILD PASS: Exported New Adventure resets progress and plays the introduction
+BUILD PASS: Exported introduction returns to the playable route
+WINDOWS POSTAL SMOKE: 48 checks, 0 failures
+[stderr bytes: 0]
+
+===== exported pack run by the signed Godot 4.7.2 program, -- --qa-smoke (graphics) =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.56 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1650
+
+BUILD PASS: Packed configured main scene and moving city title load
+BUILD PASS: Packed district music, cues and lantern thread assets exist
+BUILD PASS: Exported saffron courier moves on packed city terrain
+BUILD PASS: Packed route permits unlock through real interactions
+BUILD PASS: Exported Q tether selects and pulls toward a packed postal anchor
+BUILD PASS: Packed skitter profile, AI and illustrated scene load
+BUILD PASS: Packed skitter defeat immediately disables contact
+BUILD PASS: Packed umbrella profile, AI and illustrated scene load
+BUILD PASS: Packed umbrella defeat immediately disables contact
+BUILD PASS: Packed ink profile, AI and illustrated scene load
+BUILD PASS: Packed ink defeat immediately disables contact
+BUILD PASS: Packed cable profile, AI and illustrated scene load
+BUILD PASS: Packed cable defeat immediately disables contact
+BUILD PASS: Packed ray profile, AI and illustrated scene load
+BUILD PASS: Packed ray defeat immediately disables contact
+BUILD PASS: Packed mimic profile, AI and illustrated scene load
+BUILD PASS: Packed mimic defeat immediately disables contact
+BUILD PASS: Packed bell profile, AI and illustrated scene load
+BUILD PASS: Packed bell defeat immediately disables contact
+BUILD PASS: Packed ram profile, AI and illustrated scene load
+BUILD PASS: Packed ram defeat immediately disables contact
+BUILD PASS: Packed pause freezes the powered parcel lift
+BUILD PASS: Packed Settings keeps gameplay paused
+BUILD PASS: Packed Controls keeps gameplay paused
+BUILD PASS: Packed input map carries controller bindings for play and menus, plus the fullscreen key
+BUILD PASS: Packed terminal saves the route when the courier walks past
+BUILD PASS: Packed relaxed route adds three health seals
+BUILD PASS: Packed standard route keeps five seals; the effect layer is present
+BUILD PASS: Packed default outfit is the new Wayfarer
+BUILD PASS: Packed Updraft stand teaches a working second jump
+BUILD PASS: Packed throw key launches a paper dart
+BUILD PASS: Packed rook introduction returns control
+BUILD PASS: Packed rook telegraph/hazard resource works
+BUILD PASS: Packed rook victory saves the route and clears hazards
+BUILD PASS: Packed bellfin introduction returns control
+BUILD PASS: Packed bellfin telegraph/hazard resource works
+BUILD PASS: Packed bellfin victory saves the route and clears hazards
+BUILD PASS: Packed postmaster introduction returns control
+BUILD PASS: Packed postmaster telegraph/hazard resource works
+BUILD PASS: Packed postmaster victory saves the route and clears hazards
+BUILD PASS: Packed optional letter produces its recipient illustration
+BUILD PASS: Packed runtime migrates old milestones and repairs invalid locations
+BUILD PASS: Packed defeated machine cannot trap a loaded adventure
+BUILD PASS: Packed final parcel still waits for player interaction
+BUILD PASS: Exported game reaches the postal-network ending
+BUILD PASS: Exported Return to Title works
+BUILD PASS: Exported New Adventure resets progress and plays the introduction
+BUILD PASS: Exported introduction returns to the playable route
+WINDOWS POSTAL SMOKE: 48 checks, 0 failures
+[stderr bytes: 0]
+
+===== installed Game-Abilities-Update, shortcut program and arguments, -- --qa-smoke (headless) =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BUILD PASS: Packed configured main scene and moving city title load
+BUILD PASS: Packed district music, cues and lantern thread assets exist
+BUILD PASS: Exported saffron courier moves on packed city terrain
+BUILD PASS: Packed route permits unlock through real interactions
+BUILD PASS: Exported Q tether selects and pulls toward a packed postal anchor
+BUILD PASS: Packed skitter profile, AI and illustrated scene load
+BUILD PASS: Packed skitter defeat immediately disables contact
+BUILD PASS: Packed umbrella profile, AI and illustrated scene load
+BUILD PASS: Packed umbrella defeat immediately disables contact
+BUILD PASS: Packed ink profile, AI and illustrated scene load
+BUILD PASS: Packed ink defeat immediately disables contact
+BUILD PASS: Packed cable profile, AI and illustrated scene load
+BUILD PASS: Packed cable defeat immediately disables contact
+BUILD PASS: Packed ray profile, AI and illustrated scene load
+BUILD PASS: Packed ray defeat immediately disables contact
+BUILD PASS: Packed mimic profile, AI and illustrated scene load
+BUILD PASS: Packed mimic defeat immediately disables contact
+BUILD PASS: Packed bell profile, AI and illustrated scene load
+BUILD PASS: Packed bell defeat immediately disables contact
+BUILD PASS: Packed ram profile, AI and illustrated scene load
+BUILD PASS: Packed ram defeat immediately disables contact
+BUILD PASS: Packed pause freezes the powered parcel lift
+BUILD PASS: Packed Settings keeps gameplay paused
+BUILD PASS: Packed Controls keeps gameplay paused
+BUILD PASS: Packed input map carries controller bindings for play and menus, plus the fullscreen key
+BUILD PASS: Packed terminal saves the route when the courier walks past
+BUILD PASS: Packed relaxed route adds three health seals
+BUILD PASS: Packed standard route keeps five seals; the effect layer is present
+BUILD PASS: Packed default outfit is the new Wayfarer
+BUILD PASS: Packed Updraft stand teaches a working second jump
+BUILD PASS: Packed throw key launches a paper dart
+BUILD PASS: Packed rook introduction returns control
+BUILD PASS: Packed rook telegraph/hazard resource works
+BUILD PASS: Packed rook victory saves the route and clears hazards
+BUILD PASS: Packed bellfin introduction returns control
+BUILD PASS: Packed bellfin telegraph/hazard resource works
+BUILD PASS: Packed bellfin victory saves the route and clears hazards
+BUILD PASS: Packed postmaster introduction returns control
+BUILD PASS: Packed postmaster telegraph/hazard resource works
+BUILD PASS: Packed postmaster victory saves the route and clears hazards
+BUILD PASS: Packed optional letter produces its recipient illustration
+BUILD PASS: Packed runtime migrates old milestones and repairs invalid locations
+BUILD PASS: Packed defeated machine cannot trap a loaded adventure
+BUILD PASS: Packed final parcel still waits for player interaction
+BUILD PASS: Exported game reaches the postal-network ending
+BUILD PASS: Exported Return to Title works
+BUILD PASS: Exported New Adventure resets progress and plays the introduction
+BUILD PASS: Exported introduction returns to the playable route
+WINDOWS POSTAL SMOKE: 48 checks, 0 failures
+[stderr bytes: 0]
+
+===== installed Game-Abilities-Update, shortcut program and arguments, -- --qa-smoke (graphics) =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.56 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce GTX 1650
+
+BUILD PASS: Packed configured main scene and moving city title load
+BUILD PASS: Packed district music, cues and lantern thread assets exist
+BUILD PASS: Exported saffron courier moves on packed city terrain
+BUILD PASS: Packed route permits unlock through real interactions
+BUILD PASS: Exported Q tether selects and pulls toward a packed postal anchor
+BUILD PASS: Packed skitter profile, AI and illustrated scene load
+BUILD PASS: Packed skitter defeat immediately disables contact
+BUILD PASS: Packed umbrella profile, AI and illustrated scene load
+BUILD PASS: Packed umbrella defeat immediately disables contact
+BUILD PASS: Packed ink profile, AI and illustrated scene load
+BUILD PASS: Packed ink defeat immediately disables contact
+BUILD PASS: Packed cable profile, AI and illustrated scene load
+BUILD PASS: Packed cable defeat immediately disables contact
+BUILD PASS: Packed ray profile, AI and illustrated scene load
+BUILD PASS: Packed ray defeat immediately disables contact
+BUILD PASS: Packed mimic profile, AI and illustrated scene load
+BUILD PASS: Packed mimic defeat immediately disables contact
+BUILD PASS: Packed bell profile, AI and illustrated scene load
+BUILD PASS: Packed bell defeat immediately disables contact
+BUILD PASS: Packed ram profile, AI and illustrated scene load
+BUILD PASS: Packed ram defeat immediately disables contact
+BUILD PASS: Packed pause freezes the powered parcel lift
+BUILD PASS: Packed Settings keeps gameplay paused
+BUILD PASS: Packed Controls keeps gameplay paused
+BUILD PASS: Packed input map carries controller bindings for play and menus, plus the fullscreen key
+BUILD PASS: Packed terminal saves the route when the courier walks past
+BUILD PASS: Packed relaxed route adds three health seals
+BUILD PASS: Packed standard route keeps five seals; the effect layer is present
+BUILD PASS: Packed default outfit is the new Wayfarer
+BUILD PASS: Packed Updraft stand teaches a working second jump
+BUILD PASS: Packed throw key launches a paper dart
+BUILD PASS: Packed rook introduction returns control
+BUILD PASS: Packed rook telegraph/hazard resource works
+BUILD PASS: Packed rook victory saves the route and clears hazards
+BUILD PASS: Packed bellfin introduction returns control
+BUILD PASS: Packed bellfin telegraph/hazard resource works
+BUILD PASS: Packed bellfin victory saves the route and clears hazards
+BUILD PASS: Packed postmaster introduction returns control
+BUILD PASS: Packed postmaster telegraph/hazard resource works
+BUILD PASS: Packed postmaster victory saves the route and clears hazards
+BUILD PASS: Packed optional letter produces its recipient illustration
+BUILD PASS: Packed runtime migrates old milestones and repairs invalid locations
+BUILD PASS: Packed defeated machine cannot trap a loaded adventure
+BUILD PASS: Packed final parcel still waits for player interaction
+BUILD PASS: Exported game reaches the postal-network ending
+BUILD PASS: Exported Return to Title works
+BUILD PASS: Exported New Adventure resets progress and plays the introduction
+BUILD PASS: Exported introduction returns to the playable route
+WINDOWS POSTAL SMOKE: 48 checks, 0 failures
+[stderr bytes: 0]
+
+===== source ZIP extracted to a fresh folder (no .godot cache) =====
+--- import ---
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[92m[ DONE ][39m [1mreimport[22m
+[92m[ DONE ][39m [1mreimport[22m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[stderr bytes: 0]
+--- load_all ---
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOAD scripts/art.gd true
+LOAD scripts/background.gd true
+LOAD scripts/boss.gd true
+LOAD scripts/boss_arena.gd true
+LOAD scripts/boss_base.gd true
+LOAD scripts/boss_bellfin.gd true
+LOAD scripts/boss_hazard.gd true
+LOAD scripts/boss_keeper.gd true
+LOAD scripts/boss_matriarch.gd true
+LOAD scripts/boss_pose.gd true
+LOAD scripts/boss_postmaster.gd true
+LOAD scripts/boss_profile.gd true
+LOAD scripts/boss_rook.gd true
+LOAD scripts/boss_visual.gd true
+LOAD scripts/build_verifier.gd true
+LOAD scripts/controls.gd true
+LOAD scripts/conveyor.gd true
+LOAD scripts/courier_abilities.gd true
+LOAD scripts/courier_rig.gd true
+LOAD scripts/courier_skins.gd true
+LOAD scripts/courier_style.gd true
+LOAD scripts/dash_pose.gd true
+LOAD scripts/enemy.gd true
+LOAD scripts/enemy_drifter.gd true
+LOAD scripts/enemy_guard.gd true
+LOAD scripts/enemy_profile.gd true
+LOAD scripts/enemy_shardling.gd true
+LOAD scripts/enemy_spore.gd true
+LOAD scripts/enemy_tactical.gd true
+LOAD scripts/enemy_visual.gd true
+LOAD scripts/enemy_weaver.gd true
+LOAD scripts/foreground.gd true
+LOAD scripts/health_pips.gd true
+LOAD scripts/interactable.gd true
+LOAD scripts/lantern_tether.gd true
+LOAD scripts/main.gd true
+LOAD scripts/moving_platform.gd true
+LOAD scripts/paper_dart.gd true
+LOAD scripts/player.gd true
+LOAD scripts/player_combat.gd true
+LOAD scripts/player_effects.gd true
+LOAD scripts/player_visual.gd true
+LOAD scripts/postal_anchor.gd true
+LOAD scripts/postal_city.gd true
+LOAD scripts/postal_enemy.gd true
+LOAD scripts/postal_enemy_visual.gd true
+LOAD scripts/progress.gd true
+LOAD scripts/projectile.gd true
+LOAD scripts/room.gd true
+LOAD scripts/sound.gd true
+LOAD scripts/staff_swing.gd true
+LOAD scripts/terrain.gd true
+LOAD scripts/world_data.gd true
+LOAD scripts/world_details.gd true
+LOAD scripts/world_fx.gd true
+LOAD scripts/components/health.gd true
+LOAD scripts/components/hurtbox.gd true
+LOAD scripts/components/strike_area.gd true
+LOAD ui/dart_pips.gd true
+LOAD ui/interface.gd true
+LOAD ui/letter_illustration.gd true
+LOAD ui/map_view.gd true
+LOAD ui/paper_grain.gd true
+LOAD ui/postal_hud.gd true
+LOAD ui/prompt_bar.gd true
+LOAD ui/screen_tint.gd true
+LOAD ui/title_stage.gd true
+LOAD tools/generate_audio.gd true
+TITLE READY
+[stderr bytes: 0]
+--- postal_slice ---
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+POSTAL SLICE PASS: Representative room starts safely on postal terrain
+POSTAL SLICE PASS: Fresh adventure starts with sealed movement permits
+POSTAL SLICE PASS: Exit prevents permanently missing the early movement lessons
+POSTAL SLICE PASS: Saffron coat and deep teal scarf use the playable shared rig
+POSTAL SLICE PASS: Wind permit unlocks through the real interaction/dialogue
+POSTAL SLICE PASS: Lantern reel unlocks through the real interaction/dialogue
+POSTAL SLICE PASS: Reel dialogue contains the real typed tutorial pages
+POSTAL SLICE PASS: Both permits open the first route
+POSTAL SLICE PASS: Predictable visible in-range anchor selection
+POSTAL SLICE PASS: Q readiness uses the actual ability conditions
+POSTAL SLICE PASS: Q pulls the real CharacterBody2D through physics
+POSTAL SLICE PASS: Tether cannot restore an expended airborne dash
+POSTAL SLICE PASS: Pause freezes the tether clock
+POSTAL SLICE PASS: Arrival consumes the single airborne tether
+POSTAL SLICE PASS: Release momentum is capped
+POSTAL SLICE PASS: Practice tether crosses the real roof gap and lands safely
+POSTAL SLICE PASS: Only landing refreshes the airborne tether charge
+POSTAL SLICE PASS: A solid obstruction rejects the anchor
+POSTAL SLICE PASS: Q cannot pull through a solid wall
+POSTAL SLICE PASS: Damage interrupts tether and deactivates attack contact
+POSTAL SLICE PASS: Room transition clears tether targets, thread and arrival effect
+POSTAL SLICE PASS: Transition arrives on safe solid ground
+POSTAL SLICE PASS: Skitter defeated with normal movement/jump/hook input and ordinary HP
+POSTAL SLICE: 23 checks, 0 failures; duel HP 5
+[stderr bytes: 0]
+--- abilities_test ---
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ABILITY PASS: A new adventure has learned none of the four new abilities
+ABILITY PASS: Controls lists the new abilities and says where each is learned
+ABILITY PASS: Without Updraft a second press in the air does not jump
+ABILITY PASS: Without the umbrella a held press in the air does not glide
+ABILITY PASS: Without Parcel Slam, down plus attack in the air is the ordinary air swing
+ABILITY PASS: Without Paper Darts the throw button does nothing
+ABILITY PASS: The HUD keeps its two status lines until darts are learned
+ABILITY PASS: The surrendered Rook waits at the crossing
+ABILITY PASS: The first talk with Rook teaches Paper Darts inside his own conversation
+ABILITY PASS: The gift names the keyboard keys while the keyboard is in use
+ABILITY PASS: Later talks with Rook are his ordinary conversation
+ABILITY PASS: Learning darts adds a third HUD line with the throw key
+ABILITY PASS: F throws one paper dart and spends one of three
+ABILITY PASS: The courier shows a throwing pose while the legs keep their stance
+ABILITY PASS: The dart flies the way the courier faces
+ABILITY PASS: A dart strikes the first machine in its path once
+ABILITY PASS: Three throws empty the satchel
+ABILITY PASS: With no darts left the button waits
+ABILITY PASS: Three darts stop a three-seal Brass Skitter
+ABILITY PASS: Darts refold on their own after a short time
+ABILITY PASS: All three refold when left alone
+ABILITY PASS: A wall stops a dart before the machine behind it
+ABILITY PASS: A raised umbrella turns a dart away from the front
+ABILITY PASS: Pause freezes a dart in flight
+ABILITY PASS: A room change clears darts in flight
+ABILITY PASS: A room change does not refill the satchel
+ABILITY PASS: A retry starts with all three darts
+ABILITY PASS: The right trigger throws a dart
+ABILITY PASS: The HUD names the trigger while a pad is in use
+ABILITY PASS: The umbrella stand waits past Ivo's shelter in Rainworks Landing
+ABILITY PASS: Taking it teaches the glide with the keyboard's own key
+ABILITY PASS: Afterwards the stand offers the lesson again
+ABILITY PASS: A jump held from the ground never opens the umbrella
+ABILITY PASS: A jump pressed just before landing still jumps on landing; the umbrella waits
+ABILITY PASS: The umbrella waits a moment after the press
+ABILITY PASS: A press in the air, kept held, opens the umbrella and slows the fall
+ABILITY PASS: The glide pose draws the open umbrella
+ABILITY PASS: Steering keeps full running speed under the umbrella
+ABILITY PASS: Letting go closes the umbrella
+ABILITY PASS: Once closed, the courier falls normally again
+ABILITY PASS: Attacking closes the umbrella
+ABILITY PASS: Landing closes it too
+ABILITY PASS: The Updraft stand is at the start of the Parcel Lift Exchange
+ABILITY PASS: Taking it teaches the second jump
+ABILITY PASS: A second press in the air jumps again
+ABILITY PASS: The second jump is a somersault
+ABILITY PASS: Updraft reaches clearly higher than a single jump
+ABILITY PASS: The second jump does not restore the airborne dash
+ABILITY PASS: Only one second jump per airborne period
+ABILITY PASS: Landing refreshes the second jump
+ABILITY PASS: Holding after the somersault opens the umbrella
+ABILITY PASS: The lantern tether still pulls as before
+ABILITY PASS: The press that lets go of the thread does not also flip
+ABILITY PASS: A second press after letting go flips
+ABILITY PASS: The Parcel Slam stand is at the entrance of the Aerial Sorting Galleries
+ABILITY PASS: Taking it teaches down plus attack with the keyboard's names
+ABILITY PASS: On the ground, down plus attack is still the ground swing
+ABILITY PASS: In the air, down plus attack starts the slam with a short hang
+ABILITY PASS: The slam has its own plunging pose
+ABILITY PASS: Nothing else can start during a slam
+ABILITY PASS: Then it drops straight down, fast
+ABILITY PASS: The slam ends in a landing
+ABILITY PASS: The landing shockwave hits a nearby machine twice
+ABILITY PASS: A machine out of reach is untouched
+ABILITY PASS: The shockwave is drawn as a ring with dust
+ABILITY PASS: The landing holds the courier still for a moment
+ABILITY PASS: Control returns after the short recovery
+ABILITY PASS: Slamming onto a machine strikes it and bounces the courier up
+ABILITY PASS: Taking damage interrupts the slam
+ABILITY PASS: All four abilities are recorded
+ABILITY PASS: Abilities are an optional field of the existing schema 3
+ABILITY PASS: A QA save with abilities is written
+ABILITY PASS: New Adventure forgets learned abilities
+ABILITY PASS: Learned abilities survive a reload
+ABILITY PASS: A save from 1.1 or earlier loads with no new abilities
+ABILITY PASS: Unknown or repeated ability names are dropped on load
+ABILITY PASS: A malformed abilities field fails gracefully
+ABILITY PASS: Non-text ability entries fail gracefully
+ABILITY PASS: An ability cannot be learned twice, and unknown ones are refused
+ABILITY PASS: Learned rows on the controls page lose their where-to-find note
+ABILITY PASS: The new Wayfarer outfit is the default look
+ABILITY PASS: The Classic outfit keeps the original courier colours exactly
+ABILITY PASS: Settings shows the outfit with a live preview
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: nightowl
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: airmail
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: classic
+ABILITY PASS: Changing outfit keeps the cursor on the button and updates the preview: wayfarer
+ABILITY PASS: The outfit button cycles Night Owl, Air Mail, Classic, then Wayfarer
+ABILITY PASS: Earned scarf colours still apply on top of any outfit
+ABILITY PASS: The chosen outfit has a validated settings round trip
+ABILITY PASS: An unknown outfit value is ignored: pirate
+ABILITY PASS: An unknown outfit value is ignored: 7
+ABILITY PASS: The title screen shows the chosen outfit
+ABILITIES UPDATE: 93 checks, 0 failures
+[stderr bytes: 0]

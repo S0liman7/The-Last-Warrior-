@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_vjw47"]
+
+[resource]
+script = ExtResource("1_vjw47")
+id = "kurogane"
+display_name = "Lord Kurogane"
+palette = PackedColorArray(0.11764706, 0.101960786, 0.13333334, 1, 0.22745098, 0.19607843, 0.2509804, 1, 0.8784314, 0.69803923, 0.2901961, 1, 0.7921569, 0.627451, 0.49411765, 1, 0.6901961, 0.16470589, 0.13333334, 1, 0.8745098, 0.8901961, 0.91764706, 1)
+palette_names = PackedStringArray("lacquer", "lacquer_light", "gold", "skin", "demon", "steel")
+outline = Color(0.03137255, 0.023529412, 0.03137255, 1)
+signature = Color(0.8784314, 0.69803923, 0.2901961, 1)
+slash = Color(1, 0.827451, 0.41568628, 1)
+spark = Color(1, 0.8784314, 0.5411765, 1)
+vfx = Color(1, 0.47843137, 0.16470589, 1)
+afterimage = Color(0.8784314, 0.69803923, 0.2901961, 1)
+dissolve_edge = Color(1, 0.6039216, 0.24313726, 1)
+phase_signatures = PackedColorArray(0.8784314, 0.69803923, 0.2901961, 1, 1, 0.47843137, 0.16470589, 1, 0.8784314, 0.1254902, 0.16470589, 1)
+frame_style = "gold"
+card_band = Color(0.039215688, 0.03137255, 0.023529412, 1)
+card_name = Color(1, 0.9490196, 0.8156863, 1)
+card_stroke = Color(0.8784314, 0.69803923, 0.2901961, 1)
+card_title = Color(0.8784314, 0.69803923, 0.2901961, 1)
+intro_pose = "mirror"
+taunt = "point"
+taunt_seconds = 1.2
+fighting_style = "The fallen master in black and gold. Phase 1: he mirrors the ronin's own stance. Phase 2: his blade bursts into flame. Phase 3: the demon-red akuma fights wild."

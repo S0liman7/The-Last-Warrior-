@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "monk"
+display_name = "Iron Monk"
+health_points = 5
+awareness = 320.0
+warning_seconds = 0.7
+recovery_seconds = 1.25
+patrol_speed = 0.0
+body_size = Vector2(30,54)
+body_center = Vector2(0,-27)
+accent = Color(0.91,0.66,0.23,1)

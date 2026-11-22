@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_v3pq7"]
+
+[resource]
+script = ExtResource("1_v3pq7")
+id = "wanyudo"
+display_name = "Wanyūdō"
+palette = PackedColorArray(0.2901961, 0.18039216, 0.11764706, 1, 0.43137255, 0.2901961, 0.18039216, 1, 0.18039216, 0.16470589, 0.1882353, 1, 0.72156864, 0.1882353, 0.16470589, 1, 0.47843137, 0.101960786, 0.08627451, 1)
+palette_names = PackedStringArray("wood", "wood_light", "iron", "face", "face_dark")
+outline = Color(0.039215688, 0.023529412, 0.019607844, 1)
+signature = Color(1, 0.47843137, 0.14901961, 1)
+slash = Color(1, 0.6039216, 0.24313726, 1)
+spark = Color(1, 0.7529412, 0.41568628, 1)
+vfx = Color(1, 0.47843137, 0.14901961, 1)
+afterimage = Color(1, 0.47843137, 0.14901961, 1)
+dissolve_edge = Color(1, 0.7529412, 0.41568628, 1)
+phase_signatures = PackedColorArray()
+frame_style = "wheel"
+card_band = Color(0.07058824, 0.03137255, 0.023529412, 1)
+card_name = Color(1, 0.9411765, 0.8784314, 1)
+card_stroke = Color(1, 0.47843137, 0.14901961, 1)
+card_title = Color(1, 0.6901961, 0.4392157, 1)
+intro_pose = "roll"
+taunt = "blaze"
+taunt_seconds = 1.0
+fighting_style = "A burning ox-cart wheel with a demon's face: it rolls, bounces and leaves fire on the floor."

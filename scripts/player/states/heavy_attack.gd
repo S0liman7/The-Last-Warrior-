@@ -1,0 +1,88 @@
+extends PlayerState
+## Iaido Strike. Hold to charge in a low stance; release for one fast drawing cut that carries
+## the ronin forward and breaks guards. Ki is spent on release; releasing too early cancels.
+@export var min_charge: float=0.22
+@export var full_charge: float=0.75
+@export var release_speed: float=760.0
+@export var release_time: float=0.13
+@export var recovery: float=0.28
+@export var damage: int=3
+@export var full_damage: int=5
+@export var hitbox_size:=Vector2(120,36)
+@export var hitbox_offset:=Vector2(34,-30)
+@export var knockback: float=320.0
+@export var stagger: float=45.0
+@export var hit_stop: float=0.08
+var phase: String="charge"
+var charge: float=0.0
+var phase_start: float=0.0
+var full_signalled: bool=false
+## A quick tap still cuts: the release waits for the minimum charge.
+var released_early: bool=false
+
+func enter(_previous: String,_data: Dictionary) -> void:
+	var p=player
+	phase="charge"
+	charge=0.0
+	full_signalled=false
+	released_early=false
+	p.katana.deactivate()
+	p.visual.play_anim(&"heavy_charge",true)
+	Sound.play("iaido_charge",-10)
+
+func physics_update(delta: float) -> void:
+	var p=player
+	match phase:
+		"charge":
+			p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*delta)
+			p.fall(delta)
+			charge=minf(full_charge,charge+delta)
+			p.effects.charge(charge/full_charge)
+			if charge>=full_charge and not full_signalled:
+				full_signalled=true
+				Sound.play("ki_ready",-10)
+				p.visual.flash(.08,Color("ffe6a3"))
+			if p.pressed("dash") and p.dash_available():
+				machine.change("Dash")
+				return
+			if not Input.is_action_pressed("heavy"): released_early=true
+			if released_early and charge>=min_charge:
+				if p.spend_ki(p.heavy_ki_cost): _release()
+				else: settle()
+		"release":
+			p.velocity=Vector2(p.facing*release_speed,0)
+			if elapsed-phase_start>=release_time or (p.is_on_wall() and elapsed-phase_start>.02):
+				p.katana.deactivate()
+				p.effects.ghosting=false
+				phase="recover"
+				phase_start=elapsed
+		"recover":
+			p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*1.5*delta)
+			p.fall(delta)
+			if elapsed-phase_start>=recovery: settle()
+
+func _release() -> void:
+	var p=player
+	phase="release"
+	phase_start=elapsed
+	var strength: float=charge/full_charge
+	var hit:=HitData.make(int(round(lerpf(damage,full_damage,strength))),Vector2(p.facing,0),p,true)
+	hit.guard_break=true
+	hit.knockback=knockback
+	hit.stagger=stagger
+	hit.kind="heavy"
+	hit.freeze=hit_stop
+	p.katana.activate(Vector2(hitbox_offset.x*p.facing,hitbox_offset.y),hitbox_size,hit)
+	p.invulnerable_left=maxf(p.invulnerable_left,release_time)
+	p.effects.charge(-1)
+	p.effects.iaido(p.global_position,p.facing)
+	# The drawing cut is the ronin's fastest move: it leaves afterimages like the dash.
+	p.effects.ghosting=true
+	p.visual.play_anim(&"heavy_attack",true)
+	p.visual.frame=1
+	Sound.play("iaido",-4)
+
+func exit() -> void:
+	player.katana.deactivate()
+	player.effects.charge(-1)
+	player.effects.ghosting=false

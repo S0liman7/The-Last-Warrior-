@@ -1,0 +1,279 @@
+extends Node2D
+## World-fixed combat effects for the Old Ronin: afterimages on fast moves (the dash and the Iaido
+## Strike), thin slash arcs in his signature colour, hit sparks, the Iaido charge and cut line, the
+## glint of the blade leaving its scabbard, and a perfect parry's sparks with falling cherry petals.
+## Colours come from his look (CharacterIdentity, see use_identity()). This script never changes
+## player velocity. Afterimages draw behind the ronin; everything else on a front layer above him.
+@export var tuning: DashPose=preload("res://animations/dash_pose.tres")
+## Cherry petals shaken loose by a perfect parry, and how long they drift.
+@export var petal_count: int=16
+@export var petal_life: float=1.7
+const BLADE:=Color("fff6e4")
+const GOLD:=Color("ffe1a1")
+const SPIRIT:=Color("9fe8ff")
+## The look's colours; the Old Ronin's crimson until use_identity() is called.
+var slash_colour:=Color("e0313f")
+var spark_colour:=Color("ff7d8a")
+var afterimage_colour:=Color("ff8f9b")
+var petal_colour:=Color("ffc4d6")
+var afterimages: Array[Dictionary]=[]
+var particles: Array[Dictionary]=[]
+var flashes: Array[Dictionary]=[]
+var slashes: Array[Dictionary]=[]
+var sparks: Array[Dictionary]=[]
+var cut_lines: Array[Dictionary]=[]
+var petals: Array[Dictionary]=[]
+var glints: Array[Dictionary]=[]
+var dashing: bool=false
+## True during a fast move other than the dash (the Iaido Strike's release): it leaves afterimages.
+var ghosting: bool=false
+var dash_age: float=0
+var recovery_left: float=0
+var accumulated_distance: float=0
+var serial: int=0
+## Iaido charge progress 0..1, or -1 when not charging.
+var charge_ratio: float=-1.0
+var time: float=0.0
+var front: Node2D
+var _shown_last: bool=true
+
+func _ready() -> void:
+	top_level=true
+	global_position=Vector2.ZERO
+	z_index=-1
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	front=Node2D.new()
+	front.name="Front"
+	front.z_as_relative=false
+	front.z_index=6
+	front.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(front)
+	front.draw.connect(_draw_front)
+	var visual=get_parent().get_node_or_null("Visual")
+	if visual!=null and visual.get("identity")!=null: use_identity(visual.identity)
+
+## Takes the colours of a look: slash arcs, sparks, afterimages and petals.
+func use_identity(look: CharacterIdentity) -> void:
+	if look==null: return
+	slash_colour=look.slash
+	spark_colour=look.spark
+	afterimage_colour=look.afterimage
+	petal_colour=look.vfx
+
+func begin_dash() -> void:
+	dashing=true
+	dash_age=0
+	recovery_left=0
+	accumulated_distance=0
+
+func end_dash() -> void:
+	if dashing: recovery_left=tuning.recovery
+	dashing=false
+
+func clear_effects() -> void:
+	dashing=false
+	ghosting=false
+	dash_age=0
+	recovery_left=0
+	accumulated_distance=0
+	charge_ratio=-1.0
+	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints]: list.clear()
+	queue_redraw()
+	if is_instance_valid(front): front.queue_redraw()
+
+func dash_weight() -> float:
+	if dashing: return smoothstep(0,tuning.preparation,dash_age)
+	return smoothstep(0,tuning.recovery,recovery_left)
+
+func stage() -> String:
+	if dashing: return "preparation" if dash_age<tuning.preparation else "burst"
+	return "recovery" if recovery_left>0 else "none"
+
+func record_motion(from: Vector2, to: Vector2) -> void:
+	if not dashing and not ghosting: return
+	var segment:=from.distance_to(to)
+	if segment<.01: return
+	var needed:=tuning.afterimage_spacing-accumulated_distance
+	while needed<=segment:
+		var at:=from.lerp(to,needed/segment)
+		# A world-fixed copy of the sprite frame that was showing at this point of the move.
+		var visual=get_parent().visual
+		var pose: Dictionary=visual.capture_pose()
+		pose.ghost=true
+		afterimages.append({"at":at,"pose":pose,"texture":visual.frame_texture(),"flip":visual.flip_h,"life":tuning.afterimage_lifetime})
+		while afterimages.size()>tuning.afterimage_count: afterimages.pop_front()
+		for index in range(2):
+			serial+=1
+			var face: int=get_parent().facing
+			particles.append({"at":at+Vector2(-face*18,-24+index*9),"velocity":Vector2(-face*(45+serial%35),-20+serial%31),"life":.20,"max":.20,"color":afterimage_colour.lightened(.45)})
+		needed+=tuning.afterimage_spacing
+	accumulated_distance=fmod(accumulated_distance+segment,tuning.afterimage_spacing)
+
+## A thin arc along the cut, mirrored for facing left. The draw cut from the scabbard rises.
+func slash(at: Vector2,facing: int,cut: KatanaCut) -> void:
+	var from: float=cut.arc_from
+	var to: float=cut.arc_to
+	var visual=get_parent().get_node_or_null("Visual")
+	if visual!=null and visual.animation==&"draw_cut":
+		from=.55
+		to=-1.25
+	slashes.append({"at":at+Vector2(facing*8,-30),"facing":facing,"from":from,"to":to,"radius":cut.arc_radius,"life":.14,"max":.14,"heavy":false})
+
+## Hit sparks where a blow lands, in the look's spark colour.
+func impact(at: Vector2, direction: int) -> void:
+	flashes.append({"at":at,"life":.11})
+	for index in range(7):
+		var angle: float=(-.9+index*.29)+(PI if direction<0 else 0)
+		particles.append({"at":at,"velocity":Vector2.from_angle(angle)*(65+index%3*23),"life":.22,"max":.22,"color":spark_colour if index%3!=1 else Color.WHITE})
+	while particles.size()>64: particles.pop_front()
+
+## The blade leaving its scabbard: a short four-point glint.
+func glint(at: Vector2) -> void:
+	glints.append({"at":at,"life":.22,"max":.22})
+
+## Iaido charge glow: ratio 0..1 while charging, -1 to hide.
+func charge(ratio: float) -> void:
+	charge_ratio=ratio
+
+## The drawing cut: a long line along the path and a delayed flash.
+func iaido(at: Vector2,facing: int) -> void:
+	cut_lines.append({"from":at+Vector2(-facing*10,-30),"to":at+Vector2(facing*150,-30),"life":.32,"max":.32})
+	slashes.append({"at":at+Vector2(facing*14,-30),"facing":facing,"from":-.35,"to":.35,"radius":70.0,"life":.16,"max":.16,"heavy":true})
+
+## A perfect parry: a white ring, sparks, and cherry petals shaken loose to drift down.
+func parry_spark(at: Vector2) -> void:
+	sparks.append({"at":at,"life":.28,"max":.28})
+	for index in range(12):
+		var angle: float=index*TAU/12.0+.13
+		particles.append({"at":at,"velocity":Vector2.from_angle(angle)*(140+index%4*40),"life":.3,"max":.3,"color":Color("fff3c4")})
+	shed_petals(at)
+
+## Cherry petals around a point, drifting down and sideways.
+func shed_petals(at: Vector2) -> void:
+	for index in petal_count:
+		serial+=1
+		var a: float=fposmod(sin(serial*12.9898)*43758.5453,1.0)
+		var b: float=fposmod(sin(serial*78.233)*43758.5453,1.0)
+		var tone: Color=[petal_colour,petal_colour.lightened(.3),petal_colour.darkened(.12)][index%3]
+		petals.append({"at":at+Vector2((a-.5)*80,(b-.6)*44),"velocity":Vector2((b-.5)*110,-15-a*45),"life":petal_life*(.75+a*.25),"max":petal_life,"spin":a*TAU,"seed":float(index),"color":tone})
+	while petals.size()>64: petals.pop_front()
+
+func _physics_process(delta: float) -> void:
+	if get_parent().health.dead:
+		if not afterimages.is_empty() or not slashes.is_empty() or charge_ratio>=0 or not petals.is_empty(): clear_effects()
+		return
+	time+=delta
+	if dashing: dash_age+=delta
+	else: recovery_left=maxf(0,recovery_left-delta)
+	# Nothing to show and nothing shown last frame: no redraw at all (most of the time).
+	var showing: bool=dashing or recovery_left>0 or charge_ratio>=0 or not (afterimages.is_empty() and particles.is_empty() and flashes.is_empty() and slashes.is_empty() and sparks.is_empty() and cut_lines.is_empty() and petals.is_empty() and glints.is_empty())
+	if not showing and not _shown_last:
+		return
+	_shown_last=showing
+	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints]:
+		for item in list: item.life-=delta
+	for particle in particles: particle.at+=particle.velocity*delta
+	for petal in petals:
+		# Light, swaying fall: a little gravity, air drag, and a sideways flutter.
+		petal.velocity.y=minf(52.0,petal.velocity.y+120.0*delta)
+		petal.velocity.x*=1.0-minf(1.0,1.4*delta)
+		petal.at+=petal.velocity*delta+Vector2(sin(time*4.0+petal.seed)*14.0*delta,0)
+		petal.spin+=delta*6.0
+	afterimages=afterimages.filter(func(i: Dictionary) -> bool: return i.life>0)
+	particles=particles.filter(func(p: Dictionary) -> bool: return p.life>0)
+	flashes=flashes.filter(func(f: Dictionary) -> bool: return f.life>0)
+	slashes=slashes.filter(func(s: Dictionary) -> bool: return s.life>0)
+	sparks=sparks.filter(func(s: Dictionary) -> bool: return s.life>0)
+	cut_lines=cut_lines.filter(func(c: Dictionary) -> bool: return c.life>0)
+	petals=petals.filter(func(p: Dictionary) -> bool: return p.life>0)
+	glints=glints.filter(func(g: Dictionary) -> bool: return g.life>0)
+	queue_redraw()
+	front.queue_redraw()
+
+func _draw() -> void:
+	for image in afterimages:
+		var texture: Texture2D=image.texture
+		if texture==null: continue
+		var alpha: float=tuning.afterimage_opacity*pow(image.life/tuning.afterimage_lifetime,1.5)
+		draw_set_transform(image.at,0,Vector2(-1 if image.flip else 1,1))
+		draw_texture(texture,Vector2(0,-43)-texture.get_size()/2,Color(afterimage_colour.r,afterimage_colour.g,afterimage_colour.b,minf(1,alpha*2.2)))
+		draw_set_transform(Vector2.ZERO)
+	if dashing or recovery_left>0:
+		var p=get_parent()
+		var origin: Vector2=p.global_position+Vector2(-p.facing*12,-25)
+		var fade:=1.0 if dashing else recovery_left/tuning.recovery
+		var ribbon: Color=afterimage_colour.lightened(.5)
+		draw_polyline(PackedVector2Array([origin+Vector2(-p.facing*tuning.ribbon_length,5),origin+Vector2(-p.facing*31,-1),origin]),Color(ribbon.r,ribbon.g,ribbon.b,.38*fade),2,true)
+	if charge_ratio>=0:
+		var p=get_parent()
+		var centre: Vector2=p.global_position+Vector2(0,-28)
+		var ready: bool=charge_ratio>=1.0
+		var colour:=GOLD if ready else Color(1,.9,.75)
+		var radius: float=lerpf(46,20,charge_ratio)
+		draw_arc(centre,radius,0,TAU,28,Color(colour,.25+.45*charge_ratio),2.0)
+		for index in 6:
+			var angle: float=time*3.0+index*TAU/6.0
+			draw_rect(Rect2(centre+Vector2.from_angle(angle)*radius-Vector2(1.5,1.5),Vector2(3,3)),Color(colour,.8))
+		if ready: draw_circle(centre,4+sin(time*28)*1.5,Color(GOLD,.6))
+
+func _draw_front() -> void:
+	for cut in cut_lines:
+		var weight: float=cut.life/cut.max
+		front.draw_line(cut.from,cut.to,Color(BLADE,weight),3.0*weight+1.0)
+		front.draw_line(cut.from+Vector2(0,2),cut.to+Vector2(0,2),Color(slash_colour,weight*.8),1.0)
+	for item in slashes:
+		_draw_crescent(item)
+	for spark in sparks:
+		var weight: float=spark.life/spark.max
+		var radius: float=(1.0-weight)*34+6
+		front.draw_arc(spark.at,radius,0,TAU,20,Color(1,.95,.7,weight),2.5)
+		for index in 4:
+			var direction:=Vector2.from_angle(index*PI/2+PI/4)
+			front.draw_line(spark.at+direction*4,spark.at+direction*(10+22*(1-weight)),Color(1,1,.9,weight),2)
+		front.draw_circle(spark.at,5*weight+2,Color(1,1,1,weight))
+	for particle in particles:
+		var colour: Color=particle.color
+		front.draw_line(particle.at,particle.at-particle.velocity.normalized()*4,Color(colour,particle.life/particle.max*.8),1.8)
+	for flash in flashes:
+		var weight: float=flash.life/.11
+		front.draw_circle(flash.at,4*weight,Color(1,.95,.9,weight))
+		front.draw_arc(flash.at,(1-weight)*14+3,0,TAU,16,Color(slash_colour,weight),2)
+	for glint in glints:
+		var weight: float=glint.life/glint.max
+		var reach: float=2.0+sin((1.0-weight)*PI)*7.0
+		front.draw_line(glint.at-Vector2(reach,0),glint.at+Vector2(reach,0),Color(1,1,1,weight),1.0)
+		front.draw_line(glint.at-Vector2(0,reach),glint.at+Vector2(0,reach),Color(1,1,1,weight),1.0)
+		front.draw_rect(Rect2(glint.at-Vector2(1,1),Vector2(2,2)),Color(slash_colour.lightened(.4),weight))
+	for petal in petals:
+		var alpha: float=clampf(petal.life/(petal.max*.35),0.0,1.0)
+		var colour: Color=petal.color
+		# Pixel petals: a 3x2 flake that turns 2x3 as it tumbles, with a pale tip.
+		var wide: bool=fmod(petal.spin,PI)<PI*.5
+		var at: Vector2=petal.at.floor()
+		front.draw_rect(Rect2(at,Vector2(3,2) if wide else Vector2(2,3)),Color(colour,alpha))
+		front.draw_rect(Rect2(at,Vector2(1,1)),Color(1,1,1,alpha*.7))
+
+func _draw_crescent(item: Dictionary) -> void:
+	# A thin arc that sweeps from "from" to "to" over the first half of its life, then fades.
+	var age: float=1.0-item.life/item.max
+	var sweep: float=clampf(age*2.2,0.0,1.0)
+	var fade: float=1.0-clampf((age-.45)/.55,0.0,1.0)
+	var start: float=item.from
+	var finish: float=lerpf(item.from,item.to,sweep)
+	if absf(finish-start)<.05: return
+	var outer: float=item.radius
+	# A crisp edge in the signature colour, a fine bright core just inside it.
+	var layers: Array=[[0.0,1.0,0.0,2.0,slash_colour],[.18,.86,2.0,1.0,Color(1,1,1,.85)]]
+	if item.heavy: layers=[[0.0,1.0,0.0,3.0,slash_colour],[.08,.92,3.0,1.5,Color(1,1,1,.9)],[.3,.7,6.0,1.0,Color(slash_colour,.6)]]
+	for layer in layers:
+		var a: float=lerpf(start,finish,layer[0])
+		var b: float=lerpf(start,finish,layer[1])
+		var colour: Color=layer[4]
+		_arc(item.at,outer-layer[2],a,b,item.facing,Color(colour,colour.a*.95*fade),layer[3])
+
+func _arc(centre: Vector2,radius: float,a: float,b: float,facing: int,colour: Color,width: float) -> void:
+	# Mirroring an arc for facing left maps angle t to PI - t.
+	if facing<0:
+		a=PI-a
+		b=PI-b
+	front.draw_arc(centre,radius,minf(a,b),maxf(a,b),14,colour,width)

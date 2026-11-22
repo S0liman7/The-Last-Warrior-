@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "yurei"
+display_name = "Yurei"
+health_points = 2
+awareness = 380.0
+warning_seconds = 0.6
+recovery_seconds = 1.0
+patrol_speed = 0.0
+body_size = Vector2(28,44)
+body_center = Vector2(0,-26)
+accent = Color(0.75,0.89,1,1)

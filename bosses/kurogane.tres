@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://identity/kurogane.tres" id="1_rwpcl"]
+
+[resource]
+script = ExtResource("1")
+id = "kurogane"
+display_name = "Lord Kurogane"
+title = "The Fallen Shōgun"
+phase_message = "His katana catches fire. The summit burns with him."
+accent = Color(0.95, 0.32, 0.2, 1)
+identity = ExtResource("1_rwpcl")
+health_points = 60
+defeat_seconds = 3.2
+body_size = Vector2(36, 72)
+body_center = Vector2(0, -36)
+hurt_size = Vector2(44, 78)
+hurt_center = Vector2(0, -39)

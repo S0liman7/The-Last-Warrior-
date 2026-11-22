@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://identity/chochin.tres" id="1_c0cip"]
+
+[resource]
+script = ExtResource("1")
+id = "chochin"
+display_name = "Lady Chōchin"
+title = "The Lantern Bride"
+phase_message = "The pier goes dark. She hides in a lantern; find the one that flickers wrong."
+accent = Color(1, 0.62, 0.3, 1)
+identity = ExtResource("1_c0cip")
+health_points = 36
+body_size = Vector2(34, 70)
+body_center = Vector2(0, -30)
+hurt_size = Vector2(42, 92)
+hurt_center = Vector2(0, -36)
+flying = true
+hover = 115.0

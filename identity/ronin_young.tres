@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_lpnqu"]
+
+[resource]
+script = ExtResource("1_lpnqu")
+id = "ronin_young"
+display_name = "Young Ronin"
+palette = PackedColorArray(0.6039216, 0.61960787, 0.65882355, 1, 0.16862746, 0.15294118, 0.2, 1, 0.2, 0.22745098, 0.32156864, 1, 0.56078434, 0.11764706, 0.16862746, 1, 0.92156863, 0.72156864, 0.5568628, 1, 0.8392157, 0.8627451, 0.8901961, 1)
+palette_names = PackedStringArray("kimono", "hair", "navy", "crimson", "skin", "steel")
+outline = Color(0.07058824, 0.05882353, 0.09019608, 1)
+signature = Color(0.2901961, 0.65882355, 0.8784314, 1)
+slash = Color(0.36078432, 0.72156864, 0.9411765, 1)
+spark = Color(0.65882355, 0.8627451, 1, 1)
+vfx = Color(1, 0.76862746, 0.8392157, 1)
+afterimage = Color(0.56078434, 0.7921569, 0.9411765, 1)
+dissolve_edge = Color(0.4862745, 0.7764706, 0.9607843, 1)
+phase_signatures = PackedColorArray()
+fighting_style = "The ronin as he was when Lord Kurogane first put a sword in his hands: black hair, a grey kimono, azure arcs."
+frames_path = "res://art/ronin/young/ronin_frames.tres"
+art_options = {
+"beard": false
+}
+unlock_hint = "Defeat Kagemaru, the first guardian"

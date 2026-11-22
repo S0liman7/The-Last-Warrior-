@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_u50tl"]
+
+[resource]
+script = ExtResource("1_u50tl")
+id = "kappa"
+display_name = "Kappa"
+palette = PackedColorArray(0.36862746, 0.6039216, 0.2901961, 1, 0.24313726, 0.41568628, 0.19607843, 1, 0.47843137, 0.32156864, 0.19607843, 1, 0.6039216, 0.44705883, 0.26666668, 1, 0.8784314, 0.72156864, 0.2901961, 1, 0.9098039, 0.89411765, 0.84705883, 1)
+palette_names = PackedStringArray("skin", "skin_dark", "shell", "shell_light", "beak", "dish")
+outline = Color(0.023529412, 0.039215688, 0.019607844, 1)
+signature = Color(0.36078432, 0.7529412, 0.47843137, 1)
+slash = Color(0.49803922, 0.8784314, 0.6039216, 1)
+spark = Color(0.72156864, 0.9607843, 0.78431374, 1)
+vfx = Color(0.41568628, 0.72156864, 0.9098039, 1)
+afterimage = Color(0.41568628, 0.72156864, 0.9098039, 1)
+dissolve_edge = Color(0.56078434, 0.8156863, 0.9411765, 1)
+phase_signatures = PackedColorArray()
+frame_style = "river"
+card_band = Color(0.023529412, 0.0627451, 0.047058824, 1)
+card_name = Color(0.93333334, 0.9843137, 0.9137255, 1)
+card_stroke = Color(0.36078432, 0.7529412, 0.47843137, 1)
+card_title = Color(0.56078434, 0.8156863, 0.9411765, 1)
+intro_pose = "bow"
+taunt = "splash"
+taunt_seconds = 1.0
+fighting_style = "A polite river imp: shell rolls, water jets and a bow that spills the water from its dish."

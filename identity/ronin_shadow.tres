@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_np2p0"]
+
+[resource]
+script = ExtResource("1_np2p0")
+id = "ronin_shadow"
+display_name = "Shadow Ronin"
+palette = PackedColorArray(0.16470589, 0.15294118, 0.19215687, 1, 0.105882354, 0.09803922, 0.1254902, 1, 0.09019608, 0.08235294, 0.10980392, 1, 0.23921569, 0.07058824, 0.09803922, 1, 0.23137255, 0.20784314, 0.25882354, 1, 0.5411765, 0.5764706, 0.627451, 1)
+palette_names = PackedStringArray("kimono", "hair", "navy", "crimson", "skin", "steel")
+outline = Color(0.019607844, 0.015686275, 0.02745098, 1)
+signature = Color(1, 0.16470589, 0.23921569, 1)
+slash = Color(1, 0.22745098, 0.29803923, 1)
+spark = Color(1, 0.47843137, 0.5176471, 1)
+vfx = Color(1, 0.16470589, 0.23921569, 1)
+afterimage = Color(0.8156863, 0.1254902, 0.18431373, 1)
+dissolve_edge = Color(1, 0.16470589, 0.23921569, 1)
+phase_signatures = PackedColorArray()
+fighting_style = "All black, with red eyes: the ronin's own shadow, cutting in blood-red arcs."
+frames_path = "res://art/ronin/shadow/ronin_frames.tres"
+art_options = {
+"beard": true,
+"eye": Color(1, 0.18039216, 0.24313726, 1)
+}
+unlock_hint = "Deliver the letter (finish the story)"

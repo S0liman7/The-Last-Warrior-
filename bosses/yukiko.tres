@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://identity/yukiko.tres" id="1_mj8ot"]
+
+[resource]
+script = ExtResource("1")
+id = "yukiko"
+display_name = "Yukiko"
+title = "The Frost Onna-musha"
+phase_message = "The blizzard rises around the shrine. Ice pillars and falling blades join the dance."
+accent = Color(0.62, 0.85, 0.98, 1)
+identity = ExtResource("1_mj8ot")
+health_points = 40
+defeat_seconds = 2.6
+body_size = Vector2(32, 64)
+body_center = Vector2(0, -32)
+hurt_size = Vector2(42, 76)
+hurt_center = Vector2(0, -38)

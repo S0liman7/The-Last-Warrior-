@@ -1,0 +1,112 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/components/health.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/components/hurtbox.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/ronin_visual.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/player_effects.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/player/state_machine.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/player/states/idle.gd" id="s1"]
+[ext_resource type="Script" path="res://scripts/player/states/run.gd" id="s2"]
+[ext_resource type="Script" path="res://scripts/player/states/jump.gd" id="s3"]
+[ext_resource type="Script" path="res://scripts/player/states/fall.gd" id="s4"]
+[ext_resource type="Script" path="res://scripts/player/states/dash.gd" id="s5"]
+[ext_resource type="Script" path="res://scripts/player/states/wall_slide.gd" id="s6"]
+[ext_resource type="Script" path="res://scripts/player/states/attack.gd" id="s7"]
+[ext_resource type="Script" path="res://scripts/player/states/heavy_attack.gd" id="s8"]
+[ext_resource type="Script" path="res://scripts/player/states/parry.gd" id="s9"]
+[ext_resource type="Script" path="res://scripts/player/states/hurt.gd" id="s10"]
+[ext_resource type="Script" path="res://scripts/player/states/dead.gd" id="s11"]
+[ext_resource type="Script" path="res://scripts/player/states/skill.gd" id="s12"]
+
+[sub_resource type="CapsuleShape2D" id="Body"]
+radius = 12.0
+height = 42.0
+
+[sub_resource type="RectangleShape2D" id="Hurt"]
+size = Vector2(24, 39)
+
+[node name="Player" type="CharacterBody2D" groups=["player"]]
+z_index = 3
+collision_layer = 2
+collision_mask = 513
+floor_snap_length = 6.0
+platform_floor_layers = 513
+platform_on_leave = 1
+script = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -21)
+shape = SubResource("Body")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -21)
+shape = SubResource("Hurt")
+
+[node name="Katana" type="Area2D" parent="."]
+script = ExtResource("4")
+target_mask = 16
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("7")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("s1")
+
+[node name="Run" type="Node" parent="StateMachine"]
+script = ExtResource("s2")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("s3")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("s4")
+
+[node name="Dash" type="Node" parent="StateMachine"]
+script = ExtResource("s5")
+
+[node name="WallSlide" type="Node" parent="StateMachine"]
+script = ExtResource("s6")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("s7")
+
+[node name="HeavyAttack" type="Node" parent="StateMachine"]
+script = ExtResource("s8")
+
+[node name="Parry" type="Node" parent="StateMachine"]
+script = ExtResource("s9")
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("s10")
+
+[node name="Dead" type="Node" parent="StateMachine"]
+script = ExtResource("s11")
+
+[node name="Skill" type="Node" parent="StateMachine"]
+script = ExtResource("s12")
+
+[node name="Visual" type="AnimatedSprite2D" parent="."]
+script = ExtResource("5")
+
+[node name="Effects" type="Node2D" parent="."]
+script = ExtResource("6")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -140)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+limit_left = 0
+limit_top = 0
+limit_right = 3000
+limit_bottom = 900

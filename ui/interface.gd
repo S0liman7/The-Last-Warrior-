@@ -1,0 +1,1062 @@
+extends CanvasLayer
+## Menus use PROCESS_MODE_ALWAYS; gameplay, including platforms, pauses separately.
+signal command(action: String)
+const IVORY := Color("dee7e3")
+const MUTED := Color("9dafba")
+const TEAL := Color("8edbca")
+const AMBER := Color("e9bd80")
+## Conversation text is written out at this many characters per second.
+const REVEAL_SPEED := 95.0
+## Where each skill is learned, shown on dimmed rows of the controls card.
+const SKILL_HINTS: Dictionary = {"air_dash":"defeat the first guardian","wall_jump":"defeat the second guardian","spirit_slash":"defeat the third guardian","double_jump":"defeat the fourth guardian"}
+var root: Control
+var overlay: Control
+var hud: Control
+var mode: String = "title"
+var health_label: Label
+var status_panel: Panel
+## Health seals, Ki bar, dash readiness and skill icons (ui/ronin_hud.gd).
+var stamp_art: Node2D
+var tint: Control
+var room_label: Label
+var prompt_label: Control
+var toast_label: Label
+var boss_name: Label
+var boss_bar: ProgressBar
+var boss_chip: ProgressBar
+## The guardian's stagger meter under its health bar; full means a free-hit window.
+var boss_stagger: ProgressBar
+## Small marks on the health bar where the next phases begin.
+var boss_ticks: Array[ColorRect]=[]
+## The frame in the guardian's colours and style around its health bar.
+var boss_frame: Node2D
+## The guardian whose bar is shown (its identity colours the bar and frame).
+var boss_identity: CharacterIdentity
+var boss_phase: int=0
+## Full-screen white flash of a perfect parry.
+var white_rect: ColorRect
+var white_tween: Tween
+## Name card shown during a guardian's intro (ui/boss_card.gd).
+var boss_card: Node2D
+## Painted kanji warning (ui/kanji_flash.gd).
+var kanji: Node2D
+var stagger_style: StyleBoxFlat
+## Large non-pausing announcement (a newly learned skill).
+var banner: Label
+var banner_left: float=0
+## Ink-and-kanji card shown on entering a new region (ui/region_card.gd).
+var region_card: Node2D
+var fade_rect: ColorRect
+var toast_left: float = 0
+var pages: Array[String] = []
+var page_index: int = 0
+var dialog_title: String = ""
+var dialog_body: Label
+var dialog_count: Label
+var reveal: float = 0
+var current_room: String = "h0"
+var return_to_pause: bool = false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	root = Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	hud = Control.new()
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hud)
+	tint = Control.new()
+	tint.set_script(preload("res://ui/screen_tint.gd"))
+	hud.add_child(tint)
+	status_panel=panel(hud,Rect2(22,14,300,108),Color(.05,.06,.09,.9))
+	panel(hud,Rect2(816,20,432,40),Color(.025,.045,.07,.66))
+	stamp_art=Node2D.new()
+	stamp_art.set_script(preload("res://ui/ronin_hud.gd"))
+	stamp_art.position=Vector2(36,26)
+	hud.add_child(stamp_art)
+	health_label = label(hud,Rect2(196,27,110,26),"",16,AMBER)
+	room_label = label(hud,Rect2(830,27,410,24),"",15,MUTED)
+	room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	prompt_label = Control.new()
+	prompt_label.set_script(preload("res://ui/prompt_bar.gd"))
+	prompt_label.position = Vector2(190,634)
+	prompt_label.size = Vector2(900,48)
+	hud.add_child(prompt_label)
+	toast_label = label(hud,Rect2(340,126,780,58),"",18,AMBER)
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boss_name = label(hud,Rect2(280,575,720,24),"",16,IVORY)
+	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Each guardian's own frame around its bar (ui/health_frame.gd), drawn behind the bar.
+	boss_frame=Node2D.new()
+	boss_frame.set_script(preload("res://ui/health_frame.gd"))
+	hud.add_child(boss_frame)
+	# A pale bar under the fill trails each hit, so recent damage stays visible for a moment.
+	boss_chip = ProgressBar.new()
+	boss_chip.position = Vector2(380,609)
+	boss_chip.show_percentage = false
+	boss_chip.add_theme_stylebox_override("background",box(Color("253047"),3))
+	boss_chip.add_theme_stylebox_override("fill",box(Color("f4e3bd"),3))
+	boss_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(boss_chip)
+	boss_chip.size = Vector2(520,10)
+	boss_bar = ProgressBar.new()
+	boss_bar.position = Vector2(380,609)
+	boss_bar.size = Vector2(520,10)
+	boss_bar.show_percentage = false
+	boss_bar.add_theme_stylebox_override("background",box(Color(0,0,0,0),3))
+	boss_bar.add_theme_stylebox_override("fill",box(Color("c09a82"),3))
+	hud.add_child(boss_bar)
+	boss_bar.size = Vector2(520,10)
+	boss_stagger = ProgressBar.new()
+	boss_stagger.position = Vector2(380,623)
+	boss_stagger.show_percentage = false
+	boss_stagger.max_value = 1.0
+	boss_stagger.step = 0.0
+	boss_stagger.add_theme_stylebox_override("background",box(Color("1a2233"),2))
+	stagger_style=box(Color("e9bd80"),2)
+	boss_stagger.add_theme_stylebox_override("fill",stagger_style)
+	boss_stagger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(boss_stagger)
+	boss_stagger.size = Vector2(520,4)
+	boss_card=Node2D.new()
+	boss_card.set_script(preload("res://ui/boss_card.gd"))
+	boss_card.visible=false
+	hud.add_child(boss_card)
+	kanji=Node2D.new()
+	kanji.set_script(preload("res://ui/kanji_flash.gd"))
+	kanji.visible=false
+	hud.add_child(kanji)
+	banner=label(hud,Rect2(190,232,900,50),"",30,AMBER)
+	banner.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	banner.modulate.a=0
+	region_card=Node2D.new()
+	region_card.set_script(preload("res://ui/region_card.gd"))
+	region_card.visible=false
+	hud.add_child(region_card)
+	boss_visible(false)
+	overlay = Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(overlay)
+	white_rect=ColorRect.new()
+	white_rect.size=Vector2(1280,720)
+	white_rect.color=Color.WHITE
+	white_rect.modulate.a=0
+	white_rect.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	root.add_child(white_rect)
+	fade_rect = ColorRect.new()
+	fade_rect.size = Vector2(1280,720)
+	fade_rect.color = Color("040810")
+	fade_rect.modulate.a = 0
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(fade_rect)
+
+func _process(delta: float) -> void:
+	if not get_tree().paused:
+		toast_left = maxf(0,toast_left-delta)
+		toast_label.modulate.a = minf(1,toast_left)
+		banner_left=maxf(0,banner_left-delta)
+		banner.modulate.a=minf(1,banner_left*1.5)
+		boss_chip.max_value=boss_bar.max_value
+		if boss_chip.value>boss_bar.value: boss_chip.value=move_toward(boss_chip.value,boss_bar.value,delta*boss_bar.max_value*.22)
+		else: boss_chip.value=boss_bar.value
+	if mode=="dialog" and is_instance_valid(dialog_body) and dialog_body.visible_characters>=0:
+		reveal+=delta*REVEAL_SPEED
+		dialog_body.visible_characters=-1 if reveal>=dialog_body.text.length() else int(reveal)
+	rebind_ignore=maxf(0.0,rebind_ignore-delta)
+	if mode=="pad_map":
+		map_ignore=maxf(0.0,map_ignore-delta)
+		map_idle+=delta
+		# A button the controller does not have is skipped after a while.
+		if map_idle>10.0: _skip_map_step()
+
+func _input(event: InputEvent) -> void:
+	if mode=="pad_map" and _capture_mapping(event):
+		get_viewport().set_input_as_handled()
+		return
+	if mode=="controls" and _capture_rebind(event):
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("toggle_fullscreen"):
+		Progress.set_setting("fullscreen",not Progress.settings.fullscreen)
+		if mode=="settings": settings_menu(return_to_pause,"fullscreen")
+		get_viewport().set_input_as_handled()
+		return
+	# On a pad, B backs out of any menu; during play the same button stays the dash.
+	var back: bool=event.is_action_pressed("pause_game") or (mode not in ["none","title"] and event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)
+	if back:
+		if mode in ["dialog","letter"]:
+			command.emit("resume")
+			get_viewport().set_input_as_handled()
+			return
+		if mode=="cutscene":
+			# Back skips the rest of the cutscene.
+			command.emit("cutscene_done")
+			get_viewport().set_input_as_handled()
+			return
+		if mode in ["none","pause","map"]:
+			command.emit("pause" if mode=="none" else "resume")
+			get_viewport().set_input_as_handled()
+		elif mode=="pad_lost":
+			command.emit("pad_resume")
+			get_viewport().set_input_as_handled()
+		elif mode=="pad_map_offer":
+			command.emit("pad_map_keep")
+			get_viewport().set_input_as_handled()
+		elif mode in ["settings","controls"]:
+			command.emit("back_pause" if return_to_pause else "back_title")
+			get_viewport().set_input_as_handled()
+		elif mode=="confirm":
+			command.emit("back_title")
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("map") and mode in ["none","map"]:
+		command.emit("map" if mode=="none" else "resume")
+		get_viewport().set_input_as_handled()
+	elif mode in ["dialog","letter"] and (event.is_action_pressed("interact") or event.is_action_pressed("jump")):
+		if mode=="letter": command.emit("resume")
+		else: advance_dialog()
+		get_viewport().set_input_as_handled()
+	elif mode=="cutscene" and (event.is_action_pressed("interact") or event.is_action_pressed("jump") or event.is_action_pressed("attack")):
+		advance_cutscene()
+		get_viewport().set_input_as_handled()
+
+func clear(next_mode: String) -> void:
+	mode = next_mode
+	for child in overlay.get_children():
+		overlay.remove_child(child)
+		child.queue_free()
+	hud.visible = next_mode not in ["title","intro","confirm","ending","cutscene"]
+	prompt_label.text = ""
+
+func dismiss() -> void:
+	clear("none")
+
+func _clock(seconds: float) -> String:
+	var minutes: int=int(seconds/60)
+	if minutes<1: return "under a minute"
+	return "%d min" % minutes if minutes<60 else "%d h %02d min" % [int(minutes/60.0),minutes%60]
+
+func title() -> void:
+	clear("title")
+	var stage := Node2D.new()
+	stage.set_script(load("res://ui/title_stage.gd"))
+	overlay.add_child(stage)
+	# The Old Ronin in his chosen look, from the same sprite sheets as the game, at three times
+	# pixel size: the sheathed stance, a hand on the hilt, lit from the top-left.
+	var look: CharacterIdentity=CharacterIdentity.find(Progress.current_skin())
+	var ronin := AnimatedSprite2D.new()
+	ronin.sprite_frames = load(look.frames_path if look!=null else "res://art/ronin/ronin_frames.tres")
+	ronin.offset = Vector2(0,-43)
+	ronin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ronin.position = Vector2(430,610)
+	ronin.scale = Vector2(3,3)
+	var lit := ShaderMaterial.new()
+	lit.shader = preload("res://art/character.gdshader")
+	lit.set_shader_parameter("rim_light",true)
+	ronin.material = lit
+	ronin.play("idle_sheathed")
+	stage.add_child(ronin)
+	label(overlay,Rect2(82,110,640,30),"AN OLD RONIN'S PROMISE",14,TEAL)
+	var title_label := label(overlay,Rect2(76,160,680,170),"THE LAST\nDELIVERY",70,IVORY)
+	title_label.add_theme_constant_override("line_spacing",-8)
+	label(overlay,Rect2(83,354,590,80),"One sealed letter. Five burning lands.\nCarry your master's last words home.",20,MUTED)
+	var card := panel(overlay,Rect2(948,222,260,416),Color(.025,.043,.065,.96))
+	var new_button := button(card,Rect2(20,22,220,44),"New Game","new")
+	var continue_button := button(card,Rect2(20,78,220,44),"Continue","continue")
+	# The Continue slot says where the saved journey stands before it is loaded.
+	var saved: Dictionary=Progress.summary()
+	continue_button.disabled = saved.is_empty()
+	var slot: String="No saved journey yet"
+	if not saved.is_empty():
+		slot=str(RoninWorld.all_rooms()[saved.room].name)+"\n"+_clock(saved.play_time)+" on the road"+("  ·  delivered" if saved.completed else "")
+	var slot_label := label(card,Rect2(12,127,236,40),slot,12,MUTED)
+	slot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# The bonus: all five guardians back to back, once the letter has been delivered.
+	var rush_button := button(card,Rect2(20,178,220,40),"Boss Rush" if Progress.rush_unlocked() else "Boss Rush  ·  locked","boss_rush")
+	rush_button.disabled=not Progress.rush_unlocked()
+	rush_button.tooltip_text="Deliver the letter to unlock" if rush_button.disabled else "Five guardians, back to back"
+	if Progress.rush_unlocked() and float(Progress.settings.get("rush_best",0.0))>0:
+		var best := label(card,Rect2(12,219,236,18),"Best  "+rush_clock(float(Progress.settings.rush_best)),11,AMBER)
+		best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button(card,Rect2(20,240,220,40),"Settings","settings_title")
+	button(card,Rect2(20,290,220,40),"Controls","controls_title")
+	button(card,Rect2(20,352,220,40),"Quit","quit")
+	if saved.is_empty(): new_button.grab_focus()
+	else: continue_button.grab_focus()
+	label(overlay,Rect2(83,670,800,22),"THE OLD RONIN  /  A DELIVERY IS A PROMISE",12,MUTED)
+	var version := label(overlay,Rect2(948,670,260,22),"VERSION "+str(ProjectSettings.get_setting("application/config/version","1.1.0")),12,MUTED)
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+func intro() -> void:
+	clear("intro")
+	dimmer(.90)
+	label(overlay,Rect2(200,175,880,36),"THE LAST LETTER",15,TEAL).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var text := label(overlay,Rect2(215,225,850,230),"Lord Kurogane, the master you once served, has fallen to a demon's fury, and his castle burns. Years ago he gave you a sealed letter: bring this back to me, if I ever forget who I am. Five lands lie between you and the castle. The old ronin begins his last delivery.",26,IVORY)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button(overlay,Rect2(490,480,300,52),"Begin the journey","intro_done").grab_focus()
+
+func confirm_new() -> void:
+	clear("confirm")
+	dimmer(.92)
+	var card := panel(overlay,Rect2(350,220,580,286),Color("101a29"))
+	label(card,Rect2(32,28,516,40),"Begin a new adventure?",30,IVORY)
+	var text := label(card,Rect2(32,88,516,70),"This will replace your existing adventure progress. Your volume, display and comfort settings will be kept.",18,MUTED)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button(card,Rect2(32,199,244,48),"Keep my adventure","back_title").grab_focus()
+	button(card,Rect2(296,199,252,48),"Start new adventure","new_confirm")
+
+func pause_menu(rush_status: String="",focus: String="resume") -> void:
+	clear("pause")
+	dimmer(.75)
+	var card := panel(overlay,Rect2(440,92,400,560),Color("101a29"))
+	label(card,Rect2(30,28,340,40),"A moment of stillness",27,IVORY)
+	label(card,Rect2(30,74,340,30),"The light can wait for you.",16,MUTED)
+	# One sentence of direction, so a returning player never has to guess the road.
+	label(card,Rect2(30,116,340,20),"BOSS RUSH" if not rush_status.is_empty() else "NEXT ON THE ROAD",12,TEAL)
+	var next := label(card,Rect2(30,138,340,62),rush_status if not rush_status.is_empty() else RoninWorld.objective(Progress),15,IVORY)
+	next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var carried := label(card,Rect2(30,202,340,36),"Nothing is saved during the rush." if not rush_status.is_empty() else RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress),12,AMBER)
+	carried.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var targets: Dictionary={}
+	targets["resume"]=button(card,Rect2(30,248,340,44),"Resume","resume")
+	targets["settings"]=button(card,Rect2(30,300,340,44),"Settings","settings_pause")
+	targets["controls"]=button(card,Rect2(30,352,340,44),"Controls","controls_pause")
+	# The Old Ronin's look: each press moves to the next unlocked one.
+	var looks: Array[String]=Progress.unlocked_skins()
+	var current: String=Progress.current_skin()
+	var look: CharacterIdentity=CharacterIdentity.find(current)
+	var look_name: String=look.display_name if look!=null else "The Old Ronin"
+	targets["skin"]=button(card,Rect2(30,404,340,44),"Look:  %s   (%d / %d)" % [look_name,looks.find(current)+1,looks.size()],"skin_next")
+	targets["skin"].disabled=looks.size()<2
+	var locked: Array[String]=[]
+	for id in Progress.SKINS:
+		if not looks.has(id):
+			var hidden_look: CharacterIdentity=CharacterIdentity.find(id)
+			if hidden_look!=null: locked.append("%s: %s" % [hidden_look.display_name,hidden_look.unlock_hint.to_lower()])
+	var hint := label(card,Rect2(30,450,340,34),"Locked  ·  "+"  ·  ".join(locked) if not locked.is_empty() else "Every look is yours. Press to change.",11,MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if rush_status.is_empty(): targets["leave"]=button(card,Rect2(30,492,340,44),"Save & Return to Title","return_title")
+	else: targets["leave"]=button(card,Rect2(30,492,340,44),"Leave the Boss Rush","rush_quit")
+	var wanted: Control=targets.get(focus,targets["resume"])
+	if wanted is BaseButton and wanted.disabled: wanted=targets["resume"]
+	wanted.grab_focus()
+
+## Shown after the ronin falls: retry from the last shrine (or the guardian, in the rush).
+func death_screen(rush: bool) -> void:
+	clear("death")
+	region_card.visible=false
+	toast_left=0
+	var veil := ColorRect.new()
+	veil.size=Vector2(1280,720)
+	veil.color=Color(.05,0,0,.0)
+	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(veil)
+	var tween:=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(veil,"color:a",.82,.6)
+	var heading := label(overlay,Rect2(140,232,1000,80),"You have fallen",56,Color("e8564a"))
+	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var stroke := ColorRect.new()
+	stroke.position=Vector2(470,318)
+	stroke.size=Vector2(340,4)
+	stroke.color=Color(.78,.14,.12,.9)
+	stroke.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(stroke)
+	var line: String="The guardians wait. The rush clock keeps running." if rush else "The letter, your scrolls and every skill you earned are safe."
+	var sub := label(overlay,Rect2(240,338,800,30),line,18,MUTED)
+	sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	button(overlay,Rect2(330,410,295,50),"Retry this guardian" if rush else "Retry from shrine","retry").grab_focus()
+	button(overlay,Rect2(655,410,295,50),"Leave the Boss Rush" if rush else "Return to Title","rush_quit" if rush else "return_title")
+
+func rush_clock(seconds: float) -> String:
+	return "%02d:%04.1f" % [int(seconds)/60,fmod(seconds,60.0)]
+
+## The end of a boss rush: the time, and whether it beat the best one.
+func rush_results(seconds: float,best: float,record: bool,deaths: int) -> void:
+	clear("ending")
+	dimmer(.88)
+	label(overlay,Rect2(180,170,920,28),"BOSS RUSH",15,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(overlay,Rect2(150,230,980,60),"Five guardians fallen.",40,IVORY).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(overlay,Rect2(200,320,880,45),"TIME  %s     ·     BEST  %s     ·     FALLS  %d" % [rush_clock(seconds),rush_clock(best),deaths],20,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	if record: label(overlay,Rect2(200,372,880,30),"A new best time.",18,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	button(overlay,Rect2(330,450,295,48),"Run it again","boss_rush").grab_focus()
+	button(overlay,Rect2(655,450,295,48),"Return to Title","rush_quit")
+
+func settings_menu(from_pause: bool,focus: String="back") -> void:
+	return_to_pause=from_pause
+	clear("settings")
+	dimmer(.90)
+	var card := panel(overlay,Rect2(350,90,580,540),Color("162f40"))
+	label(card,Rect2(32,22,516,40),"Settings",32,IVORY)
+	for index in range(2):
+		var key := "music" if index==0 else "sfx"
+		label(card,Rect2(32,88+index*54,180,24),"Music" if index==0 else "Sound effects",19,IVORY)
+		var slider := HSlider.new()
+		slider.position = Vector2(225,89+index*54)
+		slider.size = Vector2(285,26)
+		slider.min_value = 0
+		slider.max_value = 1
+		slider.step = .05
+		slider.value = Progress.settings[key]
+		slider.value_changed.connect(func(value: float) -> void: Progress.set_setting(key,value))
+		focus_box(slider)
+		card.add_child(slider)
+	var targets: Dictionary={}
+	var toggles: Array=[["shake","Screen shake  ·  vibration is in Controls"],["fullscreen","Fullscreen  ·  F11"],["assist","Relaxed route  ·  three extra health seals"]]
+	for index in toggles.size():
+		var key: String=toggles[index][0]
+		var check := CheckButton.new()
+		check.position = Vector2(30,194+index*42)
+		check.size = Vector2(516,34)
+		check.text = toggles[index][1]
+		check.add_theme_font_size_override("font_size",17)
+		check.button_pressed = Progress.settings[key]
+		check.toggled.connect(func(value: bool) -> void: Progress.set_setting(key,value))
+		focus_box(check)
+		card.add_child(check)
+		targets[key]=check
+	var note := label(card,Rect2(34,320,512,22),"On the relaxed route, shrines also restore health as you pass.",13,MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	targets["keys"]=button(card,Rect2(32,392,516,44),"Key bindings…","controls_pause" if from_pause else "controls_title")
+	targets["back"]=button(card,Rect2(32,462,516,44),"Back","back_pause" if from_pause else "back_title")
+	# Rebuilding after a change keeps the cursor on the control that was just used.
+	targets.get(focus,targets["back"]).grab_focus()
+
+## The action whose key is being rebound ("" when none).
+var rebinding: String=""
+## The action whose controller button is being rebound ("" when none).
+var rebinding_pad: String=""
+## Seconds during which controller presses are ignored after a rebind starts (the press of ✕
+## that chose the row must not become the new binding).
+var rebind_ignore: float=0.0
+
+## The controls card: every action with its keyboard and controller bindings side by side, both
+## rebindable; the stick dead zone and vibration; the controller in use; "Map your controller";
+## reset. Fully usable on a pad: focus moves along rows and columns, ✕ chooses, ○ goes back.
+## `focus_action` puts the cursor back on a binding after a change ("jump" for its key,
+## "pad:jump" for its controller button, or "deadzone", "vibration", "map", "reset").
+func controls_menu(from_pause: bool,focus_action: String="") -> void:
+	return_to_pause=from_pause
+	rebinding=""
+	rebinding_pad=""
+	clear("controls")
+	dimmer(.90)
+	var card := panel(overlay,Rect2(190,20,900,680),Color("162f40"))
+	label(card,Rect2(34,12,612,40),"The way of the ronin",30,IVORY)
+	label(card,Rect2(34,54,250,20),"ACTION",12,TEAL)
+	label(card,Rect2(352,54,270,20),"KEYBOARD & MOUSE",12,TEAL)
+	label(card,Rect2(626,54,240,20),"CONTROLLER",12,TEAL)
+	# Rows: [action text, keyboard: rebindable action(s) or fixed text, controller: rebindable
+	# action or fixed text, skill needed]. Skill rows reuse the bindings of the move they extend.
+	var rows: Array=[
+		["Move",["move_left","move_right"],"Left stick or D-pad",""],
+		["Jump · hold for height",["jump"],"jump",""],
+		["Katana · press again to chain 3 cuts",["attack"],"attack",""],
+		["Iaido Strike · hold, release · costs Ki",["heavy"],"heavy",""],
+		["Parry · just before a blow lands",["parry"],"parry",""],
+		["Dash · passes through attacks",["dash"],"dash",""],
+		["Air Dash · dash in the air",Controls.key_names("dash")+" in the air",Controls.pad_names("dash")+" in the air","air_dash"],
+		["Wall Jump · hold toward a wall, jump",Controls.key_names("jump")+" on a wall",Controls.pad_names("jump")+" on a wall","wall_jump"],
+		["Spirit Slash · costs Ki",["skill"],"skill","spirit_slash"],
+		["Double Jump",Controls.key_names("jump")+" in the air",Controls.pad_names("jump")+" in the air","double_jump"],
+		["Read · talk · rest at a shrine",["interact"],"interact",""],
+		["Map",["map"],"map",""],
+		["Pause · skip conversation","Escape",Controls.pad_names("pause_game")+"  ·  "+Controls.pad_names("ui_cancel")+" closes menus",""],
+		["Fullscreen","F11","Settings menu",""]]
+	var focus_target: Control
+	# Per row: [keyboard buttons, controller button or null], for the focus neighbours.
+	var grid: Array=[]
+	for index in rows.size():
+		var y: float=78+index*28
+		if index%2==0:
+			var stripe := ColorRect.new()
+			stripe.position = Vector2(24,y-2)
+			stripe.size = Vector2(852,27)
+			stripe.color = Color(1,1,1,.035)
+			stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card.add_child(stripe)
+		var need: String=rows[index][3]
+		var learned: bool=need.is_empty() or Progress.has_skill(need)
+		var action: String=rows[index][0] if learned else str(Progress.SKILL_NAMES[need])+"  ·  "+SKILL_HINTS[need]
+		label(card,Rect2(34,y,316,24),action,14,IVORY if learned else MUTED)
+		var keys: Array=[]
+		var pad_button: Button=null
+		if rows[index][1] is Array:
+			var actions: Array=rows[index][1]
+			var width: float=262.0/actions.size()-(4 if actions.size()>1 else 0)
+			for k in actions.size():
+				var bound: String=actions[k]
+				var text: String=Controls.key_names(bound)
+				if actions.size()>1: text=("Left  " if k==0 else "Right  ")+Controls.key_names(bound).get_slice(" or ",0)
+				var key_button:=button(card,Rect2(350+k*(width+8),y-2,width,25),text,"")
+				key_button.add_theme_font_size_override("font_size",13)
+				key_button.add_theme_color_override("font_color",AMBER if not Controls.gamepad else IVORY)
+				key_button.pressed.connect(start_rebind.bind(bound,key_button))
+				keys.append(key_button)
+				if bound==focus_action: focus_target=key_button
+		else:
+			label(card,Rect2(352,y,270,24),rows[index][1],14,(AMBER if not Controls.gamepad else MUTED) if learned else Color(MUTED,.55))
+		var pad_action: String=rows[index][2]
+		if Controls.PAD_REBINDABLE.has(pad_action):
+			var pad_text: String=Controls.pad_names(pad_action)
+			pad_button=button(card,Rect2(624,y-2,250,25),pad_text,"")
+			# A lone ✕ ○ □ △ is drawn a little larger so its thin strokes read clearly.
+			pad_button.add_theme_font_size_override("font_size",19 if pad_text.length()==1 else 15)
+			pad_button.add_theme_color_override("font_color",AMBER if Controls.gamepad else IVORY)
+			pad_button.pressed.connect(start_pad_rebind.bind(pad_action,pad_button))
+			if "pad:"+pad_action==focus_action: focus_target=pad_button
+		else:
+			label(card,Rect2(626,y,256,24),pad_action,14,(AMBER if Controls.gamepad else MUTED) if learned else Color(MUTED,.55))
+		if not keys.is_empty() or pad_button!=null: grid.append([keys,pad_button])
+	# The controller in use, the dead zone and vibration.
+	var pad_id: int=Controls.active_pad()
+	var device_text: String="No controller connected. Prompts show keyboard keys."
+	if pad_id>=0:
+		var info: Dictionary=Controls.pads.get(pad_id,{})
+		var how: String="PS4 layout" if Controls.pad_family(pad_id)=="ps4" else "PS2-style layout (SELECT opens the map)"
+		if str(info.get("mapped",""))=="fallback": how="standard PS2-adapter layout · map it below if buttons feel wrong"
+		elif str(info.get("mapped",""))=="saved": how+=" · your own mapping"
+		device_text="Controller: %s  ·  %s" % [Controls.pad_name(pad_id),how]
+	label(card,Rect2(34,474,832,20),device_text,13,TEAL if pad_id>=0 else MUTED)
+	label(card,Rect2(34,504,180,24),"Stick dead zone",15,IVORY)
+	var zone := HSlider.new()
+	zone.position=Vector2(196,505)
+	zone.size=Vector2(250,24)
+	zone.min_value=.05
+	zone.max_value=.6
+	zone.step=.05
+	zone.value=Controls.deadzone
+	focus_box(zone)
+	card.add_child(zone)
+	var zone_value := label(card,Rect2(456,504,60,24),"%.2f" % Controls.deadzone,15,AMBER)
+	zone.value_changed.connect(func(value: float) -> void:
+		Controls.set_deadzone(value)
+		zone_value.text="%.2f" % value)
+	var buzz := CheckButton.new()
+	buzz.position=Vector2(540,500)
+	buzz.size=Vector2(330,32)
+	buzz.text="Vibration"
+	buzz.add_theme_font_size_override("font_size",15)
+	buzz.button_pressed=Controls.vibration
+	focus_box(buzz)
+	buzz.toggled.connect(func(value: bool) -> void:
+		Controls.set_vibration(value)
+		# A short buzz confirms it is on (a pad without motors stays quiet).
+		if value: Controls.rumble(.3,.45,.15))
+	card.add_child(buzz)
+	label(card,Rect2(34,542,832,18),"Choose a binding, then press the new key or button. Esc (OPTIONS on a pad) cancels. A key or button taken from another action swaps with it.",12,MUTED)
+	label(card,Rect2(34,560,832,18),"Prompts follow whichever device you used last. Dimmed rows are skills learned from guardians.",12,MUTED)
+	var map_button:=button(card,Rect2(34,596,270,48),"Map your controller","pad_map_open")
+	map_button.disabled=pad_id<0
+	var reset:=button(card,Rect2(316,596,270,48),"Reset to default","reset_keys")
+	var back:=button(card,Rect2(598,596,268,48),"Back","back_pause" if from_pause else "back_title")
+	_link_controls_focus(grid,zone,buzz,[map_button,reset,back])
+	match focus_action:
+		"deadzone": focus_target=zone
+		"vibration": focus_target=buzz
+		"map": focus_target=map_button if not map_button.disabled else reset
+		"reset": focus_target=reset
+	if focus_target!=null: focus_target.grab_focus()
+	else: back.grab_focus()
+
+## Explicit focus neighbours for the controls card, so a pad moves predictably: left and right
+## between the keyboard and controller columns, up and down along a column, then into the dead
+## zone, vibration and the buttons at the bottom.
+func _link_controls_focus(grid: Array,zone: Control,buzz: Control,bottom: Array) -> void:
+	var key_rows: Array=grid.filter(func(row: Array) -> bool: return not row[0].is_empty())
+	var pad_rows: Array=grid.filter(func(row: Array) -> bool: return row[1]!=null)
+	for row in grid:
+		var keys: Array=row[0]
+		var pad: Button=row[1]
+		for k in keys.size():
+			var node: Control=keys[k]
+			if k+1<keys.size(): node.focus_neighbor_right=node.get_path_to(keys[k+1])
+			elif pad!=null: node.focus_neighbor_right=node.get_path_to(pad)
+			if k>0: node.focus_neighbor_left=node.get_path_to(keys[k-1])
+		if pad!=null and not keys.is_empty(): pad.focus_neighbor_left=pad.get_path_to(keys[-1])
+	for index in key_rows.size():
+		for node in key_rows[index][0]:
+			node.focus_neighbor_top=node.get_path_to(key_rows[index-1][0][0]) if index>0 else NodePath("")
+			node.focus_neighbor_bottom=node.get_path_to(key_rows[index+1][0][0]) if index+1<key_rows.size() else node.get_path_to(zone)
+	for index in pad_rows.size():
+		var node: Control=pad_rows[index][1]
+		node.focus_neighbor_top=node.get_path_to(pad_rows[index-1][1]) if index>0 else NodePath("")
+		node.focus_neighbor_bottom=node.get_path_to(pad_rows[index+1][1]) if index+1<pad_rows.size() else node.get_path_to(buzz)
+	if not key_rows.is_empty(): zone.focus_neighbor_top=zone.get_path_to(key_rows[-1][0][0])
+	if not pad_rows.is_empty(): buzz.focus_neighbor_top=buzz.get_path_to(pad_rows[-1][1])
+	zone.focus_neighbor_right=zone.get_path_to(buzz)
+	buzz.focus_neighbor_left=buzz.get_path_to(zone)
+	zone.focus_neighbor_bottom=zone.get_path_to(bottom[0] if not bottom[0].disabled else bottom[1])
+	buzz.focus_neighbor_bottom=buzz.get_path_to(bottom[2])
+	for k in bottom.size():
+		var node: Control=bottom[k]
+		node.focus_neighbor_top=node.get_path_to(zone if k<2 else buzz)
+		if k>0: node.focus_neighbor_left=node.get_path_to(bottom[k-1] if not bottom[k-1].disabled else bottom[maxi(k-2,0)])
+		if k+1<bottom.size(): node.focus_neighbor_right=node.get_path_to(bottom[k+1])
+
+## A clear teal focus frame for sliders and switches, like the buttons have.
+func focus_box(control: Control) -> void:
+	var focus:=StyleBoxFlat.new()
+	focus.bg_color=Color.TRANSPARENT
+	focus.border_color=TEAL
+	focus.set_border_width_all(2)
+	focus.set_corner_radius_all(5)
+	focus.expand_margin_left=4
+	focus.expand_margin_right=4
+	focus.expand_margin_top=3
+	focus.expand_margin_bottom=3
+	control.add_theme_stylebox_override("focus",focus)
+
+func start_rebind(action: String,key_button: Button) -> void:
+	rebinding=action
+	rebinding_pad=""
+	key_button.text="Press a key…"
+	key_button.add_theme_color_override("font_color",TEAL)
+
+func start_pad_rebind(action: String,pad_button: Button) -> void:
+	rebinding_pad=action
+	rebinding=""
+	rebind_ignore=.25
+	pad_button.text="Press a button…"
+	pad_button.add_theme_color_override("font_color",TEAL)
+
+func _capture_rebind(event: InputEvent) -> bool:
+	# The next key or mouse button (or controller button) becomes the binding; Escape or OPTIONS
+	# cancels. Returns true if the event was used.
+	if not rebinding_pad.is_empty(): return _capture_pad_rebind(event)
+	if rebinding.is_empty(): return false
+	var key_press: bool=event is InputEventKey and event.pressed and not event.echo
+	var mouse_press: bool=event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE,MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2]
+	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_START,JOY_BUTTON_B]:
+		# A pad user who chose a keyboard row can back out without a keyboard.
+		var waiting: String=rebinding
+		rebinding=""
+		controls_menu(return_to_pause,waiting)
+		return true
+	if not key_press and not mouse_press: return false
+	var action: String=rebinding
+	rebinding=""
+	var code: int=0
+	if key_press: code=event.physical_keycode if event.physical_keycode!=KEY_NONE else event.keycode
+	if key_press and code in [KEY_ESCAPE,KEY_F11]:
+		controls_menu(return_to_pause,action)
+		return true
+	Controls.rebind(action,event)
+	Sound.play("ui",-12)
+	controls_menu(return_to_pause,action)
+	return true
+
+func _capture_pad_rebind(event: InputEvent) -> bool:
+	var action: String=rebinding_pad
+	if event is InputEventKey and event.pressed and not event.echo:
+		var code: int=event.physical_keycode if event.physical_keycode!=KEY_NONE else event.keycode
+		if code==KEY_ESCAPE:
+			rebinding_pad=""
+			controls_menu(return_to_pause,"pad:"+action)
+		return true
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion): return false
+	# Every controller event belongs to the rebind while it waits (no menu moves meanwhile).
+	if rebind_ignore>0: return true
+	if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START:
+		rebinding_pad=""
+		controls_menu(return_to_pause,"pad:"+action)
+		return true
+	var pressed: bool=(event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and event.axis_value>.6)
+	if not pressed or not Controls.can_bind_pad(event): return true
+	rebinding_pad=""
+	Controls.rebind_pad(action,event)
+	Sound.play("ui",-12)
+	controls_menu(return_to_pause,"pad:"+action)
+	return true
+
+# --- Map your controller --------------------------------------------------------------------------
+## The controller being mapped, its steps, the answers so far ({standard button: raw binding}).
+var map_device: int=-1
+var map_steps: Array=[]
+var map_index: int=0
+var map_answers: Dictionary={}
+## Seconds without a press on the current step (10 s skips it), and a short pause after each answer.
+var map_idle: float=0.0
+var map_ignore: float=0.0
+## Where to go when mapping ends: "game", "title", "pause", "controls_title" or "controls_pause".
+var map_return: String="game"
+var map_prompt: Label
+var map_status: Label
+var map_list: Label
+var lost_label: Label
+
+## Offered when a controller Godot does not know connects. It already plays with a standard
+## PS2-adapter layout; mapping it is optional.
+func pad_map_offer(id: int,return_to: String) -> void:
+	map_device=id
+	map_return=return_to
+	clear("pad_map_offer")
+	dimmer(.9)
+	var card := panel(overlay,Rect2(300,170,680,380),Color("162f40"))
+	label(card,Rect2(34,24,612,36),"New controller",28,IVORY)
+	label(card,Rect2(34,68,612,26),Controls.pad_name(id),18,AMBER)
+	var text := label(card,Rect2(34,108,612,150),"Godot does not know this controller yet, so the standard layout for PS2 adapters is in use: ✕ jump, □ attack, △ heavy, ○ dash, R1 parry, L1 skill, START pause, SELECT map. If some buttons feel wrong, map them now: the game asks for each one in turn and remembers the answer.",16,MUTED)
+	text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	button(card,Rect2(34,290,300,52),"Map its buttons","pad_map_start").grab_focus()
+	button(card,Rect2(346,290,300,52),"Keep the standard layout","pad_map_keep")
+
+## "Map your controller": asks for each button in turn ("Press the button for JUMP…") and saves
+## the answers as the controller's mapping.
+func pad_map_menu(id: int,return_to: String) -> void:
+	map_device=id
+	map_return=return_to
+	map_steps=Controls.mapping_steps()
+	map_index=0
+	map_answers={}
+	map_idle=0.0
+	map_ignore=.4
+	Controls.begin_mapping(id)
+	clear("pad_map")
+	dimmer(.92)
+	var card := panel(overlay,Rect2(260,110,760,500),Color("162f40"))
+	label(card,Rect2(34,22,692,36),"Map your controller",28,IVORY)
+	label(card,Rect2(34,64,692,24),Controls.pad_name(id),16,AMBER)
+	map_prompt=label(card,Rect2(34,120,692,50),"",30,TEAL)
+	map_prompt.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	map_status=label(card,Rect2(34,176,692,22),"",14,MUTED)
+	map_status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	map_list=label(card,Rect2(60,216,640,190),"",14,IVORY)
+	map_list.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var help := label(card,Rect2(34,420,692,60),"Space on the keyboard skips a button (a step left alone for 10 seconds is skipped too). Esc cancels and keeps the old layout.",13,MUTED)
+	help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_show_map_step()
+
+func _show_map_step() -> void:
+	if map_index>=map_steps.size():
+		_finish_mapping()
+		return
+	var step: Dictionary=map_steps[map_index]
+	map_prompt.text=step.prompt+"…"
+	map_status.text="Step %d of %d" % [map_index+1,map_steps.size()]
+	var done: Array[String]=[]
+	for k in map_index:
+		var earlier: Dictionary=map_steps[k]
+		var short_name: String=String(earlier.prompt).trim_prefix("Press the button for ").trim_prefix("Press ").trim_prefix("Push the left stick ")
+		done.append(("✓ " if map_answers.has(earlier.target) else "– ")+short_name.to_lower())
+	map_list.text="   ".join(done)
+
+func _skip_map_step() -> void:
+	map_index+=1
+	map_idle=0.0
+	_show_map_step()
+
+func _capture_mapping(event: InputEvent) -> bool:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var code: int=event.physical_keycode if event.physical_keycode!=KEY_NONE else event.keycode
+		if code==KEY_ESCAPE:
+			Controls.cancel_mapping(map_device)
+			command.emit("pad_map_cancel")
+		elif code==KEY_SPACE:
+			_skip_map_step()
+		return true
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion): return false
+	# Every controller event belongs to the mapping screen while it is open.
+	if event.device!=map_device or map_ignore>0 or map_index>=map_steps.size(): return true
+	var binding: String=Controls.raw_binding(map_steps[map_index],event)
+	if binding.is_empty() or map_answers.values().has(binding): return true
+	map_answers[map_steps[map_index].target]=binding
+	map_index+=1
+	map_idle=0.0
+	map_ignore=.25
+	Sound.play("ui",-12)
+	_show_map_step()
+	return true
+
+func _finish_mapping() -> void:
+	Controls.save_mapping(map_device,map_answers)
+	command.emit("pad_map_done")
+
+## The game pauses here when the controller in the player's hands is unplugged.
+func pad_lost_menu(name: String) -> void:
+	clear("pad_lost")
+	dimmer(.85)
+	var card := panel(overlay,Rect2(340,200,600,300),Color("101a29"))
+	label(card,Rect2(32,26,536,40),"Controller disconnected",30,Color("e8564a"))
+	lost_label=label(card,Rect2(32,84,536,80),"%s was unplugged. Plug it back in to carry on, or continue on the keyboard." % name,17,MUTED)
+	lost_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	button(card,Rect2(32,206,536,52),"Continue","pad_resume").grab_focus()
+
+## The controller came back while the game waited.
+func pad_found(name: String) -> void:
+	if mode!="pad_lost" or not is_instance_valid(lost_label): return
+	lost_label.text="%s is back. Press %s to carry on." % [name,Controls.button_name(JOY_BUTTON_A)]
+	lost_label.add_theme_color_override("font_color",TEAL)
+
+func map_menu(room_id: String) -> void:
+	clear("map")
+	dimmer(.91)
+	var card := panel(overlay,Rect2(95,92,1090,528),Color("121d32"))
+	label(card,Rect2(38,20,1014,40),"The five lands",32,IVORY)
+	label(card,Rect2(38,66,1014,24),"NEXT  ·  "+RoninWorld.objective(Progress),15,TEAL)
+	label(card,Rect2(38,94,1014,22),"Visited places only. Gold: you · Red mark: shrine · Banner: a guardian's arena",13,MUTED)
+	var map := Control.new()
+	map.set_script(load("res://ui/map_view.gd"))
+	map.current_room = room_id
+	map.position = Vector2(38,124)
+	map.size = Vector2(1010,290)
+	card.add_child(map)
+	var minis: int=RoninWorld.MINI_BOSSES.filter(func(id: String) -> bool: return Progress.flags.has(id+"_defeated")).size()
+	label(card,Rect2(38,420,1014,22),RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress)+"  ·  MINI-BOSSES  %d / %d" % [minis,RoninWorld.MINI_BOSSES.size()]+"  ·  SKILLS  "+str(Progress.skills.size())+" / "+str(Progress.SKILL_IDS.size()),13,AMBER)
+	button(card,Rect2(38,452,1014,44),"Return to the road  [%s]" % Controls.label("map").to_upper(),"resume").grab_focus()
+
+func dialog(lines: Array[String]) -> void:
+	clear("dialog")
+	# A sign read right on arrival must not sit under the region's title card.
+	region_card.visible=false
+	pages = lines
+	page_index = 1
+	dialog_title = lines[0]
+	var card := panel(overlay,Rect2(200,458,880,220),Color(.065,.09,.15,.98))
+	label(card,Rect2(28,20,824,25),dialog_title,16,TEAL)
+	dialog_body = label(card,Rect2(28,63,824,109),lines[1],20,IVORY)
+	dialog_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Shaping the whole page first stops words jumping between lines as they appear.
+	dialog_body.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	dialog_count = label(card,Rect2(28,180,500,24),"",13,MUTED)
+	button(card,Rect2(640,166,210,36),"Continue  [%s]" % Controls.label("advance"),"dialog_next").grab_focus()
+	button(card,Rect2(445,166,180,36),"Close  [%s]" % Controls.label("back").to_upper(),"resume")
+	_update_dialog_count()
+	_begin_reveal()
+
+func _begin_reveal() -> void:
+	reveal = 0
+	dialog_body.visible_characters = 0
+
+func advance_dialog() -> void:
+	if is_instance_valid(dialog_body) and dialog_body.visible_characters>=0:
+		# The first press finishes the line being written; the next one turns the page.
+		dialog_body.visible_characters = -1
+		return
+	Sound.play("paper_turn",-20)
+	page_index += 1
+	if page_index >= pages.size():
+		command.emit("resume")
+	else:
+		dialog_body.text = pages[page_index]
+		_update_dialog_count()
+		_begin_reveal()
+
+func _update_dialog_count() -> void:
+	dialog_count.text = "%d / %d" % [page_index,pages.size()-1]
+
+## Painted panels with text (ui/cutscene.gd); "cutscene_done" is sent when they end.
+var cutscene_stage: Node2D
+
+func cutscene(panels: Array) -> void:
+	clear("cutscene")
+	dimmer(.96)
+	cutscene_stage=Node2D.new()
+	cutscene_stage.set_script(preload("res://ui/cutscene.gd"))
+	cutscene_stage.panels=panels
+	cutscene_stage.finished.connect(func() -> void: command.emit("cutscene_done"))
+	overlay.add_child(cutscene_stage)
+	button(overlay,Rect2(820,600,200,40),"Continue  [%s]" % Controls.label("advance"),"cutscene_next").grab_focus()
+	button(overlay,Rect2(600,600,200,40),"Skip  [%s]" % Controls.label("back").to_upper(),"cutscene_done")
+
+func advance_cutscene() -> void:
+	if is_instance_valid(cutscene_stage): cutscene_stage.advance()
+
+func completion() -> void:
+	clear("ending")
+	dimmer(.87)
+	label(overlay,Rect2(180,150,920,28),"THE LAST DELIVERY",15,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(overlay,Rect2(150,220,980,60),"The letter has come home.",38,IVORY).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var minutes := int(Progress.play_time)/60
+	var seconds := int(Progress.play_time)%60
+	var minis: int=RoninWorld.MINI_BOSSES.filter(func(id: String) -> bool: return Progress.flags.has(id+"_defeated")).size()
+	label(overlay,Rect2(140,320,1000,45),"TIME  %02d:%02d   ·   DEATHS  %d   ·   SCROLLS  %d / %d   ·   CHARMS  %d / %d   ·   MINI-BOSSES  %d / %d" % [minutes,seconds,Progress.deaths,Progress.keepsakes.size(),RoninWorld.SCROLLS.size(),Progress.charms(),RoninWorld.CHARMS.size(),minis,RoninWorld.MINI_BOSSES.size()],16,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var text := "The fires are out. Five lands remember the old ronin who carried one sealed letter through all of them, and laid it where his master first put a sword in his hands."
+	if Progress.keepsakes.size()==RoninWorld.SCROLLS.size():
+		text += "\nEvery scroll found: the whole story of Lord Kurogane is yours."
+	var message := label(overlay,Rect2(235,395,810,80),text,20,MUTED)
+	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	button(overlay,Rect2(330,535,295,48),"Return to Title","return_title").grab_focus()
+	button(overlay,Rect2(655,535,295,48),"New Adventure","new")
+
+func update_hud(hp: int, max_hp: int, ki: float, max_ki: float, dash_ready: bool, room_name: String) -> void:
+	health_label.text = "%d / %d" % [hp,max_hp]
+	stamp_art.hp=hp
+	stamp_art.maximum=max_hp
+	stamp_art.ki=ki
+	stamp_art.ki_maximum=max_ki
+	stamp_art.dash_ready=dash_ready
+	stamp_art.skills=Progress.skills
+	# Extra seals sit closer together; the count follows the last seal.
+	health_label.position.x=36.0+max_hp*stamp_art.pitch()+10.0
+	tint.low=hp==1
+	room_label.text = room_name
+
+func set_ki_costs(heavy: float, skill: float) -> void:
+	stamp_art.heavy_cost=heavy
+	stamp_art.skill_cost=skill
+
+func damage_flash() -> void:
+	tint.flash()
+
+## A perfect parry: the whole screen flashes white for a moment (in real time, through the slow
+## motion that follows).
+func white_flash(strength: float=.55,seconds: float=.18) -> void:
+	if is_instance_valid(white_tween): white_tween.kill()
+	white_rect.modulate.a=strength
+	white_tween=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	white_tween.set_ignore_time_scale(true)
+	white_tween.tween_property(white_rect,"modulate:a",0.0,seconds)
+
+func show_region_card(index: int) -> void:
+	region_card.show_region(index)
+
+func boss_visible(value: bool) -> void:
+	boss_bar.visible=value
+	boss_chip.visible=value
+	boss_name.visible=value
+	boss_stagger.visible=value
+	boss_frame.visible=value
+	for tick in boss_ticks: tick.visible=value
+	if not value:
+		boss_card.hide_card()
+		kanji.stop()
+
+## Shows the name card and the bottom health bar for a guardian. `thresholds` are the health
+## fractions where its later phases begin, marked on the bar.
+func reveal_boss(profile: BossProfile,thresholds: Array=[]) -> void:
+	for tick in boss_ticks: tick.queue_free()
+	boss_ticks.clear()
+	for fraction in thresholds:
+		var tick:=ColorRect.new()
+		tick.position=Vector2(380+520*float(fraction)-1,605)
+		tick.size=Vector2(2,18)
+		tick.color=Color(IVORY,.8)
+		tick.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		hud.add_child(tick)
+		boss_ticks.append(tick)
+	boss_visible(true)
+	boss_name.text=profile.display_name.to_upper()+("  ·  "+profile.title.to_upper() if not profile.title.is_empty() else "")
+	# The bar, its frame and the name take the guardian's signature colour and frame style.
+	boss_identity=profile.identity if profile.identity!=null else CharacterIdentity.find(profile.id)
+	boss_phase=-1
+	boss_frame.show_frame(boss_identity)
+	set_boss_phase(0)
+	boss_bar.max_value=profile.health_points
+	boss_bar.value=profile.health_points
+	boss_chip.max_value=profile.health_points
+	boss_chip.value=profile.health_points
+	boss_stagger.value=0.0
+	# The guardian's card replaces a region card still on screen (a respawn at the arena shrine).
+	region_card.visible=false
+	boss_card.show_card(profile)
+
+## Colours the bar for the guardian's phase (Lord Kurogane: gold, then flame, then demon red).
+func set_boss_phase(index: int) -> void:
+	if index==boss_phase: return
+	boss_phase=index
+	var colour: Color=boss_identity.signature_for_phase(index) if boss_identity!=null else Color("c09a82")
+	boss_name.add_theme_color_override("font_color",colour.lightened(.25))
+	boss_bar.add_theme_stylebox_override("fill",box(colour,3))
+	boss_frame.set_phase(index)
+
+## The stagger meter: gold while filling, white while the guardian is staggered.
+func set_boss_stagger(ratio: float,open: bool) -> void:
+	boss_stagger.value=1.0 if open else ratio
+	stagger_style.bg_color=Color("fff4dc") if open else Color("e9bd80")
+
+func kanji_warning(character: String,seconds: float) -> void:
+	kanji.flash(character,seconds)
+
+func skill_banner(title: String, body: String) -> void:
+	banner.text=title
+	banner_left=7.0
+	toast(body,8)
+
+func toast(text: String, seconds: float = 4) -> void:
+	toast_label.text=text
+	toast_left=seconds
+	toast_label.modulate.a=1
+
+func fade(alpha: float, duration: float = .22) -> void:
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(fade_rect,"modulate:a",alpha,duration)
+	await tween.finished
+
+func dimmer(alpha: float) -> void:
+	var dim := ColorRect.new()
+	dim.size=Vector2(1280,720)
+	dim.color=Color(.015,.025,.055,alpha)
+	overlay.add_child(dim)
+
+func label(parent: Node, rect: Rect2, text: String, size_value: int, color: Color) -> Label:
+	var node := Label.new()
+	node.position=rect.position
+	node.size=rect.size
+	node.text=text
+	node.add_theme_font_size_override("font_size",size_value)
+	node.add_theme_color_override("font_color",color)
+	node.add_theme_color_override("font_shadow_color",Color(0,0,0,.8))
+	node.add_theme_constant_override("shadow_offset_y",2)
+	node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	return node
+
+func panel(parent: Node, rect: Rect2, color: Color) -> Panel:
+	var node := Panel.new()
+	node.position=rect.position
+	node.size=rect.size
+	var style:=box(color,8)
+	style.border_color=Color("344d5c")
+	style.set_border_width_all(1)
+	style.shadow_color=Color(0,0,0,.24)
+	style.shadow_size=6
+	node.add_theme_stylebox_override("panel",style)
+	node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	# Small metal corners give the charcoal panels a worn lantern-frame treatment.
+	var grain:=Node2D.new()
+	grain.set_script(preload("res://ui/paper_grain.gd"))
+	grain.dimensions=rect.size
+	node.add_child(grain)
+	for side in [-1,1]:
+		var corner:=Line2D.new()
+		var x: float=8 if side<0 else rect.size.x-8
+		corner.points=PackedVector2Array([Vector2(x-side*8,5),Vector2(x,5),Vector2(x,12)])
+		corner.width=1
+		corner.default_color=Color(.57,.63,.57,.45)
+		node.add_child(corner)
+	return node
+
+func button(parent: Node, rect: Rect2, text: String, action: String) -> Button:
+	var node:=Button.new()
+	node.position=rect.position
+	node.size=rect.size
+	node.text=text
+	node.add_theme_font_size_override("font_size",18)
+	node.add_theme_color_override("font_color",IVORY)
+	node.add_theme_color_override("font_hover_color",TEAL)
+	node.add_theme_color_override("font_focus_color",TEAL)
+	node.add_theme_stylebox_override("normal",box(Color("132332"),5))
+	node.add_theme_stylebox_override("hover",box(Color("203b47"),5))
+	node.add_theme_stylebox_override("pressed",box(Color("36585e"),5))
+	var focus:=StyleBoxFlat.new()
+	focus.bg_color=Color.TRANSPARENT
+	focus.border_color=TEAL
+	focus.set_border_width_all(2)
+	focus.set_corner_radius_all(5)
+	node.add_theme_stylebox_override("focus",focus)
+	node.pressed.connect(func() -> void:
+		Sound.play("ui",-14)
+		if not action.is_empty(): command.emit(action))
+	node.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	parent.add_child(node)
+	return node
+
+func box(color: Color, radius: int) -> StyleBoxFlat:
+	var style:=StyleBoxFlat.new()
+	style.bg_color=color
+	style.set_corner_radius_all(radius)
+	return style

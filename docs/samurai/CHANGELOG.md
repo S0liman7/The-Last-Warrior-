@@ -1,0 +1,404 @@
+# Samurai upgrade: step reports
+
+Each step lists what changed, the files created or edited, and anything to do by hand.
+Backup of the game before the upgrade: `Backups/Before-Samurai-20261115-000744.zip`.
+
+## Step 1: the Old Ronin (pixel art)
+
+**What changed**
+- The courier is replaced by the Old Ronin: silver topknot, white beard, white kimono, navy hakama, sandals, a crimson-wrapped katana held low.
+- His art is pixel art (frames 128×96, the figure about 56 px tall) drawn by a generator script, saved as PNG strips plus a `SpriteFrames` resource.
+- 17 animations, 78 frames: `idle`, `idle_sheathed`, `sheathe`, `run`, `jump`, `fall`, `land`, `dash`, `wall_slide`, `attack_1`, `attack_2`, `attack_3`, `heavy_charge`, `heavy_attack`, `parry`, `hurt`, `death`.
+- The title screen shows the ronin; the courier outfits and scarf settings are gone.
+
+**Files**
+- Created: `tools/pixel_canvas.gd`, `tools/generate_ronin.gd`, `art/ronin/*.png`, `art/ronin/ronin_frames.tres`, `art/ronin/README.md`, `scripts/ronin_visual.gd`, `tests/ronin_showcase.gd`, `docs/samurai/step1-*.png`.
+- Edited: `scenes/player.tscn`, `scripts/player_effects.gd`, `ui/interface.gd`, `scripts/main.gd`, `scripts/progress.gd`, `scripts/art.gd`, `scripts/enemy_visual.gd`, `scripts/build_verifier.gd`, `project.godot` (1280×720 window), several tests.
+- Removed: the courier rig, outfits and skins, `player_visual.gd`.
+
+**By hand:** nothing. To use final art, replace the PNGs in `art/ronin/` with the same frame size and layout (see `art/ronin/README.md`); no code changes.
+
+## Step 2: state machine and katana combat
+
+**What changed**
+- The player is now a state machine: one node and one script per state under `Player/StateMachine`: Idle, Run, Jump, Fall, Dash, WallSlide, Attack, HeavyAttack, Parry, Hurt, Dead, plus Skill (Spirit Slash).
+- Movement: acceleration and braking, coyote time 0.1 s, jump buffer 0.1 s, variable jump height. Dash: short and fast, invulnerable, 0.6 s cooldown, afterimage trail. In the air the dash's speed carries on and bleeds off.
+- Skills learned from bosses: Air Dash (1st), Wall slide + Wall Jump (2nd), Spirit Slash (3rd), Double Jump (4th). A banner announces each one after the fight; the game does not pause.
+- Katana: a 3-cut combo. Each cut is a `KatanaCut` resource in `data/katana/` with its own timing, hitbox, damage, knockback and forward lunge. The combo resets 0.4 s after a cut ends. A cut's recovery can be cancelled into dash, parry or jump.
+- Iaido Strike: hold to charge (a gold ring closes in), release for a fast forward drawing cut that breaks guards. It costs 25 Ki. A quick tap still cuts at minimum strength.
+- Parry: a 0.15 s window, from the front only. Success deflects the blow, plays 0.22 s of slow motion and sparks, stuns the attacker, gives 25 Ki and allows an instant riposte. A missed parry has a 0.3 s cooldown. Parried arrows and shots fly back at their owners. Shockwaves and ground hazards cannot be parried.
+- Ki bar (0-100): +8 per landed cut, +25 per parry. Spent on the Iaido Strike (25) and the Spirit Slash (30).
+- Feel: hit-stop 45-80 ms, screen shake, knockback, a white damage flash, slash arcs, hit sparks, dust on jump, landing and dash, and a sound for every action (15 new synthesized sounds).
+- Shared combat components: `Hitbox` (Area2D, activates per attack), `DeliveryHurtbox` (one entry point for all damage) and `HitData` (damage, knockback, stagger, guard break, parryable, source). Enemies and bosses can now be stunned.
+- New HUD: diamond health seals, the Ki bar (notches mark what you can afford), dash readiness and the four skill icons.
+- The courier tools are removed: lantern tether, paper darts, umbrella, slam, updraft, wind permit. Save files move to schema 4; older saves still load and receive the skills of bosses already beaten.
+
+**Controls (defaults)**
+
+| Action | Keyboard / mouse | Gamepad |
+| --- | --- | --- |
+| Move | A / D or arrows | Left stick or D-pad |
+| Jump (hold for height) | Space | A |
+| Katana combo | J or left-click | X |
+| Iaido Strike (hold, release) | K or right-click | Y |
+| Parry | L | LB or LT |
+| Dash | Shift | B or RT |
+| Spirit Slash | U | RB |
+| Interact / talk / rest | E or W | D-pad up |
+
+**Files**
+- Created: `scripts/components/hit_data.gd`, `scripts/components/hitbox.gd`, `scripts/player/state_machine.gd`, `scripts/player/player_state.gd`, `scripts/player/katana_cut.gd`, `scripts/player/states/*.gd` (12 states), `data/katana/*.tres` (4 cuts), `scripts/spirit_slash.gd`, `ui/ronin_hud.gd`, `art/flash.gdshader`, `tools/generate_samurai_audio.gd`, `audio/` (15 new sounds), `tests/ronin_movement_test.gd`, `tests/ronin_combat_test.gd`.
+- Rewritten: `scripts/player.gd`, `scenes/player.tscn`, `scripts/ronin_visual.gd`, `scripts/player_effects.gd`, `scripts/components/hurtbox.gd`, `tests/postal_slice.gd`.
+- Edited: `scripts/main.gd`, `scripts/progress.gd`, `scripts/controls.gd`, `ui/interface.gd`, `scripts/room.gd`, `scripts/postal_city.gd`, `scripts/interactable.gd`, `scripts/enemy_tactical.gd`, `scripts/postal_enemy_visual.gd`, `scripts/enemy.gd`, `scripts/boss_base.gd`, `scripts/boss_hazard.gd`, `scripts/projectile.gd`, `scripts/components/strike_area.gd`, `scripts/build_verifier.gd`, `project.godot` (input map), `tools/check.ps1`, the older test suites, `tests/README.md`.
+- Removed: `player_combat.gd`, `lantern_tether.gd`, `courier_abilities.gd`, `paper_dart.gd`, `staff_swing.gd`, `postal_anchor.gd/.tscn`, `ui/dart_pips.gd`, `ui/postal_hud.gd`, the staff swing resources, and the tether/abilities/combat-polish tests.
+
+**By hand:** nothing required. Every tuning value is an exported variable you can change in the Inspector: the Player node (speeds, jump, dash, Ki), each state node (parry window, Iaido charge times, hurt knockback), and the cut resources in `data/katana/`. Rebinding keys in-game comes in Step 6; until then the bindings are in Project Settings > Input Map.
+
+**Tests:** 11 entry points, 517 assertions, plus normal-input victories over all three current bosses at full health.
+
+## Step 3: the five regions
+
+**What changed**
+- The courier city is replaced by the ronin's road through five connected regions. There are 16 rooms in order, plus an optional training dojo:
+  1. **Bamboo Forest** (竹林): Forest Edge → Whispering Grove → Moonlit Clearing (arena). Green mist, falling leaves, fireflies; bandits and archers.
+  2. **Mountain Temple** (山寺): Thousand Steps (a climb; the broken stair needs the air dash) → Bell Courtyard → Bell Tower Hall (arena). Stone terraces, torii, bells, maple leaves; iron monks and stone komainu.
+  3. **Lantern Swamp** (灯沼): Drowned Rice Fields (ride floating lanterns over the water) → Lantern Village (a wall-jump shaft) → The Bride's Pier (arena). Night fog, floating lanterns, water reflections; yūrei and possessed villagers.
+  4. **Frozen Pass** (雪峠): Snowbound Trail (slippery ice, wind pushing you back) → Glacier Cliffs (an ice chimney climbed by wall jumps) → Frozen Shrine (arena). Snowfall and blizzard streaks; frost wolves and ice archers.
+  5. **Burning Castle** (炎城): Burning Gate (a high ledge needs the double jump) → Collapsing Keep (floors that give way) → Keep Summit (arena) → The Last Dawn (the ending: lay the letter under the cherry tree). Red sky, embers; elite samurai and oni-masked guards.
+- Each region has its own palette and pixel-style terrain. Each has a parallax backdrop with 3 or more layers (sky, sun or moon, far, middle and near silhouettes, mist) and ambient particles in front (leaves, maple leaves, fog and lantern sparks, snow that follows the wind, embers and ash).
+- 10 new enemy types, each with a telegraphed wind-up, its own AI and pixel art. Monks and elite samurai guard their front (the Iaido Strike breaks it). Komainu sleep as statues until disturbed. Yūrei fade and drift through walls. Oni guards do not flinch and send shockwaves along the floor. Archers' arrows can be parried back. A straw target in the dojo mends itself.
+- **Shrines:** walking past keeps your place; resting heals and saves.
+- **Lore:** notice boards, a traveller in every region, and five lore scrolls telling Lord Kurogane's story.
+- **Locked arena gates:** the far gate stays shut until the guardian falls.
+- **Map:** five rows, one per region.
+- **Region title cards:** the region's kanji painted stroke by stroke (no font needed).
+- **Mechanics:** ice (low grip), wind zones, crumbling floors that return, floating lantern platforms.
+- **Music:** new synthesized music in Japanese scales for each region, the duel and the dawn (koto, flute, temple bell, taiko); 5 ambience loops and 38 new or updated sound effects.
+- The story now explains the title: the ronin carries his old master's sealed letter, his last delivery.
+- **Saves:** schema 5. A courier-era save resumes at the first region whose guardian still stands, keeping the skills already earned, deaths and time.
+- The three old bosses stand in for the first three guardians until Step 4; the Frozen Shrine and Keep Summit wait for Step 5.
+
+**Files**
+- Created: `scripts/world/ronin_world.gd` (all rooms, regions, lore, objectives), `scripts/world/kanji_art.gd`, `scripts/world/crumble_platform.gd`, `scripts/samurai_enemy.gd`, `scripts/samurai_enemy_visual.gd`, `scenes/enemy_samurai.tscn`, `enemies/` (11 enemy profiles), `ui/region_card.gd`, `tools/generate_samurai_music.gd`, `audio/` (7 music tracks, 5 ambiences, effects), `tests/ronin_slice.gd`, `tests/samurai_enemy_test.gd`, `tests/ronin_adventure_test.gd`, `tests/world_tour.gd`, `docs/samurai/step3-*.png`.
+- Rewritten: `scripts/room.gd`, `scripts/terrain.gd`, `scripts/background.gd`, `scripts/foreground.gd`, `scripts/world_details.gd`, `scripts/interactable.gd`, `scripts/moving_platform.gd`, `scripts/progress.gd`, `scripts/main.gd`, `scripts/build_verifier.gd`, `ui/map_view.gd`, `tests/traversal_test.gd`.
+- Edited: `ui/interface.gd` (title, story, pause, map, ending, region card), `scripts/player.gd` (ice grip, wind), `scripts/projectile.gd` (arrows), `scripts/enemy_tactical.gd`, `scripts/components/strike_area.gd`, `tools/generate_audio.gd`, tests.
+- Removed: the postal world data (`world_data.gd`, `postal_city.gd`), the 12 courier-city enemies and their scripts and profiles, the letter illustrations, and 69 unused courier sounds and music tracks.
+
+**By hand:** nothing required. Rooms are plain data in `scripts/world/ronin_world.gd` (platform rectangles, enemies, objects, decor, ice, wind, crumbling floors) if you want to tune the layout.
+
+**Tests:** 11 entry points, 622 assertions, plus normal-input victories over the three stand-in bosses. New: every room's exit and scroll is reachable with the skills its region allows, real jumps over the skill gaps, ice, wind, crumbling floors and lantern platforms, every enemy's behaviour, and a normal-input duel against each of the ten.
+
+## Step 4: the first three guardians, redesigned
+
+**What changed**
+- **One shared framework (`SamuraiBoss`) runs all five guardians:**
+  - **Intro.** The ronin is held, the camera pans to the guardian, and an ink name card writes its name and epithet while the duel music starts.
+  - **Health bar** at the bottom of the screen, with name and epithet, a pale trail for recent damage, and marks where the later phases begin.
+  - **Telegraphs.** Every attack gives 0.4–0.8 s of warning (enforced in code, even when a guardian is enraged) and a written hint.
+  - **Phases** begin at health thresholds, with a short safe pause and a message.
+  - **Stagger meter** (the gold bar under the health bar). A parry adds 34; cuts add their stagger value (the Iaido Strike adds 45). A full meter opens a 2.6 s free-hit window: the bar turns white and stars circle the guardian's head.
+  - **Death and reward.** A death animation, then a spirit flame flies from the fallen guardian into the ronin, then the skill banner.
+- **Kagemaru, the Bamboo Shadow** (ninja). Reward: Air Dash.
+  - Phase 1: a spread of three kunai (parry one back at him), a dash slash across the clearing along a marked path, and a vanish into smoke that brings him out behind you.
+  - Phase 2 (half health): two shadow clones. Only the real Kagemaru casts a ground shadow; clones throw kunai and one cut dispels them. Smoke bombs hide the clearing.
+- **Tetsu-Oni, the Iron Ogre.** Reward: Wall Jump.
+  - Phase 1: an overhead kanabo slam that sends a shockwave both ways along the floor (jump it), and a low sweep (parry it and he staggers badly). He also tears down a temple bell and throws it at a marked spot.
+  - Phase 2 (half health): he enrages (red glow, steam, about 22 % quicker). A jump slam shakes rocks from the ceiling, and he charges: step aside and he hits the wall, stunned.
+  - The Bell Tower Hall is now an indoor hall with a flat floor and two ledges.
+- **Lady Chōchin, the Lantern Bride** (ghost bride). Reward: Spirit Slash.
+  - Phase 1: she floats. Three lanterns drop and burst into rising fire wisps (leave the rings). She lunges with a hair whip (parryable) and teleports between lantern posts.
+  - Phase 2 (half health): the pier goes dark, lit only by lanterns and a faint glow around the ronin, and she hides in one of three hanging lanterns. The true one flickers unevenly: jump and cut it to tear her out (damage plus a stagger). A wrong lantern bursts into fire.
+  - The pier is now one long deck with two raised walkways.
+- New guardian sounds: intro, warning, phase change, hit, defeat, kunai, smoke, fire burst, freeze, blizzard and the final cut.
+
+**Files**
+- Created:
+  - `scripts/pixel_figure.gd`
+  - In `scripts/bosses/`: `samurai_boss.gd`, `boss_attack.gd`, `kagemaru.gd`, `kagemaru_visual.gd`, `shadow_clone.gd`, `tetsu_oni.gd`, `tetsu_oni_visual.gd`, `chochin.gd`, `chochin_visual.gd`, `bride_lantern.gd`
+  - `scenes/bosses/` (a base scene plus five guardian scenes)
+  - `bosses/*.tres` (five profiles)
+  - `ui/boss_card.gd`, `tests/boss_gallery.gd`, `docs/samurai/step4-*.png`
+- Rewritten: `tests/boss_lifecycle_test.gd`, `tests/boss_input_test.gd`.
+- Edited:
+  - `scripts/room.gd`: guardian scenes, arena wind, collapsing floor, darkness, respawn kept inside the arena during a duel.
+  - `scripts/main.gd`: intro sequence, camera pan, stagger bar, reward.
+  - `ui/interface.gd`: name card, stagger bar, phase marks.
+  - `scripts/world/ronin_world.gd`: arenas, guardian ids, arena tips.
+  - `scripts/progress.gd`: new guardian ids; flags from older saves still count.
+  - `scripts/components/`: armour hook and a pierce flag for strikes no dash can pass.
+  - Smaller edits: `scripts/boss_profile.gd`, `scripts/world_fx.gd`, `scripts/sound.gd`, `scripts/samurai_enemy_visual.gd` (now shares `PixelFigure`), `tools/generate_samurai_audio.gd`, the test suites.
+- Removed: the courier-era bosses (9 scripts, 7 scenes, 3 profiles, 24 sounds).
+
+**By hand:** nothing required. A guardian's numbers are in its profile (`bosses/*.tres`: health, intro length, hitboxes) and in exported variables on its scene (stagger meter, phase thresholds, speeds).
+
+## Step 5: Yukiko and Lord Kurogane
+
+**What changed**
+- **Yukiko, the Frost Onna-musha.** Reward: Double Jump.
+  - Phase 1: sweeping naginata spins (parryable), and a line of ice spikes that races along the floor from her blade to the wall (jump it). Her freezing breath leaves you frozen: half speed, with a blue tint.
+  - Phase 2 (half health): a blizzard pushes you toward the edges, where beds of ice rise. Ice pillars rise from marked spots as temporary platforms and walls, and ice naginata fall onto marks.
+  - Ice armour: an ordinary cut does a third of its damage. The Iaido Strike shatters the armour for full damage, and every blow lands in full for 7 s until it grows back.
+- **Lord Kurogane, the Fallen Shōgun.** He speaks before the duel (once per session, not again on retries).
+  - Phase 1 (100–66 %): he fights like the ronin, with three-cut combos, dash cuts and an Iaido draw. A guard stance parries a careless frontal cut and answers it with a counter; the Iaido Strike breaks the guard.
+  - Phase 2 (66–33 %): his katana burns, and the combo's last cut throws a wave of fire. Fire also runs both ways along the floor and leaves burning patches. He brings part of the summit floor down: it glows and shakes first, and a fall costs one seal and puts you back on solid ground.
+  - Phase 3 (33–0 %): the akuma tears free, a larger and quicker red demon. It uses a five-cut flurry and burning debris on marked spots.
+  - The desperation cut: the brush kanji 斬 is painted across the screen, and its last stroke lands exactly when the blow does. The cut crosses the whole summit, catches jumps and ignores dash invulnerability, so only a parry answers it. A parry turns the blow back on him: 4 damage and a stagger.
+  - Ending: the demon burns away, then four painted panels with text: the old man in the ashes, the letter returned and read, the memory of the cherry tree, and the dawn. Then you walk into the dawn and lay the letter beneath the tree.
+
+**Files**
+- Created: `scripts/bosses/yukiko.gd`, `yukiko_visual.gd`, `ice_pillar.gd`, `kurogane.gd`, `kurogane_visual.gd`, `ui/kanji_flash.gd`, `ui/cutscene.gd`, `docs/samurai/step5-*.png`.
+- Edited:
+  - `scripts/player.gd`: frozen status.
+  - `scripts/ronin_visual.gd`: frozen tint.
+  - `scripts/world/crumble_platform.gd`: floors a guardian can bring down, with a strong warning glow.
+  - `scripts/world/ronin_world.gd`: the summit's breakable floor, Kurogane's words.
+  - `scripts/main.gd`: dialogue before the duel, ending cutscene.
+  - `ui/interface.gd`: cutscene and kanji warning.
+  - `scripts/build_verifier.gd`: all five guardians and the cutscene in the packed-build check.
+
+**By hand:** nothing required.
+- Cutscene text: `ENDING_PANELS` in `scripts/main.gd`.
+- Kurogane's words: `kurogane_challenge` in `scripts/world/ronin_world.gd`.
+- The panel art is drawn in code in `ui/cutscene.gd`; swap in painted images there if you make them.
+
+**Tests (Steps 4 and 5):** 11 entry points, 995 assertions, all passing (before Step 6).
+
+## Step 6: menus, polish and clean code
+
+**What changed**
+- **Main menu.** The title screen now has a pagoda, a stone lantern and drifting petals in place of the old courier clock tower. Its buttons: New Game, Continue (with where the save stands), **Boss Rush**, Settings, Controls and Quit. Version 2.0.0.
+- **Settings:** music and sound volume, fullscreen (also F11), screen shake and rumble, the relaxed route, and **Key bindings…**.
+- **Key rebinding.** On the controls card, click a key (or select it and press Enter), then press the new key or mouse button. Escape cancels and always stays the pause key. A key taken from another action swaps with it. **Reset keys to default** restores the defaults.
+  - Prompts everywhere (signs, lessons, menus) name the keys actually bound.
+  - Rebound keys are saved to `user://controls.json`. Test runs always use the defaults and never write that file.
+- **Death screen.** "You have fallen" fades in over the stilled world, with **Retry from shrine** and **Return to Title**. Nothing earned is lost.
+- **Pause:** Resume, Settings, Controls, and Save & Return to Title (in the boss rush: Leave the Boss Rush). It still shows the next step on the road.
+- **HUD:** health seals, the Ki bar with notches for what you can afford, dash readiness and the four skill icons. In a duel it adds the guardian's health bar with phase marks and the stagger meter. In the boss rush it shows the guardian count and the clock.
+- **Boss Rush** (bonus, opens once the letter is delivered):
+  - The five guardians back to back, with two seals returned after each duel.
+  - A fall offers to retry the same guardian.
+  - At the end: time, best time and falls.
+  - The best time is kept in settings. The save file is never written during the rush, and your story progress is restored exactly afterwards.
+- **Clean code:**
+  - One script per state and component, signals between systems, tuning in exported variables and resources (unchanged since Step 2).
+  - Removed 13 courier-era test scripts that could no longer run, the unused conveyor floors and power gates, and the leftover "rook" witness.
+  - The project's name, description, icon and export details now describe the samurai game.
+  - Docs rewritten: `README.md`, `docs/SCENES.md`, `docs/TESTING.md`, `docs/ASSET_CREDITS.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/ROADMAP.md`, `tests/README.md`.
+- **Fairness fixes found while testing:**
+  - Yukiko's ice spikes now hurt only as high as they have risen (46 px, 0.3 s), so a well-timed jump clears them comfortably.
+  - Chōchin's lanterns burst further apart, and their wisps rise instead of sweeping the floor.
+  - Kurogane's burning combo throws one fire wave instead of three.
+  - Kagemaru's real shadow is now clearly visible.
+  - A region title card no longer covers a guardian's name card or the death screen.
+
+**Files**
+- Created: `ui/boss_card.gd`, `ui/kanji_flash.gd`, `ui/cutscene.gd` (Steps 4–5), `tests/menus_test.gd`, `tests/menu_gallery.gd`, `docs/samurai/step6-*.png`.
+- Rewritten: `scripts/controls.gd` (rebinding), `ui/title_stage.gd`, `art/icon.svg`, the docs listed above.
+- Edited:
+  - `ui/interface.gd`: title, settings, controls card with rebinding, pause, death screen, boss rush results.
+  - `scripts/main.gd`: death flow, retry, boss rush.
+  - `scripts/progress.gd`: rush mode, best time, `apply()`, defaults for tests.
+  - `scripts/room.gd`: dead code removed.
+  - `scripts/interactable.gd`, `project.godot` (name, description, version 2.0.0), `export_presets.cfg` (version 2.0.0.0), `tools/check.ps1` (12 entry points), tests that now press Retry on the death screen.
+- Removed: `scripts/conveyor.gd` and 13 obsolete test scripts.
+
+**By hand:** nothing required. To present the game, use the **Play Game** shortcut (see the READ ME in the Desktop folder). Controller buttons are not rebindable in game; edit them in Project Settings > Input Map if needed.
+
+**Tests:** 12 entry points, **1,034 assertions**, all passing. New in this step: the menus suite (31 checks). The boss bot beat all five guardians on its first attempt in three runs in a row.
+
+## Version 2.1: side areas, mini-bosses, secrets and life
+
+Requested after 2.0 as "more details, more playable area and more mini bosses". Asked which kinds, you chose:
+- details: scenery and life, story and characters, and secrets and hidden items;
+- a side area in each region;
+- five mini-bosses, one per region.
+
+Backup before this update: `Backups/Before-Expansion-20261115-202111.zip`.
+
+**What changed**
+- **Five side areas (ten new rooms).** Each region branches off the main road into an optional path room (its own platforming, enemies, a shrine, a character and a hidden charm) that leads to a mini-boss's den. Each den's far door, behind its gate, leads back to the road.
+
+  | Region | Entrance | Path room | Den and mini-boss | Reward |
+  | --- | --- | --- | --- | --- |
+  | Bamboo Forest | **hidden** behind a rotten fence in the Whispering Grove (cut it) | Spider's Hollow: webs, cocoons, bamboo scaffolds | Jorōgumo's Nest: **Jorōgumo, the Spider of the Hollow** | +1 health seal |
+  | Mountain Temple | a crow's trail behind the Bell Courtyard | Crow's Ascent: a tall climb of broken ledges (air dash) | Tengu's Perch: **Karasu-Tengu, the Crow of the Peak** | +25 Ki |
+  | Lantern Swamp | a plank path at the end of the Drowned Rice Fields | Reed Marsh: floating lanterns, stilts, a wall-jump shaft | Kappa's Pool: **the Kappa, the River Imp** | +1 health seal |
+  | Frozen Pass | **hidden** behind hollow ice on the Glacier Cliffs (cut it) | Howling Gorge: ice and a wind that never stops | Weasel's Den: **Kamaitachi, the Sickle Wind** | +25 Ki |
+  | Burning Castle | a scorched door at the Burning Gate | Burning Storehouse: crumbling floors, embers | Wheel Yard: **Wanyūdō, the Burning Wheel** | +1 health seal |
+
+- **Five mini-bosses**, all from Japanese folklore and on the same framework as the guardians: name card, health bar, 0.4–0.8 s telegraphs, a change at half health, stagger meter, death and reward.
+  - **Jorōgumo**, a spider woman on her thread. She spits webs (they slow you), drops on your spot (a red shadow warns you first; afterwards she is low and open), and sends spiderlings scuttling along the floor. Below half health, web strands rain down.
+  - **Karasu-Tengu**, a crow goblin with a feather fan. Parried feathers fly back and shame him (extra stagger). He dives and lands within reach. His gale drives you back while a gust runs along the ground; below half health it becomes a storm of falling feathers.
+  - **Kappa**, a river imp. It spits water, and dives into its pool to burst out beneath you (a water spout marks the spot). **Parry its grab and it bows**: the water spills from the dish on its head and it is helpless for a long moment. Below half health, geysers rise. The pool between the banks is a real hazard; stepping stones cross it.
+  - **Kamaitachi**, a sickle weasel on a whirlwind. A dash across the den, two wind blades (jump the low one, stay down for the high one), a three-cut blur. Below half health, two more whirlwinds race in from the edges. The den's floor is icy.
+  - **Wanyūdō**, a burning ox-cart wheel with a demon's face. It rolls across the yard leaving fire; it cannot turn sharp, so if it hits the wall it topples, stunned. It bounces at you with fiery landings and bursts into a ring of flame. Below half health it rolls faster and fireballs fall.
+- **Rewards:** three extra health seals and two Ki upgrades (Ki bar 100 → 150). The health bar fits up to eleven seals; the map, pause menu and ending count your mini-bosses.
+- **Secrets and hidden items:**
+  - Two hidden entrances (the rotten fence and the hollow ice), each with a hint sign beside it.
+  - Five **omamori charms**, each in an alcove closed by a cracked wall: three cuts break it, or one Iaido Strike. A standing wall blocks taking the charm.
+  - Each charm adds 1 Ki to every cut that lands. Broken walls and found charms are kept in the save.
+- **Story and characters:** five people in the side areas, each with a small story that changes once their mini-boss falls:
+  - Kaede, the woodcutter's daughter, caught in the spider's web;
+  - Brother Ichirō, whose sutra box the tengu stole;
+  - Tarō, the fisher boy, who tells you the kappa's secret;
+  - Hana, a lost courier whose letters the wind scattered;
+  - Genzō, the old smith who forged Kurogane's first blade.
+- **Scenery and life:**
+  - Animals: sparrows and crows that take off when you come near, fireflies, butterflies, frogs that hop into the water, foxfire over the swamp, snow hares, rising embers, and dust motes in the halls.
+  - Light: slanting shafts through the bamboo, the temple air and every indoor hall.
+  - New props: webs, cocoons, mushrooms, prayer plaques, an offering box, boats, lily pads, fishing nets, a frozen waterfall, barrels, crates, an anvil and fallen banners. They are also placed along the main road.
+- **Map:** two more columns for the side areas. Passages are drawn as dotted lines, and gold seals mark fallen mini-bosses.
+
+**Files**
+- Created:
+  - `scripts/bosses/` (10 files): `jorogumo.gd`, `karasu_tengu.gd`, `kappa.gd`, `kamaitachi.gd`, `wanyudo.gd`, each with a `*_visual.gd`.
+  - `scenes/bosses/` (5 scenes) and `bosses/*.tres` (5 profiles) for the same five mini-bosses.
+  - `scripts/world/breakable_wall.gd`, `scripts/world/ambient_life.gd`.
+  - `tests/expansion_test.gd`, `tests/expansion_gallery.gd`, `docs/expansion/*.png`.
+- Edited:
+  - `scripts/world/ronin_world.gd`: ten rooms, the door table, shrines, text for the characters, hints and charms.
+  - `scripts/room.gd`: hidden doors, cracked walls, floors only bosses stand on, ambient life, no exit posts on closed sides.
+  - `scripts/main.gd`: passages, charms, characters' changing words, rewards.
+  - `scripts/progress.gd`: rewards, charms, maximum health and Ki.
+  - `scripts/player.gd`: Ki per hit with charms.
+  - `scripts/interactable.gd`: passage looks, the charm, five new characters.
+  - `scripts/world_details.gd`: props and light shafts.
+  - `scripts/bosses/boss_attack.gd`: webs, feathers, water, wind, spiderlings, fireballs.
+  - `ui/map_view.gd`, `ui/ronin_hud.gd`, `ui/interface.gd`: the counters.
+  - `scripts/build_verifier.gd`, the test suites, `tools/check.ps1`.
+  - `project.godot` and `export_presets.cfg`: version 2.1.0.
+
+**By hand:** nothing required. Side-area layouts are plain data in `scripts/world/ronin_world.gd` (look for the side-area rooms), and each mini-boss's numbers are in `bosses/<id>.tres`.
+
+**Tests:** 13 entry points, **1,637 assertions**, all passing.
+- New: the expansion suite (95 checks).
+- The traversal suite now covers 27 rooms, and the boss lifecycle suite all ten bosses (910 checks).
+- The real-input bot beat all ten bosses, each on the first attempt. The boss lifecycle suite checks 492 points: every attack's telegraph length and recovery, each signature mechanic, phases, the stagger meter, death and retry, rewards, saves and the cutscene. A bot also beats all five guardians by real input at normal health, dodging and parrying from what is on screen (including Kurogane's 斬).
+
+## Version 2.2: identities, PlayStation controllers, and livelier, smarter, faster characters
+
+Requested after 2.1 as three tasks (a respawn bug, a visual and fighting identity for every character, PS4 and PS2-adapter controllers), then "make some better performance to the characters". Asked what that should mean, you chose all three: smoother animation and feel, smarter fighting, and a faster frame rate.
+
+Backup before this update: `Backups/Before-Identity-20261116-021435.zip`. It was taken just after the Task 1 fix (four script edits and one new test), so it already contains that fix.
+
+### Task 1: enemies took no damage after a respawn
+
+**The cause** (of the seven suspects): **collision layers changed on death and never restored (2), set off by state not being reset in time (3).** "Retry from shrine" rebuilt the room *before* it revived the ronin. The new room's enemies began thinking during the fade, saw a ronin still marked dead, and stood down for good: `abort_encounter()` switched each enemy's hurtbox layer off (16 → 0) and set `aborted`, which nothing ever cleared. Every cut then passed straight through them. A test reproduced it before anything was changed: the enemy stood frozen and a cut left it at 3 → 3.
+
+The other suspects were checked and were not the cause:
+- the katana hitbox switches on again with every cut (1);
+- the ronin is not re-instanced on a retry (4);
+- the katana's list of struck targets clears on every activation (5);
+- time scale and pause were already reset by the retry (6), though a death during a parry's slow motion kept the world slowed until the death screen;
+- the ronin never leaves the "player" group (7).
+
+**The fix**
+- `Player.reset_player_state()`: one function that restores health and Ki, sets the state machine to Idle, clears every timer and flag, puts the body, hurtbox and katana back on their layers and masks, re-adds the "player" group, sets `Engine.time_scale = 1` and zeroes the velocity. It runs on every respawn: the shrine retry (before and after the room loads), the boss-rush retry, and every new session (New Game, Continue, Boss Rush).
+- The hit-stop is cleared when the ronin falls and on a retry.
+- Enemies and guardians look the ronin up through the "player" group every frame instead of keeping a reference. An enemy that stood down stands back up, hurtbox restored, as soon as the ronin is alive in its room again.
+- `tests/respawn_test.gd` (46 checks): three deaths in a row; deaths during an attack, a dash, a parry and a hit-stop; a guardian and a mini-boss after a death; Return to Title and Continue.
+- Files: `scripts/player.gd`, `scripts/main.gd`, `scripts/enemy_tactical.gd`, `scripts/bosses/samurai_boss.gd`, `tests/respawn_test.gd`.
+
+### Task 2: a visual and fighting identity for every character
+
+- **`CharacterIdentity` resources** in `res://identity/`: 13 of them (the Old Ronin, his two looks, five guardians, five mini-bosses). They are all exported variables you can edit in the Inspector:
+  - a palette of 4–6 named key colours and the outline;
+  - signature, slash, spark, afterimage and dissolve colours, plus phase colours;
+  - the health-bar frame style and the name-card colours;
+  - the intro pose, the taunt and a fighting-style note;
+  - for the ronin's looks, their sprite frames and how they are unlocked.
+
+  Each boss profile (`bosses/*.tres`) links its identity. `tools/generate_identities.gd` wrote them.
+- **The shared rules**, for every character:
+  - a 1 px dark outline;
+  - 4–6 key colours (all shades derived from them);
+  - light from the top-left of the screen: a shader on the ronin's sprite, and a lighter upper-left edge on every part of a guardian or enemy, which stays top-left when they turn;
+  - the signature colour in slash trails, hit sparks and the health bar;
+  - a white damage flash and a dissolve on death (`art/character.gdshader`);
+  - afterimages on fast moves (the dash and the Iaido Strike; any guardian or enemy moving fast; Yukiko's spin).
+- **The Old Ronin** (white, navy and crimson; signature crimson):
+  - He keeps the katana sheathed, a hand on the hilt, and moves sheathed (six new sheathed strips).
+  - The first cut is a **draw cut** straight from the scabbard, with a glint. After 2.5 s standing still he sheathes the blade again.
+  - His slash arcs are thin and crimson.
+  - A perfect parry flashes the screen white and shakes loose cherry petals that drift down.
+- **Two unlockable looks**, chosen with the pause menu's new **Look** button (locked ones say how to earn them; earned looks are kept for later journeys):
+  - **Young Ronin**: black hair, a grey kimono, no beard, azure arcs. Unlocked by defeating Kagemaru.
+  - **Shadow Ronin**: all black, red eyes, blood-red arcs. Unlocked by delivering the letter.
+- **The guardians**, each with its palette, effect colour, intro pose and taunt:
+  - **Kagemaru**: black and purple, with purple smoke at his feet; always low and crouched. Intro: a deep crouch in rising smoke. Taunt: he beckons with his blade hand.
+  - **Tetsu-Oni**: rust red and iron grey; every step shakes the screen and throws dust and orange sparks. Intro: three heavy stomps. Taunt: club raised, pounding his chest.
+  - **Lady Chōchin**: white, pale blue and lantern orange; she floats and flickers in and out of sight, with pale-blue ghost-fire around her. Intro: she rises out of the dark. Taunt: lantern high, silent laughter.
+  - **Yukiko**: ice blue and silver; snowflakes, a frost trail on the floor, and wide spins with ice arcs and afterimages. Intro: the naginata twirled overhead. Taunt: one more twirl, then the blade levelled.
+  - **Lord Kurogane**: black and gold, then flames (phase 2), then demon red (phase 3). In phase 1 he mirrors the ronin's stance (sheathed, guard, iai crouch, blade low or raised); the demon fights wild. Taunt: the blade levelled at the ronin; the demon roars instead.
+  - The five mini-bosses take their palettes, frames and name cards, and hop as a taunt.
+- **Health bars and name cards:**
+  - Each boss's bar has its own frame (smoke and kunai, riveted iron, paper lanterns, icicles, black and gold that burns and then grows horns, webs, feathers, waves, wind, burning wheels).
+  - The bar is filled with the boss's signature colour; Kurogane's changes with each phase. The name card is in the boss's colours.
+  - A boss taunts when its blow lands on the ronin and when he falls.
+- Files:
+  - Created: `scripts/identity/character_identity.gd`, `identity/*.tres`, `art/character.gdshader`, `ui/health_frame.gd`, `art/ronin/young/`, `art/ronin/shadow/`, `tools/generate_identities.gd`, `tests/identity_test.gd`, `tests/identity_gallery.gd`, `docs/identity/*.png`.
+  - Edited: `scripts/pixel_figure.gd`, every `scripts/bosses/*_visual.gd`, `scripts/bosses/samurai_boss.gd`, `scripts/bosses/tetsu_oni.gd`, `scripts/ronin_visual.gd`, `scripts/player_effects.gd`, `scripts/player/states/heavy_attack.gd`, `scripts/world_fx.gd`, `scripts/room.gd`, `scripts/main.gd`, `scripts/progress.gd`, `scripts/boss_profile.gd`, `bosses/*.tres`, `tools/generate_ronin.gd`, `art/ronin/*`, `ui/interface.gd`, `ui/boss_card.gd`, `ui/ronin_hud.gd`.
+
+### Task 3: PS4 and PS2-adapter controllers
+
+- **InputMap only.** The game reads actions, never keys or buttons. The project's InputMap now holds the PS4 layout:
+  - stick or D-pad to move, ✕ jump, □ attack, △ heavy (hold), ○ dash;
+  - R1 parry, L1 skill, OPTIONS pause;
+  - the touchpad (or SELECT on a PS2 pad) for the map, and D-pad up to read and rest.
+
+  Movement's dead zone is 0.2.
+- **Vibration** on a hit taken, a cut that lands, a parry, guardian attacks, staggers and victories. It is never sent while you play on the keyboard and can be switched off. A pad without motors simply stays quiet.
+- **Controllers come and go** (`Input.joy_connection_changed`). Each is named in a notice and on the Controls card. Unplugging the controller in your hands mid-game pauses with "Controller disconnected"; plugging it back in says so.
+- **Unknown controllers** (`Input.is_joy_known()` false, as with many PS2 adapters) get a standard PS2-adapter layout at once, and the game offers **Map your controller**:
+  - it asks "Press the button for JUMP…", then attack, heavy, dash, parry, skill, pause, map, the D-pad and the left stick (Space skips a step, Esc cancels);
+  - the answers become an SDL mapping, applied with `Input.add_joy_mapping`, saved per controller and restored at startup.
+- **Settings:** the Controls card rebinds the keyboard and the controller side by side.
+  - A binding taken from another action swaps with it. OPTIONS, PS and D-pad left/right stay reserved.
+  - It also has the stick dead zone (0.2 by default), vibration on or off, Map your controller and Reset to default.
+  - Everything is saved to `user://controls.cfg` and loaded at startup. 2.1's `controls.json` key bindings are read once.
+- **PlayStation prompts:** after the controller is touched, prompts, notices, tutorials and menu shortcuts show ✕ ○ □ △ (and L1, R1, OPTIONS, TOUCHPAD; SELECT and START on a PS2 pad). After the keyboard is touched, they show keys. A symbol font is added as a fallback so the shapes draw at full size.
+- **Menus on the pad:** every menu has a highlighted focus, and ✕ chooses, ○ goes back. The Controls card sets explicit focus neighbours along its rows and columns. Sliders and switches got the same teal frame as buttons.
+- Files: `scripts/controls.gd` (rewritten), `project.godot` (input map), `ui/interface.gd`, `scripts/main.gd`, `scripts/bosses/samurai_boss.gd`, `tests/controls_test.gd`, `tests/controls_gallery.gd`, `docs/controls/*.png`. `tests/polish_update_test.gd` follows the new layout.
+
+### Better performance for the characters
+
+**Faster frame rate.** Guardians and enemies used to send every part as a separate draw call, eight times over (six outline passes, the light, the fill), re-triangulating polygons each time. The painted sky drew several hundred shapes one by one. Now:
+- each figure becomes one triangle list per frame, drawn in about eight batched commands;
+- figures far off-screen are not drawn at all;
+- the sky and weather layers draw their shapes as one batch (`scripts/draw_batch.gd`);
+- shader values are sent only when they change.
+
+The benchmark (`tests/perf_benchmark.gd`) measures the old and new drawing back to back in one run, on a GeForce GTX 1650 with vsync off:
+
+| Scene | Before | After | Faster | Draw calls |
+| --- | --- | --- | --- | --- |
+| Forest road | 89 fps | 147 fps | ×1.64 | 536 → 278 |
+| Fourteen enemies on screen | 42 fps | 87 fps | ×2.08 | 1,512 → 383 |
+| Kagemaru and his clones | 92 fps | 145 fps | ×1.64 | 627 → 259 |
+| Yukiko spinning | 125 fps | 172 fps | ×1.39 | 450 → 261 |
+| Kurogane as the demon | 105 fps | 165 fps | ×1.46 | 419 → 241 |
+
+**Smoother animation and feel.**
+- The ronin stretches into jumps, dashes and cuts, squashes on landing (deeper from higher) and when struck, pinches as he turns, kicks up dust at each footfall while running, and settles back to his exact pixels.
+- The camera leans into a cut that lands and recoils from a parry and from a blow taken (not with screen shake off).
+- Every guardian, mini-boss and enemy squashes under blows, crouches into its warning and stretches into the attack, squashes on landing, pinches as it turns and breathes at rest. Hurtboxes are unchanged: the feel is drawing only.
+
+**Smarter fighting.**
+- Guardians no longer repeat a fixed cycle. Each picks its next attack from the phase's list by reading the ronin: his distance, and whether he parries a lot, dashes through its attacks, keeps away, fights from the air or keeps cutting at close range. It leans away from the attack just parried.
+- The designed rhythm stays the likeliest choice, and reading the ronin bends a choice at most twice over. Big moves need a gap (Kurogane's 斬 always has at least four other attacks between). Nothing comes three times running, and the vanish → ambush and submerge → emerge chains stay together.
+- A cut that misses close by brings the next attack sooner, and a guardian turns at once to a ronin who dashed past it. Telegraphs are unchanged (0.4–0.8 s), and the same duel replays with the same choices.
+- Enemies take turns in a crowd: at most two strike at once, and the others wait a step back. They punish a missed cut at once. Archers lead a running ronin. Wolves hop clear of a cut they see coming (every other time). Every fourth bandit wind-up is a feint. Elites riposte after two blocked cuts. Every real attack still shows its full warning.
+
+Files: `scripts/pixel_figure.gd`, `scripts/draw_batch.gd` (new), `scripts/background.gd`, `scripts/foreground.gd`, `scripts/ronin_visual.gd`, `scripts/player_effects.gd`, `scripts/player.gd`, `scripts/player/states/attack.gd`, `scripts/main.gd`, `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/bosses/samurai_boss.gd` and every boss script (attack tags), `tests/feel_test.gd`, `tests/tactics_test.gd`, `tests/perf_benchmark.gd`, `docs/performance/*.json`.
+
+**By hand**
+- Try the real controllers:
+  - the PS4 controller: prompts, vibration, and unplugging it mid-game;
+  - the PS2 pad on its USB adapter. If its buttons feel wrong, use Controls → Map your controller. Its vibration may simply not exist.
+- Play a few guardian fights to judge the new tactics. If one feels too hard, select its scene's root node and raise **Rhythm Bonus** in the Inspector (more predictable), or switch **Adaptive** off to bring back the fixed cycle.
+- The art, including the two new looks, is still generated placeholder art. `art/ronin/README.md` explains how to replace each look's sheets.
+
+**Tests:** 19 entry points, **2,043 assertions**, all passing.
+- New suites: respawn (46 checks), identity (222), controls (87), feel (17) and tactics (29).
+- Updated for the new behaviour: the ronin movement, ronin combat and polish suites.
+- The real-input bot still beat all ten bosses on the first attempt, now that they adapt, with tighter margins: Kagemaru with 1 of 5 seals left, Tetsu-Oni, Chōchin and Yukiko with 2 of 5.

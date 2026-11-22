@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_kvopr"]
+
+[resource]
+script = ExtResource("1_kvopr")
+id = "jorogumo"
+display_name = "Jorōgumo"
+palette = PackedColorArray(0.22745098, 0.14117648, 0.3137255, 1, 0.3529412, 0.22745098, 0.47058824, 1, 0.8784314, 0.7058824, 0.2901961, 1, 0.9372549, 0.8862745, 0.84705883, 1, 0.05490196, 0.05490196, 0.078431375, 1, 0.8784314, 0.72156864, 0.1882353, 1)
+palette_names = PackedStringArray("silk", "silk_light", "obi", "skin", "hair", "abdomen")
+outline = Color(0.02745098, 0.019607844, 0.039215688, 1)
+signature = Color(0.9137255, 0.7607843, 0.27450982, 1)
+slash = Color(0.9490196, 0.827451, 0.41568628, 1)
+spark = Color(1, 0.9019608, 0.6039216, 1)
+vfx = Color(0.9098039, 0.89411765, 0.9411765, 1)
+afterimage = Color(0.6901961, 0.5411765, 0.8156863, 1)
+dissolve_edge = Color(0.9137255, 0.7607843, 0.27450982, 1)
+phase_signatures = PackedColorArray()
+frame_style = "web"
+card_band = Color(0.050980393, 0.03137255, 0.078431375, 1)
+card_name = Color(0.9647059, 0.91764706, 1, 1)
+card_stroke = Color(0.9137255, 0.7607843, 0.27450982, 1)
+card_title = Color(0.7882353, 0.6509804, 0.9098039, 1)
+intro_pose = "descend"
+taunt = "weave"
+taunt_seconds = 1.0
+fighting_style = "The spider bride: silk lines, poison, and a golden abdomen that glows before she strikes."

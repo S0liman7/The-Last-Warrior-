@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://identity/jorogumo.tres" id="1_08c5t"]
+
+[resource]
+script = ExtResource("1")
+id = "jorogumo"
+display_name = "Jorōgumo"
+title = "The Spider of the Hollow"
+phase_message = "She tears the canopy loose. Web strands begin to fall."
+accent = Color(0.93, 0.78, 0.3, 1)
+identity = ExtResource("1_08c5t")
+health_points = 20
+intro_seconds = 2.2
+defeat_seconds = 2.0
+body_size = Vector2(30, 50)
+body_center = Vector2(0, -25)
+hurt_size = Vector2(44, 64)
+hurt_center = Vector2(0, -24)
+flying = true
+hover = 130.0

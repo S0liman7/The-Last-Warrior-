@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_r8e61"]
+
+[resource]
+script = ExtResource("1_r8e61")
+id = "kagemaru"
+display_name = "Kagemaru"
+palette = PackedColorArray(0.08235294, 0.06666667, 0.10980392, 1, 0.17254902, 0.12941177, 0.2509804, 1, 0.48235294, 0.30980393, 0.6901961, 1, 0.63529414, 0.29411766, 0.8156863, 1, 0.8509804, 0.63529414, 0.47843137, 1, 0.8509804, 0.8666667, 0.8901961, 1)
+palette_names = PackedStringArray("suit", "suit_light", "sash", "scarf", "skin", "blade")
+outline = Color(0.02745098, 0.019607844, 0.039215688, 1)
+signature = Color(0.60784316, 0.3647059, 0.8980392, 1)
+slash = Color(0.7254902, 0.54901963, 1, 1)
+spark = Color(0.8392157, 0.72156864, 1, 1)
+vfx = Color(0.41960785, 0.2901961, 0.5568628, 1)
+afterimage = Color(0.5411765, 0.36078432, 0.78039217, 1)
+dissolve_edge = Color(0.7254902, 0.54901963, 1, 1)
+phase_signatures = PackedColorArray()
+frame_style = "smoke"
+card_band = Color(0.047058824, 0.03137255, 0.078431375, 1)
+card_name = Color(0.9372549, 0.9019608, 1, 1)
+card_stroke = Color(0.48235294, 0.30980393, 0.6901961, 1)
+card_title = Color(0.78431374, 0.6509804, 1, 1)
+intro_pose = "crouch"
+taunt = "beckon"
+fighting_style = "A ninja in black and purple who fights low and crouched: kunai fans, a dash cut along a marked line, shadow clones and purple smoke."
