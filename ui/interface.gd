@@ -259,7 +259,7 @@ func title() -> void:
 	ronin.play("idle_sheathed")
 	stage.add_child(ronin)
 	label(overlay,Rect2(82,110,640,30),"AN OLD RONIN'S PROMISE",14,TEAL)
-	var title_label := label(overlay,Rect2(76,160,680,170),"THE LAST\nDELIVERY",70,IVORY)
+	var title_label := label(overlay,Rect2(76,160,680,170),"THE LAST\nWARRIOR",70,IVORY)
 	title_label.add_theme_constant_override("line_spacing",-8)
 	label(overlay,Rect2(83,354,590,80),"One sealed letter. Five burning lands.\nCarry your master's last words home.",20,MUTED)
 	var card := panel(overlay,Rect2(948,222,260,416),Color(.025,.043,.065,.96))
@@ -866,7 +866,7 @@ func advance_cutscene() -> void:
 func completion() -> void:
 	clear("ending")
 	dimmer(.87)
-	label(overlay,Rect2(180,150,920,28),"THE LAST DELIVERY",15,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(overlay,Rect2(180,150,920,28),"THE LAST WARRIOR",15,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	label(overlay,Rect2(150,220,980,60),"The letter has come home.",38,IVORY).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var minutes := int(Progress.play_time)/60
 	var seconds := int(Progress.play_time)%60

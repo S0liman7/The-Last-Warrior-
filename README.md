@@ -1,8 +1,12 @@
-# The Last Delivery: An Old Ronin's Promise
+# The Last Warrior: An Old Ronin's Promise
 
 An original 2D action-adventure made in **Godot 4.7.2** with GDScript and the Compatibility renderer.
 
 Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to me, if I ever forget who I am.* Now a demon has taken the old shōgun, and his castle burns. The student is an old ronin himself. He carries the letter across five lands of feudal Japan and its folklore, to deliver it one last time.
+
+**The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
+
+**Version 2.2.1, the new name (9 December 2026):** the title screen, the end screen, the window title and the exported files are now called *The Last Warrior*.
 
 **Version 2.2, identities, controllers and livelier characters (21 November 2026):**
 - enemies take damage again after a respawn (the cause and the fix are in the changelog);
@@ -21,7 +25,7 @@ Every step is described in [docs/samurai/CHANGELOG.md](docs/samurai/CHANGELOG.md
 
 ## Play
 
-- On this PC, open **Play Game** in the Desktop *The Last Delivery* folder, or **Play The Last Delivery** on the Desktop.
+- On this PC, open **Play Game** in the Desktop *The Last Delivery* folder (the project folder keeps its old name), or **Play The Last Warrior** on the Desktop.
 - In Godot, import `project.godot` into Godot 4.7.2 and press **F5**.
 
 Choose **New Game**. Shrines keep your place as you walk past them; press **E** at one to rest and heal. If you fall, the death screen lets you retry from the last shrine. **Settings** has music and sound volume, fullscreen, screen shake, a relaxed route (eight health seals instead of five) and **Key bindings**.
@@ -99,7 +103,7 @@ Ki (the gold bar) fills with every cut that lands and every parry.
 
 ## Saving
 
-Saves live in `%APPDATA%\The Last Delivery Adventure\`:
+Saves live in `%APPDATA%\The Last Delivery Adventure\` (the folder keeps the game's old name, so saves from every version still load):
 - `adventure-save.json` (save schema 5)
 - `settings.json` (volumes, shake, fullscreen, relaxed route, best boss-rush time, the ronin's chosen look and the looks earned)
 - `controls.cfg` (keyboard and controller bindings, dead zone, vibration, and the mappings made for unknown controllers). Key bindings from 2.1's `controls.json` are read once if there is no `controls.cfg` yet.
@@ -125,12 +129,12 @@ Stills are made by the gallery scripts in `tests/`:
 ## Windows export
 
 ```powershell
-& 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --export-release 'Windows Desktop' 'builds/windows/The Last Delivery.exe'
+& 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --export-release 'Windows Desktop' 'builds/windows/The Last Warrior.exe'
 ```
 
-Keep the EXE and PCK together. The preset excludes `tests/`, `tools/` and `docs/` from the pack. Run the packed check with `--main-pack "The Last Delivery.pck" --headless --audio-driver Dummy --fixed-fps 60 -- --qa-smoke`.
+Keep the EXE and PCK together. The preset excludes `tests/`, `tools/` and `docs/` from the pack. Run the packed check with `--main-pack "The Last Warrior.pck" --headless --audio-driver Dummy --fixed-fps 60 -- --qa-smoke`.
 
-**Smart App Control.** The exported EXE is not code-signed. On a PC with Windows Smart App Control switched on, Windows refuses to start a newly exported EXE. The same game runs with the official, signed Godot program: `Godot_v4.7.2-stable_win64.exe --main-pack "The Last Delivery.pck"`. The Play shortcuts on this PC do exactly that.
+**Smart App Control.** The exported EXE is not code-signed. On a PC with Windows Smart App Control switched on, Windows refuses to start a newly exported EXE. The same game runs with the official, signed Godot program: `Godot_v4.7.2-stable_win64.exe --main-pack "The Last Warrior.pck"`. The Play shortcuts on this PC do exactly that.
 
 ## Limits
 

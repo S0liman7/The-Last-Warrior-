@@ -1,4 +1,4 @@
-# Asset credits: The Last Delivery 2.1
+# Asset credits: The Last Warrior (called The Last Delivery until version 2.2)
 
 Every picture, sound and line of text in the game was made for this project. No external game's characters, screenshots, interface, music, fonts or textures are included. The samurai update (version 2.0) was built with Claude assistance from the team's written brief. Earlier versions were built with Codex and Claude assistance.
 

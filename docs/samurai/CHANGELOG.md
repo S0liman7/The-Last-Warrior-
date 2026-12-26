@@ -402,3 +402,19 @@ Files: `scripts/pixel_figure.gd`, `scripts/draw_batch.gd` (new), `scripts/backgr
 - New suites: respawn (46 checks), identity (222), controls (87), feel (17) and tactics (29).
 - Updated for the new behaviour: the ronin movement, ronin combat and polish suites.
 - The real-input bot still beat all ten bosses on the first attempt, now that they adapt, with tighter margins: Kagemaru with 1 of 5 seals left, Tetsu-Oni, Chōchin and Yukiko with 2 of 5.
+
+## Version 2.2.1: the name The Last Warrior (9 December 2026)
+
+**What changed**
+- The game is now called *The Last Warrior*, the name used in the project proposal of 23 October 2026. It was called *The Last Delivery*, the working title from the courier versions, until version 2.2.
+- The title screen, the end screen, the window title (`config/name`), the version shown on the title screen (2.2.1), and the exported EXE and PCK now carry the new name.
+- Nothing else changed. The story still calls the journey the ronin's last delivery, and the memorial at the cherry tree is still titled THE LAST DELIVERY. Class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, `DeliveryStrike`, ...) are kept: renaming them would touch many files without changing behaviour. The save folder keeps its name (`%APPDATA%\The Last Delivery Adventure`), so saves from every version still load.
+
+**Files**
+- Edited: `project.godot`, `export_presets.cfg`, `ui/interface.gd`, `README.md`, `docs/ASSET_CREDITS.md`, this changelog.
+- Release folder: `Game-Last-Warrior` (2.2 stays in `Game-Identity-Update`). The Play shortcuts now open it. On the Desktop they are named *Play The Last Warrior*, *The Last Warrior - Edit in Godot* and *The Last Warrior - Project Files*. The Desktop folder keeps the name *The Last Delivery*, because paths, the Git repository and the shortcuts point to it.
+- Backup before the change: `Backups/Before-Last-Warrior-20261209-024407.zip`.
+
+**By hand:** nothing. The GitHub repository is still named `The-Last-Delivery`; renaming it is up to the team.
+
+**Tests:** all 18 source checks and 19 entry points pass again: **2,043 assertions**, and the real-input bot beat all ten bosses on the first attempt. Every suite gave the same count as on 21 November, and the five guardian fights ended exactly as they did then. Two mini-boss fights ended one seal lower (Jorogumo with 3 of 6 seals left, Wanyudo with 3 of 8). No gameplay code changed, so this is the normal run-to-run variation in those fights. The exported pack passes its 58 checks.
