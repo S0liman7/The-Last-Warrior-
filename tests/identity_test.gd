@@ -88,7 +88,10 @@ func data_checks() -> void:
 		if id.begins_with("ronin"):
 			var frames_res: SpriteFrames=load(look.frames_path)
 			var names: PackedStringArray=frames_res.get_animation_names() if frames_res!=null else PackedStringArray()
-			check(names.size()==24 and names.has("draw_cut") and names.has("run_sheathed") and names.has("idle_sheathed"),id+": its own sprite frames, with the draw cut and the sheathed moves")
+			check(names.size()==41 and names.has("draw_cut") and names.has("run_sheathed") and names.has("idle_sheathed"),id+": its own sprite frames, with the draw cut and the sheathed moves")
+			var moves: Array=["walk","run_start","turn","stop","edge","edge_back","land_hard"]
+			check(frames_res!=null and moves.all(func(m: String) -> bool: return names.has(m) and names.has(m+"_sheathed")) and names.has("roll_sheathed") and names.has("attack_air") and names.has("habit_sheathed"),id+": the walk, the push-off, the turn, the stop, the ledge, the hard landing, the roll and the air cut")
+			check(frames_res!=null and frames_res.get_meta("scarf",{}).size()==names.size() and frames_res.get_meta("strides",{}).has("run"),id+": every strip notes where the scarf is tied, and the run how much ground it covers")
 		else:
 			check(not look.intro_pose.is_empty() and not look.taunt.is_empty(),"%s: an intro pose (%s) and a taunt (%s)" % [id,look.intro_pose,look.taunt])
 			check(look.card_name!=look.card_band and look.card_stroke.a>0,id+": a name card in its own colours")

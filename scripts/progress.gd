@@ -11,7 +11,7 @@ const KEEPSAKES: Array[String] = RoninWorld.SCROLLS
 ## Old flag names that still mean the same milestone.
 const FLAG_ALIASES: Dictionary = {"keeper_defeated":"kagemaru_defeated","matriarch_defeated":"tetsu_oni_defeated","warden_defeated":"chochin_defeated",
 	"rook_defeated":"kagemaru_defeated","bellfin_defeated":"tetsu_oni_defeated","postmaster_defeated":"chochin_defeated"}
-const DEFAULT_SETTINGS: Dictionary = {"music":.55,"sfx":.75,"shake":true,"fullscreen":false,"assist":false,"rush_best":0.0,"skin":"ronin","skins":[]}
+const DEFAULT_SETTINGS: Dictionary = {"music":.55,"sfx":.75,"shake":true,"flashes":true,"fullscreen":false,"assist":false,"rush_best":0.0,"skin":"ronin","skins":[]}
 ## The Old Ronin's looks (res://identity/<id>.tres), in the order the pause menu offers them.
 ## "skin" is the chosen one; "skins" lists the looks earned so far, kept across journeys.
 const SKINS: Array[String] = ["ronin","ronin_young","ronin_shadow"]
@@ -294,7 +294,7 @@ func _load_settings(path: String=SETTINGS_FILE) -> void:
 	var data: Dictionary=parser.data
 	for key in ["music","sfx"]:
 		if data.get(key) is float or data.get(key) is int: settings[key]=clampf(float(data[key]),0,1)
-	for key in ["shake","fullscreen","assist"]:
+	for key in ["shake","flashes","fullscreen","assist"]:
 		if data.get(key) is bool: settings[key]=data[key]
 	if (data.get("rush_best") is float or data.get("rush_best") is int) and is_finite(float(data.rush_best)) and float(data.rush_best)>=0: settings.rush_best=float(data.rush_best)
 	if data.get("skin") is String and SKINS.has(data.skin): settings.skin=data.skin

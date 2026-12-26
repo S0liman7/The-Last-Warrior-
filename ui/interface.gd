@@ -86,6 +86,10 @@ func _ready() -> void:
 	toast_label = label(hud,Rect2(340,126,780,58),"",18,AMBER)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var motion_panel := Control.new()
+	motion_panel.set_script(preload("res://ui/motion_panel.gd"))
+	motion_panel.position = Vector2(22,132)
+	hud.add_child(motion_panel)
 	boss_name = label(hud,Rect2(280,575,720,24),"",16,IVORY)
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Each guardian's own frame around its bar (ui/health_frame.gd), drawn behind the bar.
@@ -243,21 +247,30 @@ func title() -> void:
 	var stage := Node2D.new()
 	stage.set_script(load("res://ui/title_stage.gd"))
 	overlay.add_child(stage)
-	# The Old Ronin in his chosen look, from the same sprite sheets as the game, at three times
-	# pixel size: the sheathed stance, a hand on the hilt, lit from the top-left.
-	var look: CharacterIdentity=CharacterIdentity.find(Progress.current_skin())
+	# The Old Ronin in his chosen look, from the same sprite sheets as the game: the sheathed
+	# stance, a hand on the hilt, lit from the top-left, his scarf in the wind. He is drawn at game
+	# size on a small canvas and shown three times as large, so cloth and sprite share big pixels.
+	var canvas := SubViewport.new()
+	canvas.size = Vector2i(170,110)
+	canvas.transparent_bg = true
+	canvas.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var ronin := AnimatedSprite2D.new()
-	ronin.sprite_frames = load(look.frames_path if look!=null else "res://art/ronin/ronin_frames.tres")
-	ronin.offset = Vector2(0,-43)
-	ronin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ronin.position = Vector2(430,610)
-	ronin.scale = Vector2(3,3)
+	ronin.set_script(preload("res://ui/title_ronin.gd"))
+	ronin.identity = CharacterIdentity.find(Progress.current_skin())
+	ronin.position = Vector2(110,100)
 	var lit := ShaderMaterial.new()
 	lit.shader = preload("res://art/character.gdshader")
 	lit.set_shader_parameter("rim_light",true)
 	ronin.material = lit
-	ronin.play("idle_sheathed")
-	stage.add_child(ronin)
+	canvas.add_child(ronin)
+	stage.add_child(canvas)
+	var picture := Sprite2D.new()
+	picture.texture = canvas.get_texture()
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.centered = false
+	picture.scale = Vector2(3,3)
+	picture.position = Vector2(430,610)-ronin.position*3
+	stage.add_child(picture)
 	label(overlay,Rect2(82,110,640,30),"AN OLD RONIN'S PROMISE",14,TEAL)
 	var title_label := label(overlay,Rect2(76,160,680,170),"THE LAST\nWARRIOR",70,IVORY)
 	title_label.add_theme_constant_override("line_spacing",-8)
@@ -404,7 +417,7 @@ func settings_menu(from_pause: bool,focus: String="back") -> void:
 		focus_box(slider)
 		card.add_child(slider)
 	var targets: Dictionary={}
-	var toggles: Array=[["shake","Screen shake  ·  vibration is in Controls"],["fullscreen","Fullscreen  ·  F11"],["assist","Relaxed route  ·  three extra health seals"]]
+	var toggles: Array=[["shake","Screen shake  ·  vibration is in Controls"],["flashes","Screen flashes  ·  wounds and perfect parries"],["fullscreen","Fullscreen  ·  F11"],["assist","Relaxed route  ·  three extra health seals"]]
 	for index in toggles.size():
 		var key: String=toggles[index][0]
 		var check := CheckButton.new()
@@ -417,7 +430,7 @@ func settings_menu(from_pause: bool,focus: String="back") -> void:
 		focus_box(check)
 		card.add_child(check)
 		targets[key]=check
-	var note := label(card,Rect2(34,320,512,22),"On the relaxed route, shrines also restore health as you pass.",13,MUTED)
+	var note := label(card,Rect2(34,360,512,22),"On the relaxed route, shrines also restore health as you pass.",13,MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	targets["keys"]=button(card,Rect2(32,392,516,44),"Key bindings…","controls_pause" if from_pause else "controls_title")
 	targets["back"]=button(card,Rect2(32,462,516,44),"Back","back_pause" if from_pause else "back_title")
@@ -899,11 +912,12 @@ func set_ki_costs(heavy: float, skill: float) -> void:
 	stamp_art.skill_cost=skill
 
 func damage_flash() -> void:
-	tint.flash()
+	if Progress.settings.flashes: tint.flash()
 
 ## A perfect parry: the whole screen flashes white for a moment (in real time, through the slow
 ## motion that follows).
 func white_flash(strength: float=.55,seconds: float=.18) -> void:
+	if not Progress.settings.flashes: return
 	if is_instance_valid(white_tween): white_tween.kill()
 	white_rect.modulate.a=strength
 	white_tween=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)

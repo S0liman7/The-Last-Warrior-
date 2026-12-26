@@ -415,6 +415,86 @@ Files: `scripts/pixel_figure.gd`, `scripts/draw_batch.gd` (new), `scripts/backgr
 - Release folder: `Game-Last-Warrior` (2.2 stays in `Game-Identity-Update`). The Play shortcuts now open it. On the Desktop they are named *Play The Last Warrior*, *The Last Warrior - Edit in Godot* and *The Last Warrior - Project Files*. The Desktop folder keeps the name *The Last Delivery*, because paths, the Git repository and the shortcuts point to it.
 - Backup before the change: `Backups/Before-Last-Warrior-20261209-024407.zip`.
 
-**By hand:** nothing. The GitHub repository is still named `The-Last-Delivery`; renaming it is up to the team.
+**By hand:** nothing. The GitHub repository still had the name `The-Last-Delivery` then; it has been renamed since.
 
 **Tests:** all 18 source checks and 19 entry points pass again: **2,043 assertions**, and the real-input bot beat all ten bosses on the first attempt. Every suite gave the same count as on 21 November, and the five guardian fights ended exactly as they did then. Two mini-boss fights ended one seal lower (Jorogumo with 3 of 6 seals left, Wanyudo with 3 of 8). No gameplay code changed, so this is the normal run-to-run variation in those fights. The exported pack passes its 58 checks.
+
+## Version 2.3: weight and cloth (26 December 2026)
+
+The Old Ronin moves like a body with weight, the controls forgive near misses, and one wind blows through everything. The ideas for the controls come from Celeste (its developers have written about them openly); nothing of its art, levels or sound is used.
+
+**The rule behind it:** weight lives in the drawing, speed lives in the code. No animation may hold up a jump, a dash or a turn. `tests/motion_test.gd` checks that.
+
+### Movement (`scripts/player.gd`, all exported, in groups)
+
+| | Version 2.2 | Version 2.3 |
+| --- | --- | --- |
+| Height of a held jump | 114.9 px | 116.6 px |
+| Reach of a jump at full speed | 200 px | 196 px |
+| Time in the air | 47 frames | 46 frames |
+| Gravity rising / falling | 1450 / 1450 | 1800 / 2100, half of it for a moment at the top of a jump |
+| Early jump remembered | 0.10 s | 0.12 s |
+| Late jump after a ledge | 0.10 s | 0.10 s |
+| Late jump after a wall | – | 0.10 s |
+| Early dash, cut or parry remembered | – | 0.10 s |
+| Head clips a corner | stops the jump | slides around it (up to 8 px) |
+| Jump or dash just misses a ledge | falls | steps up onto it (up to 8 px) |
+
+- He rises and falls faster but hangs a little at the top, so the jump has weight and still lands where the levels expect it. That holds for short presses, the second jump, the air dash and the wall jump too: each was measured against version 2.2, and the shafts take as many wall jumps as before or fewer. Running speed (245 px/s), dash speed, length and cooldown are unchanged.
+- A dash starts with a freeze-frame of 0.034 s, ends a little above running speed and eases back into the run. The finishing cut freezes the world for 0.10 s. Presses made during a freeze still count.
+- `Dash Eight Ways` lets the dash follow the stick, as in Celeste. It is off: dashing upward skips parts of the levels.
+- **Two bugs fixed on the way:** breaking off an Iaido charge with a dash, and dashing straight out of a perfect parry, were both written but could never happen, because `dash_available()` said no in those two states.
+
+### Animation (`tools/generate_ronin.gd`, `scripts/ronin_visual.gd`)
+
+- 41 strips and 341 frames per look instead of 24 and 104, redrawn for all three looks.
+- **Feet that do not slide:** the walk and the run advance with the ground that passes under him, and a planted foot moves back exactly as fast as that ground.
+- New: a push-off, a skidding turn, a hard stop, a walk (against the wind, or slowed by frost), balancing on a ledge (toes or heels), a landing on one knee after a long fall or a roll if he is running, a cut in the air, and a habit after 5 quiet seconds.
+- In the air the frame follows his speed: launch, tuck, peak, reaching for the ground, and a flutter in a fast fall.
+- He leans into the push-off, back against the stop, and into the wind.
+- The dash leaves solid afterimages that fade.
+
+### The scarf (`scripts/player/scarf.gd`)
+
+- Two tails of simulated cloth: they trail his run, whip around when he turns, rise when he falls and blow in the wind.
+- Bright while the dash is ready, faded from the moment it is spent, with a white blink when it returns. Each look has its own colour. He wears it on the title screen too.
+- It only reads his movement. `Enabled` on the `Scarf` node switches it off.
+
+### Guardians and enemies (drawing only)
+
+- They step with the ground they cover, bend their knees and move between their poses instead of jumping. A wind-up is drawn back in plain sight, a blow snaps, and a fast blade leaves a smear.
+- Behaviour, hitboxes, damage, health and warning times are unchanged.
+
+### One wind (`Room.wind_at()` and `Room.air_at()`)
+
+- The push that moves the ronin on the pass also moves his scarf, the banners, prayer flags, reeds, bamboo, pines, lanterns, grass (`art/grass.gdshader`), dust, leaves and snow. Elsewhere a light breeze with slow gusts does the same and moves nobody.
+- The snow used to jump sideways at the edge of a windy stretch. It now swells and dies down.
+
+### Settings and tools
+
+- **Screen flashes** can be switched off in Settings, next to screen shake (vibration is in Controls).
+- **F3** shows the movement panel: state, animation, speed, gravity, timers, dash and wind.
+
+### Files
+
+- Created: `scripts/player/scarf.gd`, `ui/title_ronin.gd`, `ui/motion_panel.gd`, `art/grass.gdshader`, `art/silhouette.gdshader`, `tests/motion_test.gd`, 17 new strips per look in `art/ronin/`.
+- Rewritten: `tools/generate_ronin.gd`, `scripts/ronin_visual.gd`, every strip in `art/ronin/`.
+- Edited: `scripts/player.gd`, `scripts/player/player_state.gd`, ten of the states in `scripts/player/states/`, `scripts/player_effects.gd`, `scripts/dash_pose.gd`, `data/katana/air_cut.tres`, `scenes/player.tscn`, `scripts/main.gd`, `scripts/room.gd`, `scripts/terrain.gd`, `scripts/world_details.gd`, `scripts/foreground.gd`, `scripts/world_fx.gd`, `scripts/pixel_figure.gd`, `scripts/samurai_enemy_visual.gd`, nine of the `scripts/bosses/*_visual.gd`, `scripts/draw_batch.gd`, `scripts/progress.gd`, `scripts/build_verifier.gd`, `ui/interface.gd`, `ui/title_stage.gd`, `tools/pixel_canvas.gd`, `tools/check.ps1`.
+
+**By hand**
+- Play it, on the keyboard and with a controller, and trust your hands over the numbers. The first things to try, on the Player node: `Jump Velocity`, `Gravity` and `Fall Gravity` (weight), `Peak Gravity` (the pause at the top), `Dash Freeze` and `Finishing Stop` (impact). After changing the jump, run `traversal_test`: it steps the new arc through every room.
+
+**Tests:** 20 entry points, **2,108 assertions**, all passing.
+- New: `motion_test` (57 checks).
+- Updated because the game changed: the dash check waits for the freeze-frame; the run check expects the push-off first; the reachability check steps the real arc instead of a textbook parabola, and a real jump over the widest gap was added; the strip count is 41; Settings has four switches.
+- `boss_input_test` starts each retry a few frames later, and may retry four times instead of twice. Before, a retry replayed exactly the same fight.
+- Difficulty: the real-input bot fought every boss twelve times with slightly different timing. It won 97 of 120 fights in version 2.2 and 97 of 120 in version 2.3 (the table is in `docs/TESTING.md`).
+
+### Joined with the new name
+
+- Version 2.3 was built from the copy on GitHub, which did not have version 2.2.1 yet, so it still said *The Last Delivery*. The two were merged on the team's PC: the title, the end screen, the window and the exported files say *The Last Warrior*. No other part of 2.3 was changed.
+- All 20 entry points were run again on the merged version: 2,108 assertions, all passing. The bot beat nine bosses on the first attempt and Chōchin on the third, as before the merge. The exported pack passes its 59 checks.
+- Frame rate on the GeForce GTX 1650: 82 to 172 fps in the five busy scenes (version 2.2: 87 to 172). The raw results are in `docs/performance/benchmark-2.3-gtx1650.json`.
+- The three title pictures in `docs/samurai/` and `docs/identity/` were taken again.
+- Release folder: `Game-Last-Warrior-2.3` (2.2.1 stays in `Game-Last-Warrior`). The Play shortcuts now open it.
+- Backup before the change: `Backups/Before-Version-2.3-20261226-224731.zip`.

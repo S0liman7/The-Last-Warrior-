@@ -100,18 +100,23 @@ func _draw() -> void:
 		spin=false
 	# A spinning attack leaves afterimages of the whole figure.
 	ghosting=spin and b.state=="attack"
+	if not dying: lean+=clampf(b.velocity.x*b.facing/2600.0,-.1,.12)
+	lean=flow(&"lean",lean)
+	crouch=flow(&"crouch",crouch)
+	pole=flow(&"pole",pole)
 	xform(Vector2.ZERO,lean*b.facing,Vector2(b.facing,1))
-	var hip:=Vector2(0,-28+crouch)
+	var hip:=Vector2(0,-28+crouch+stride_bob(1.8))
 	var shoulder:=hip+Vector2(2,-20)
 	var head:=shoulder+Vector2(1,-10)
 	# The white tail of hair streams behind her, harder in the blizzard.
 	var wind: float=10.0 if b.action=="blizzard" and b.state=="attack" else 0.0
 	P([head+Vector2(-3,-5),head+Vector2(-24-wind,6+sin(t*4)*3),head+Vector2(-20-wind,12+sin(t*4)*3),head+Vector2(-4,2)],HAIR)
 	# Hakama legs.
-	var step: float=sin(t*8)*4 if absf(b.velocity.x)>30 else 0.0
-	P([hip+Vector2(-9,0),hip+Vector2(9,0),Vector2(12+step,-2),Vector2(-12-step,-2)],UNDER)
-	R(Rect2(Vector2(-14-step,-3),Vector2(9,3)),BOOT)
-	R(Rect2(Vector2(6+step,-3),Vector2(9,3)),BOOT)
+	var far_foot: Vector2=level(Vector2(-10,-2)+foot_step(PI,4.0,.8),lean)
+	var near_foot: Vector2=level(Vector2(10,-2)+foot_step(0.0,4.0,.8),lean)
+	P([hip+Vector2(-9,0),hip+Vector2(9,0),Vector2(maxf(near_foot.x,far_foot.x)+3,-2),Vector2(minf(near_foot.x,far_foot.x)-3,-2)],UNDER)
+	R(Rect2(far_foot+Vector2(-4,-1),Vector2(9,3)),BOOT)
+	R(Rect2(near_foot+Vector2(-4,-1),Vector2(9,3)),BOOT)
 	# Armoured skirt plates and the cuirass.
 	P([hip+Vector2(-11,-2),hip+Vector2(11,-2),hip+Vector2(13,9),hip+Vector2(-13,9)],ARMOUR_SHADE)
 	for k in 3: R(Rect2(hip+Vector2(-12,1+k*3),Vector2(24,1)),ARMOUR.darkened(.3))
@@ -126,13 +131,14 @@ func _draw() -> void:
 		R(Rect2(shoulder+Vector2(6,-1),Vector2(7,5)),ARMOUR_SHADE)
 	# Arms and the naginata.
 	var hand: Vector2=shoulder+Vector2(4,3)+Vector2.from_angle(pole+.9)*8
-	if raised: hand=shoulder+Vector2(4,-14)
+	hand=hand.lerp(shoulder+Vector2(4,-14),flow(&"raised",1.0 if raised else 0.0))
 	var dir:=Vector2.from_angle(pole)
 	var pivot: Vector2=shoulder+Vector2(4,6) if not raised else hand
 	var angle: float=t*spin_rate
 	if spin:
 		dir=Vector2.from_angle(angle)
 		hand=pivot
+	elif b.state=="attack": blur(&"blade",hand,pole,58.0,Color(ICE.lightened(.4),.3))
 	L(shoulder+Vector2(-3,2),hand+Vector2(-2,2),4,UNDER)
 	L(shoulder+Vector2(4,2),hand,4,ARMOUR_SHADE)
 	L(hand-dir*26,hand+dir*40,3,SHAFT)

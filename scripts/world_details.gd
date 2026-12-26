@@ -1,11 +1,14 @@
 extends Node2D
 ## World-space scenery behind the actors: torii, stone lanterns, bamboo, bells, temple halls,
 ## stilt houses, lantern strings, pines, prayer flags, burning houses and more, placed by each
-## room's "decor" list, plus water with ripples and lantern reflections. No collision, no damage.
+## room's "decor" list, plus water with ripples and lantern reflections. Whatever is loose moves
+## with the room's wind (`Room.air_at`). No collision, no damage.
 var data: Dictionary
 var seed_value: int=0
 var age: float=0
 var p: Dictionary
+## Whatever sways is redrawn as one batch per item instead of dozens of single shapes.
+var batch:=DrawBatch.new(self)
 
 func _ready() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -13,6 +16,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	age+=delta
 	queue_redraw()
+
+## The wind at a point of the scenery (px/s, negative blows to the left).
+func _air(at: Vector2) -> float:
+	var room=get_parent()
+	return room.air_at(at) if room!=null and room.has_method("air_at") else 0.0
 
 func _hash(i: int) -> float:
 	return fposmod(sin(float(i*37+seed_value)*12.9898)*43758.5453,1.0)
@@ -23,6 +31,7 @@ func _draw() -> void:
 	_light_shafts()
 	for item in data.get("decor",[]):
 		_decor(item[0],item[1])
+		batch.draw(get_canvas_item())
 	if data.has("water_y"): _water(float(data.water_y))
 	var main=get_parent().get_parent()
 	var ending=main.get("ending_clock") if is_instance_valid(main) else null
@@ -59,16 +68,18 @@ func _decor(kind: String,at: Vector2) -> void:
 				var x: float=at.x-40+k*20+_hash(int(at.x)+k)*8
 				var top: float=at.y-260-_hash(int(at.x)+k*3)*160
 				var green: Color=p.mid.lightened(.05) if k%2 else p.mid
-				draw_rect(Rect2(x,top,8,at.y-top),green)
-				draw_rect(Rect2(x,top,2,at.y-top),green.lightened(.15))
+				# The whole stalk gives a little: its foot stands still, its tip moves the most.
+				var bend: float=_air(Vector2(x,top))*.2*(1.0+_hash(k+9))+sin(age*.9+x)*2.0
+				batch.strip(PackedVector2Array([Vector2(x+bend,top),Vector2(x,at.y)]),PackedVector2Array([Vector2(x+8+bend,top),Vector2(x+8,at.y)]),green)
+				batch.strip(PackedVector2Array([Vector2(x+bend,top),Vector2(x,at.y)]),PackedVector2Array([Vector2(x+2+bend,top),Vector2(x+2,at.y)]),green.lightened(.15))
 				var y: float=top+30
 				while y<at.y-10:
-					draw_rect(Rect2(x-1,y,10,2),green.darkened(.3))
+					batch.rect(Rect2(x-1+bend*(at.y-y)/(at.y-top),y,10,2),green.darkened(.3))
 					y+=44
 				for leaf in 4:
-					var base:=Vector2(x+4,top+20+leaf*36)
-					var sway: float=sin(age*1.2+x)*2
-					draw_colored_polygon(PackedVector2Array([base,base+Vector2(-18+sway,6),base+Vector2(-16+sway,9)]),green.lightened(.1))
+					var base:=Vector2(x+4+bend*(1.0-(20+leaf*36)/(at.y-top)),top+20+leaf*36)
+					var sway: float=sin(age*1.2+x)*2+clampf(bend*.5,-14.0,14.0)
+					batch.poly(PackedVector2Array([base,base+Vector2(-18+sway,6),base+Vector2(-16+sway,9)]),green.lightened(.1))
 		"cart":
 			var wood:=Color("6b4a2a")
 			draw_rect(Rect2(at+Vector2(-40,-34),Vector2(80,16)),wood)
@@ -93,10 +104,8 @@ func _decor(kind: String,at: Vector2) -> void:
 			var pole:=Color("3a2a22")
 			draw_rect(Rect2(at+Vector2(-2,-170),Vector2(4,170)),pole)
 			draw_rect(Rect2(at+Vector2(-2,-170),Vector2(36,4)),pole)
-			var wave: float=sin(age*2.4+at.x)*3
 			var cloth: Color=Color("7a1c18") if data.region==4 else Color("e9dfc6")
-			draw_colored_polygon(PackedVector2Array([at+Vector2(2,-166),at+Vector2(32,-166+wave*.3),at+Vector2(32+wave,-60),at+Vector2(2,-60)]),cloth)
-			draw_rect(Rect2(at+Vector2(12,-140),Vector2(10,10)),Color("e0b44a") if data.region==4 else Color("b8392c"))
+			_hanging_cloth(at+Vector2(2,-166),30,106,cloth,Color("e0b44a") if data.region==4 else Color("b8392c"))
 		"weapon_rack":
 			var wood:=Color("5a3e26")
 			draw_rect(Rect2(at+Vector2(-50,-70),Vector2(100,6)),wood)
@@ -108,11 +117,14 @@ func _decor(kind: String,at: Vector2) -> void:
 		"pine":
 			var trunk: Color=p.dark.lightened(.15)
 			draw_rect(Rect2(at+Vector2(-5,-140),Vector2(10,140)),trunk)
+			var blow: float=_air(at+Vector2(0,-140))
 			for tier in 4:
 				var w: float=110-tier*20
 				var y: float=at.y-70-tier*38
-				draw_colored_polygon(PackedVector2Array([Vector2(at.x-w*.5,y),Vector2(at.x+w*.5,y),Vector2(at.x+w*.32,y-22),Vector2(at.x-w*.32,y-22)]),p.near.lightened(.12))
-				if data.region==3: draw_rect(Rect2(at.x-w*.32,y-24,w*.64,5),Color("f3f7fb"))
+				# Boughs give way to the wind and spring back; the crown moves more than the skirt.
+				var x: float=at.x+(tier+1)*(blow*.014+sin(age*(1.3+absf(blow)*.03)+tier)*(.3+absf(blow)*.006))
+				batch.strip(PackedVector2Array([Vector2(x-w*.32,y-22),Vector2(x-w*.5,y)]),PackedVector2Array([Vector2(x+w*.32,y-22),Vector2(x+w*.5,y)]),p.near.lightened(.12))
+				if data.region==3: batch.rect(Rect2(x-w*.32,y-24,w*.64,5),Color("f3f7fb"))
 		"shrine_hall":
 			var wall:=Color("4a3a40")
 			draw_rect(Rect2(at+Vector2(-150,-150),Vector2(300,150)),wall)
@@ -130,12 +142,13 @@ func _decor(kind: String,at: Vector2) -> void:
 			for k in 3: draw_rect(Rect2(-16+k*13,22,6,6),Color("8f7a52"))
 			draw_set_transform(Vector2.ZERO)
 		"reeds":
+			var blow: float=_air(at)
 			for k in 9:
 				var x: float=at.x-40+k*10
 				var h: float=40+_hash(int(at.x)+k)*50
-				var sway: float=sin(age*1.4+k)*3
-				draw_colored_polygon(PackedVector2Array([Vector2(x,at.y),Vector2(x+3,at.y),Vector2(x+2+sway,at.y-h)]),Color("4c5b3a"))
-				draw_rect(Rect2(x+sway,at.y-h-6,3,8),Color("8a6a3c"))
+				var sway: float=sin(age*1.4+k)*3+clampf(blow*.003,-.6,.6)*h
+				batch.poly(PackedVector2Array([Vector2(x,at.y),Vector2(x+3,at.y),Vector2(x+2+sway,at.y-h)]),Color("4c5b3a"))
+				batch.rect(Rect2(x+sway,at.y-h-6,3,8),Color("8a6a3c"))
 		"stilt_house":
 			var wood:=Color("4a3828")
 			for leg in 4: draw_rect(Rect2(at.x-70+leg*46,at.y-60,5,160),wood.darkened(.3))
@@ -161,12 +174,17 @@ func _decor(kind: String,at: Vector2) -> void:
 		"prayer_flags":
 			var span: float=360.0
 			var colours: Array[Color]=[Color("3a6fb8"),Color("f3f7fb"),Color("c4392e"),Color("4f9a4a"),Color("e0b44a")]
+			var blow: float=_air(at)
+			var line:=PackedVector2Array()
+			for k in 13: line.append(at+Vector2(-span*.5+span*k/12.0+blow*.04*sin(k*PI/12.0),sin(k*PI/12.0)*30))
+			draw_polyline(line,Color("3a3a44"),1)
 			for k in 12:
-				var t: float=k/11.0
-				var point: Vector2=at+Vector2(-span*.5+span*t,sin(t*PI)*30)
-				var flutter: float=sin(age*6+k)*2
-				draw_rect(Rect2(point+Vector2(0,2),Vector2(12,14+flutter)),colours[k%5])
-			draw_line(at+Vector2(-span*.5,0),at+Vector2(span*.5,0),Color("3a3a44"),1)
+				# Each flag hangs from the string and streams out with the wind.
+				var angle: float=clampf(blow/120.0,-1.0,1.0)+sin(age*(3.0+absf(blow)*.07)+k*1.3)*.2
+				var down:=Vector2(sin(angle),cos(angle))*(16.0+sin(age*7+k)*1.5)
+				var from: Vector2=line[k].lerp(line[k+1],.3)
+				var to: Vector2=line[k].lerp(line[k+1],.75)
+				batch.strip(PackedVector2Array([from,from+down]),PackedVector2Array([to,to+down]),colours[k%5])
 		"icicles":
 			for k in 12:
 				var x: float=at.x-90+k*15
@@ -204,13 +222,30 @@ func _decor(kind: String,at: Vector2) -> void:
 			draw_rect(Rect2(at+Vector2(-10,-150),Vector2(20,150)),bark)
 			draw_line(at+Vector2(0,-120),at+Vector2(-70,-190),bark,10)
 			draw_line(at+Vector2(0,-130),at+Vector2(80,-200),bark,9)
+			var blow: float=_air(at)
 			for k in 26:
 				var c:=at+Vector2(-120+_hash(k)*240,-280+_hash(k+40)*130)
+				c.x+=blow*.08*_hash(k+3)+sin(age*1.1+k)*1.5
 				draw_circle(c,18+_hash(k+7)*14,Color("f3b6c8") if k%3 else Color("ffd6e2"))
 			# The letter rests at the roots once delivered.
 			draw_rect(Rect2(at+Vector2(-40,-8),Vector2(80,8)),Color("6e6a72"))
 		_:
 			_extra_decor(kind,at)
+
+## A banner hung from its bar: the wind carries the loose end furthest and ripples run down it.
+func _hanging_cloth(corner: Vector2,width: float,length: float,cloth: Color,crest: Color) -> void:
+	var push: float=clampf(_air(corner)/150.0,-1.3,1.3)
+	var before:=corner
+	var crest_at:=corner
+	for k in range(1,11):
+		var t: float=k/10.0
+		var beat: float=age*(2.2+absf(push)*7.0)-t*4.5+corner.x
+		var next: Vector2=corner+Vector2(push*52.0*t*t+sin(beat)*(1.5+absf(push)*5.0)*t,length*t-absf(push)*24.0*t*t)
+		# Folds turned away from the light are darker.
+		batch.strip(PackedVector2Array([before,next]),PackedVector2Array([before+Vector2(width,0),next+Vector2(width,0)]),cloth.darkened(.07+.07*cos(beat)))
+		if k==3: crest_at=next
+		before=next
+	batch.rect(Rect2(crest_at+Vector2(width*.5-5,-5),Vector2(10,10)),crest)
 
 func _light_shafts() -> void:
 	# Slanting shafts of light: sun through the bamboo and temple air, lamplight through halls.
@@ -239,7 +274,7 @@ func _extra_decor(kind: String,at: Vector2) -> void:
 				draw_polyline(pts,Color(1,1,1,.2),1)
 		"cocoon":
 			draw_line(at+Vector2(0,-220),at+Vector2(0,-14),Color(1,1,1,.35),1)
-			var sway: float=sin(age*.9+at.x)*2
+			var sway: float=sin(age*.9+at.x)*2+_air(at)*.05
 			draw_colored_polygon(PackedVector2Array([at+Vector2(sway,-16),at+Vector2(9+sway,-4),at+Vector2(7+sway,14),at+Vector2(sway,22),at+Vector2(-7+sway,14),at+Vector2(-9+sway,-4)]),Color("e6e2d6"))
 			for k in 3: draw_line(at+Vector2(-7+sway,-2+k*7),at+Vector2(7+sway,1+k*7),Color("b8b2a2"),1)
 		"mushrooms":
@@ -256,7 +291,7 @@ func _extra_decor(kind: String,at: Vector2) -> void:
 			draw_rect(Rect2(at+Vector2(-56,-84),Vector2(112,6)),wood.darkened(.2))
 			for row in 2:
 				for k in 6:
-					var swing: float=sin(age*1.6+k+row)*1.5
+					var swing: float=sin(age*1.6+k+row)*1.5+_air(at)*.05
 					var tag:=at+Vector2(-42+k*15+swing,-72+row*26)
 					draw_colored_polygon(PackedVector2Array([tag,tag+Vector2(12,0),tag+Vector2(12,12),tag+Vector2(6,16),tag+Vector2(0,12)]),Color("d8b98a"))
 					draw_rect(Rect2(tag+Vector2(3,4),Vector2(6,2)),Color("b8392c"))
@@ -319,6 +354,7 @@ func _extra_decor(kind: String,at: Vector2) -> void:
 
 func _paper_lantern(at: Vector2) -> void:
 	var pulse: float=.6+.25*sin(age*2.6+at.x*.05)
+	at.x+=sin(age*1.5+at.x)*1.2+_air(at)*.07
 	draw_circle(at,20,Color(1,.7,.3,.07*pulse+.03))
 	draw_rect(Rect2(at+Vector2(-8,-10),Vector2(16,20)),Color("d8462f"))
 	draw_rect(Rect2(at+Vector2(-5,-10),Vector2(10,20)),Color("ffb15a",pulse))

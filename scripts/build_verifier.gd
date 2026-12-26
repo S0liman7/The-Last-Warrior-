@@ -81,8 +81,10 @@ func run() -> void:
 	for id in ["ronin","ronin_young","ronin_shadow"]:
 		var look: CharacterIdentity=CharacterIdentity.find(id)
 		var sheets=load(look.frames_path) if look!=null and ResourceLoader.exists(look.frames_path) else null
-		if sheets==null or sheets.get_animation_names().size()<24: looks_ok=false
+		if sheets==null or sheets.get_animation_names().size()<41: looks_ok=false
 	check(looks_ok,"Packed sprite sheets of the Old, Young and Shadow Ronin load with every animation")
+	# Version 2.3: the scarf, and the shaders of the grass and the afterimages.
+	check(game.player.has_node("Scarf") and game.player.get_node("Scarf").tails.size()==2 and game.room.grass.shader!=null and ResourceLoader.exists("res://art/silhouette.gdshader"),"Packed scarf, grass and afterimage shaders load")
 	check(game.player.visual.material is ShaderMaterial and game.player.visual.material.shader.resource_path=="res://art/character.gdshader","Packed character shader lights the ronin")
 	var ps4: bool=InputMap.action_get_events("jump").any(func(e) -> bool: return e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A)
 	ps4=ps4 and InputMap.action_get_events("parry").any(func(e) -> bool: return e is InputEventJoypadButton and e.button_index==JOY_BUTTON_RIGHT_SHOULDER)

@@ -13,12 +13,15 @@ Godot 4.7.2, GDScript, Compatibility renderer, 1280×720. One script per job, co
 ## Scenes
 
 - **`scenes/main.tscn` + `scripts/main.gd`** run the session: title, rooms, death screen, guardian intros (dialogue, name card, camera pan), rewards, the ending cutscene, and the boss rush.
-- **`scenes/room.tscn` + `scripts/room.gd`** build one room from data in `scripts/world/ronin_world.gd`: terrain, hazards, platforms, enemies, interactables, the arena gates and the guardian. The room also answers questions about itself: ice grip, wind, a safe floor, collapsing floor, darkness.
+- **`scenes/room.tscn` + `scripts/room.gd`** build one room from data in `scripts/world/ronin_world.gd`: terrain, hazards, platforms, enemies, interactables, the arena gates and the guardian. The room also answers questions about itself: ice grip, wind, a safe floor, collapsing floor, darkness. There are two answers about the wind: `wind_at()` is the push that moves the ronin, and `air_at()` adds a light breeze for everything that is only drawn (banners, flags, reeds, grass, bamboo, lanterns, dust).
 - **`scenes/player.tscn`** is the Old Ronin:
   - `Player` (`scripts/player.gd`): the body, movement helpers, Ki and skills.
   - `StateMachine` with one node and one script per state in `scripts/player/states/`: Idle, Run, Jump, Fall, Dash, WallSlide, Attack, HeavyAttack, Parry, Hurt, Dead and Skill.
   - Shared components (below): `Health`, `Hurtbox`, and a `Katana` hitbox.
-  - `Visual` (an `AnimatedSprite2D` with `ronin_visual.gd`) and `Effects`.
+  - `Visual` (an `AnimatedSprite2D` with `ronin_visual.gd`) and `Effects`. The states say what he does; `ronin_visual.gd` chooses the frame: strides from the ground covered (so his feet never slide), the air poses from the speed of the rise or fall.
+  - `Scarf` (`scripts/player/scarf.gd`): two tails of simulated cloth. It reads the ronin's movement and the wind and never changes them. Its colour shows whether the dash is ready.
+
+  The order inside one physics frame: timers and early presses (`player.gd`) → the current state sets the velocity and the animation → wind → corners and ledges that were clipped by a few pixels → `move_and_slide()`.
 - **`scenes/enemy_samurai.tscn`** is an enemy. `scripts/samurai_enemy.gd` holds its behaviour and `scripts/samurai_enemy_visual.gd` draws it. Each enemy type is a profile in `enemies/*.tres`.
 - **`scenes/bosses/samurai_boss.tscn`** is the base guardian. The five guardian scenes inherit it and set their own script, profile (`bosses/*.tres`) and visual.
 
@@ -54,7 +57,7 @@ Attacks that leave the guardian's body are `boss_attack.gd` nodes: kunai, shockw
 ## Interface (`ui/`)
 
 - `interface.gd` holds the menus (title, pause, settings, key bindings, map, dialogue, death screen, boss rush results, completion) and the HUD.
-- Drawn parts: `ronin_hud.gd` (health seals, Ki, skills), `boss_card.gd`, `kanji_flash.gd`, `cutscene.gd`, `region_card.gd`, `map_view.gd`, `prompt_bar.gd`, `screen_tint.gd`, `title_stage.gd`.
+- Drawn parts: `ronin_hud.gd` (health seals, Ki, skills), `boss_card.gd`, `kanji_flash.gd`, `cutscene.gd`, `region_card.gd`, `map_view.gd`, `prompt_bar.gd`, `screen_tint.gd`, `title_stage.gd`, `title_ronin.gd` (the ronin and his scarf on the title screen) and `motion_panel.gd` (F3: state, speed, timers, dash and wind).
 
 ## Collision layers
 

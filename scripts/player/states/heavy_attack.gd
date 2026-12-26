@@ -42,7 +42,7 @@ func physics_update(delta: float) -> void:
 				full_signalled=true
 				Sound.play("ki_ready",-10)
 				p.visual.flash(.08,Color("ffe6a3"))
-			if p.pressed("dash") and p.dash_available():
+			if p.wants_dash(true):
 				machine.change("Dash")
 				return
 			if not Input.is_action_pressed("heavy"): released_early=true

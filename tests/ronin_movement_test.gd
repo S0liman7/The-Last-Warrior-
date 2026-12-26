@@ -138,8 +138,9 @@ func run() -> void:
 	await frames(3)
 	check(p.fsm.state_name=="Dash" and p.is_invulnerable() and is_zero_approx(p.velocity.y) and p.visual.logical==&"dash","Dash state: fast, level and invulnerable")
 	Input.action_release("dash")
-	await frames(10)
-	check(p.position.x-start_x>95 and p.fsm.state_name!="Dash","The dash is short and ends by itself (%.0f px)" % (p.position.x-start_x))
+	# The world freezes for an instant as he sets off, so the whole move takes a little longer.
+	await until(func() -> bool: return p.fsm.state_name!="Dash",16)
+	check(p.position.x-start_x>95 and p.position.x-start_x<150 and p.fsm.state_name!="Dash","The dash is short and ends by itself (%.0f px)" % (p.position.x-start_x))
 	check(not p.effects.afterimages.is_empty(),"The dash leaves an afterimage trail")
 	await tap("dash")
 	await frames(1)
@@ -235,8 +236,10 @@ func run() -> void:
 	check(p.visual.sheathed and p.visual.animation==&"idle_sheathed","Until he fights, the katana stays sheathed, a hand on the hilt")
 	Input.action_press("move_right")
 	await frames(3)
-	release_all()
+	check(p.visual.animation==&"run_start_sheathed" and p.visual.logical==&"run","He pushes off from standing with the blade in its scabbard")
+	await frames(14)
 	check(p.visual.animation==&"run_sheathed" and p.visual.logical==&"run","Moving keeps the blade in its scabbard (the sheathed run)")
+	release_all()
 	await settle_at(300)
 	var draws_before: int=p.visual.draws
 	await tap("attack")
@@ -251,9 +254,9 @@ func run() -> void:
 	await frames(60)
 	check(p.visual.animation==&"idle_sheathed" and p.visual.sheathed,"The sheathed idle follows the sheathe animation")
 	Input.action_press("move_right")
-	await frames(3)
-	release_all()
+	await frames(17)
 	check(p.visual.animation==&"run_sheathed","Moving again keeps him sheathed until the next fight")
+	release_all()
 
 	print("RONIN MOVEMENT: ",count," checks, ",errors," failures")
 	progress.in_adventure=false

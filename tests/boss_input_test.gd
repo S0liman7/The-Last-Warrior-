@@ -93,7 +93,7 @@ func battle(room_id: String,identity: String) -> bool:
 	progress.skills.clear()
 	for skill in SKILLS[identity]: progress.unlock_skill(skill)
 	progress.activate_checkpoint(room_id,Vector2(170,600))
-	for attempt in 3:
+	for attempt in 5:
 		release()
 		await game.load_room(room_id,Vector2(530,600))
 		game.player.reset_at(Vector2(530,600))
@@ -101,7 +101,9 @@ func battle(room_id: String,identity: String) -> bool:
 		if paused:
 			# Kurogane's words before the duel.
 			game.resume()
-		await frames(200)
+		# Each new try begins a moment later, as a player's would; otherwise a retry would be the
+		# very same fight again, blow for blow.
+		await frames(200+attempt*7)
 		var b=game.room.boss
 		if OS.get_environment("BOT_DEBUG")!="":
 			game.player.health.damaged.connect(func(amount: int,_direction: Vector2) -> void:

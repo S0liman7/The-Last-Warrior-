@@ -21,15 +21,17 @@ func enter(_previous: String,data: Dictionary) -> void:
 		p.velocity.y=p.jump_velocity
 		Sound.play("jump")
 	p.consume_jump()
+	p.wall_coyote=0.0
 	p.visual.play_anim(&"jump",true)
 	p.jumped.emit()
 
 func physics_update(delta: float) -> void:
 	var p=player
-	if Input.is_action_just_released("jump") and p.velocity.y< -180: p.velocity.y*=p.jump_cut
+	if Input.is_action_just_released("jump") and p.velocity.y< -200: p.velocity.y*=p.jump_cut
 	lock=maxf(0.0,lock-delta)
 	if lock<=0.0: p.run(delta)
 	p.fall(delta)
+	p.visual.update_air(delta)
 	if air_checks(): return
 	if p.is_on_floor() and elapsed>.05: settle()
 	elif p.velocity.y>=0: machine.change("Fall")

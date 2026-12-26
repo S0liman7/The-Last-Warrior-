@@ -28,11 +28,14 @@ func _draw() -> void:
 		draw_arc(Vector2(0,-6-k*4),r,t*14+k,t*14+k+3.6,12,Color(WIND,.55-k*.12),2)
 	if dashing:
 		for k in 5: draw_line(Vector2(-b.facing*(20+k*14),-36+k*7),Vector2(-b.facing*(60+k*20),-36+k*7),Color(1,1,1,.45-k*.07),2)
-	xform(taunt_hop(),(.35 if dashing else 0.0)*b.facing,Vector2(b.facing,1))
-	var raise: float=1.0 if b.state=="telegraph" else 0.0
+	# It arcs back before it goes, and its tail follows a moment late.
+	var tip_over: float=flow(&"tip",.38 if dashing else -.14 if b.state=="telegraph" else clampf(b.velocity.x*b.facing/1800.0,-.14,.16))
+	xform(taunt_hop(),tip_over*b.facing,Vector2(b.facing,1))
+	var raise: float=flow(&"raise",1.0 if b.state=="telegraph" else -.35 if b.state=="attack" else 0.0)
+	var tail: float=flow(&"tail",clampf(b.velocity.x*b.facing/900.0,-1.0,1.0),6.0)
 	var cut: float=sin(t*30) if b.state=="attack" and b.action=="triple_cut" else 0.0
 	# A long, low body with a bushy tail.
-	P([Vector2(-22,-14),Vector2(-34,-26+sin(t*5)*3),Vector2(-28,-30),Vector2(-14,-22)],FUR_SHADE)
+	P([Vector2(-22,-14),Vector2(-34-absf(tail)*8.0,-26+sin(t*5)*3+tail*8.0),Vector2(-28-absf(tail)*6.0,-30+tail*8.0),Vector2(-14,-22)],FUR_SHADE)
 	P([Vector2(-14,-12),Vector2(8,-12),Vector2(10,-34),Vector2(-8,-32)],FUR)
 	P([Vector2(-14,-12),Vector2(-6,-12),Vector2(-4,-32),Vector2(-8,-32)],FUR_SHADE)
 	# Sickle forearms.

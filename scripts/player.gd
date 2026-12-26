@@ -8,6 +8,8 @@ signal damaged
 signal jumped
 signal dashed
 signal landed(speed: float)
+## His feet scrape the ground: a skidding turn, a hard stop, the end of a dash. Main raises dust.
+signal scuffed(direction: float,strength: float)
 ## Ask Main for a hit-stop: real seconds and the time scale to hold meanwhile.
 signal hit_stop(seconds: float,scale: float)
 signal ki_changed(value: float,maximum: float)
@@ -17,26 +19,61 @@ signal parried(at: Vector2)
 
 @export_group("Run")
 @export var move_speed: float=245.0
-@export var acceleration: float=2100.0
-@export var deceleration: float=2600.0
+## The push-off: he answers the first step at once...
+@export var acceleration: float=2600.0
+## ...and the last part of his speed eases in, the way a real body gathers speed.
+@export var top_acceleration: float=1450.0
+## Share of full speed reached at the push-off rate.
+@export_range(0.0,1.0) var push_off: float=0.6
+@export var deceleration: float=2300.0
+## Braking while he still slides the old way in a turn.
+@export var turn_acceleration: float=3200.0
 @export var air_acceleration: float=1550.0
 @export var air_deceleration: float=930.0
 @export_group("Jump")
-@export var gravity: float=1450.0
-@export var jump_velocity: float=-565.0
+## Pull while he rises. He falls faster than he climbs (fall_gravity): that is what gives him weight.
+@export var gravity: float=1800.0
+@export var fall_gravity: float=2100.0
+## Near the top of a jump (slower than peak_speed) gravity is multiplied by this, for a moment to
+## choose where to land. An idea from Celeste.
+@export var peak_gravity: float=0.5
+@export var peak_speed: float=90.0
+@export var jump_velocity: float=-630.0
 ## Upward speed is multiplied by this when jump is released early.
-@export var jump_cut: float=0.46
+@export var jump_cut: float=0.40
 @export var terminal_speed: float=780.0
 @export var coyote_time: float=0.10
-@export var jump_buffer_time: float=0.10
-@export var double_jump_velocity: float=-505.0
+@export var jump_buffer_time: float=0.12
+@export var double_jump_velocity: float=-563.0
+## A fall of at least this many pixels ends in a deep landing (or a roll, on the move).
+@export var long_fall: float=170.0
 @export_group("Dash")
 @export var dash_speed: float=760.0
 @export var dash_duration: float=0.16
 @export var dash_cooldown: float=0.6
+## The world holds its breath for this long (real seconds) as a dash begins; 0 turns it off.
+@export var dash_freeze: float=0.034
+## On the ground a dash ends at this many times his running speed and eases down to it.
+@export var dash_carry: float=1.3
+## Celeste's eight-way dash, to try out: aim with the stick, the arrows or WASD. Off by default,
+## because dashing upward lets him skip parts of the levels.
+@export var dash_eight_ways: bool=false
 @export_group("Wall")
 @export var wall_slide_speed: float=95.0
-@export var wall_jump_velocity:=Vector2(290,-540)
+@export var wall_jump_velocity:=Vector2(290,-602)
+## Seconds after letting go of a wall in which a jump still kicks off it.
+@export var wall_coyote_time: float=0.10
+@export_group("Forgiveness")
+## Seconds a dash, cut or parry pressed too early is remembered (mid-swing, mid-freeze, or just
+## before the dash is ready), so a good press is never lost.
+@export var action_buffer_time: float=0.10
+## A head that clips the corner of a platform slides around it, up to this many pixels.
+@export var corner_nudge: int=8
+## A jump or dash that only just misses a ledge steps up onto it, up to this many pixels.
+@export var ledge_help: int=8
+@export_group("Blade")
+## Freeze (real seconds) when a cut finishes an opponent; ordinary cuts carry their own hit_stop.
+@export var finishing_stop: float=0.10
 @export_group("Ki")
 @export var max_ki: float=100.0
 @export var ki_per_hit: float=8.0
@@ -55,6 +92,16 @@ signal parried(at: Vector2)
 var facing: int=1
 var coyote: float=0.0
 var jump_buffer: float=0.0
+## True from a jump until he lands or is struck.
+var leaping: bool=false
+## Presses remembered for a moment: action name to seconds left (see wants()).
+var action_buffer: Dictionary={}
+## The wall he has just let go of (-1 left, 1 right) and the seconds left to kick off it.
+var wall_side: float=0.0
+var wall_coyote: float=0.0
+## Highest point since he left the ground, and how far the last fall was (px).
+var peak_y: float=0.0
+var fall_height: float=0.0
 var dash_cooldown_left: float=0.0
 var parry_cooldown_left: float=0.0
 var invulnerable_left: float=0.0
@@ -110,17 +157,40 @@ func chill(seconds: float) -> void:
 	if chill_left<=0: Sound.play("freeze",-8)
 	chill_left=maxf(chill_left,seconds)
 
+## An early press still counts for a moment: true while one is waiting.
+func wants(action: String) -> bool:
+	return action_block<=0.0 and not locked and float(action_buffer.get(action,0.0))>0.0
+
+## Uses up a remembered press.
+func take(action: String) -> void:
+	action_buffer.erase(action)
+
+func wants_dash(cancelling: bool=false) -> bool:
+	return wants("dash") and dash_available(cancelling)
+
 func run(delta: float,speed_scale: float=1.0,turn: bool=true) -> void:
 	if chill_left>0: speed_scale*=chill_slow
 	var direction: float=input_x()
+	var top: float=move_speed*speed_scale
 	var rate: float
-	if is_on_floor(): rate=(acceleration if direction!=0 else deceleration)*surface_grip
+	if is_on_floor():
+		if direction==0: rate=deceleration
+		elif velocity.x*direction<0: rate=turn_acceleration
+		elif absf(velocity.x)<top*push_off: rate=acceleration
+		else: rate=top_acceleration
+		rate*=surface_grip
 	else: rate=air_acceleration if direction!=0 else air_deceleration
-	velocity.x=move_toward(velocity.x,direction*move_speed*speed_scale,rate*delta)
+	velocity.x=move_toward(velocity.x,direction*top,rate*delta)
 	if direction!=0 and turn: facing=int(direction)
 
 func fall(delta: float,cap: float=-1.0) -> void:
-	velocity.y=minf(terminal_speed if cap<0 else cap,velocity.y+gravity*delta)
+	velocity.y=minf(terminal_speed if cap<0 else cap,velocity.y+pull()*delta)
+
+## Gravity right now: lighter at the top of a jump, heavier on the way down. Stepping off a ledge
+## is not a jump: there he simply drops.
+func pull() -> float:
+	if leaping and absf(velocity.y)<peak_speed and not is_on_floor(): return gravity*peak_gravity
+	return fall_gravity if velocity.y>0 else gravity
 
 func can_ground_jump() -> bool:
 	return jump_buffer>0 and (is_on_floor() or coyote>0)
@@ -128,14 +198,30 @@ func can_ground_jump() -> bool:
 func consume_jump() -> void:
 	jump_buffer=0.0
 	coyote=0.0
+	leaping=true
 
 func has_skill(id: String) -> bool:
 	return Progress.has_skill(id)
 
-func dash_available() -> bool:
+## `cancelling` is for the moves that may break into a dash themselves (the Iaido charge and the
+## riposte after a parry).
+func dash_available(cancelling: bool=false) -> bool:
 	if health.dead or locked or dash_cooldown_left>0: return false
-	if fsm.state_name in ["Dash","Hurt","Dead","HeavyAttack","Parry","Skill"]: return false
+	if fsm.state_name in ["Dash","Hurt","Dead"]: return false
+	if not cancelling and fsm.state_name in ["HeavyAttack","Parry","Skill"]: return false
 	return is_on_floor() or (has_skill("air_dash") and air_dashes>0)
+
+## False from the moment a dash is spent until it is ready again (the scarf's colour shows it).
+func dash_ready() -> bool:
+	return dash_cooldown_left<=0 and (is_on_floor() or not has_skill("air_dash") or air_dashes>0)
+
+## Which way a dash goes: the way he faces, or where the stick points with dash_eight_ways on.
+func dash_direction() -> Vector2:
+	if not dash_eight_ways: return Vector2(facing,0)
+	var up: float=maxf(Input.get_action_strength("ui_up"),float(Input.is_physical_key_pressed(KEY_W)))
+	var down: float=maxf(Input.get_action_strength("ui_down"),float(Input.is_physical_key_pressed(KEY_S)))
+	var aim:=Vector2(input_x(),signf(down-up) if absf(down-up)>.4 else 0.0)
+	return aim.normalized() if aim!=Vector2.ZERO else Vector2(facing,0)
 
 func parry_ready() -> bool:
 	return parry_cooldown_left<=0 and not health.dead and not locked
@@ -194,10 +280,19 @@ func _physics_process(delta: float) -> void:
 		coyote=coyote_time
 		air_dashes=1
 		air_jumps=1
+		leaping=false
+		peak_y=position.y
 	else:
 		coyote=maxf(0.0,coyote-delta)
+		peak_y=minf(peak_y,position.y)
+	wall_coyote=maxf(0.0,wall_coyote-delta)
 	jump_buffer=maxf(0.0,jump_buffer-delta)
 	if pressed("jump"): jump_buffer=jump_buffer_time
+	for action: String in action_buffer.keys():
+		action_buffer[action]-=delta
+		if action_buffer[action]<=0: action_buffer.erase(action)
+	for action: String in ["dash","attack","parry"]:
+		if pressed(action): action_buffer[action]=action_buffer_time
 	var room=get_parent()
 	surface_grip=room.surface_grip(position) if is_on_floor() and room.has_method("surface_grip") else 1.0
 	wind=room.wind_at(position+Vector2(0,-20)) if room.has_method("wind_at") else 0.0
@@ -207,17 +302,52 @@ func _physics_process(delta: float) -> void:
 	var was_airborne: bool=airborne
 	# The pass wind shoves the body through collisions without touching its own speed.
 	if wind!=0.0 and not fsm.is_in("Dash") and not health.dead: move_and_collide(Vector2(wind*delta,0))
+	if not is_on_floor() or fsm.is_in("Dash"): _forgive_corners(delta)
 	move_and_slide()
 	# Fast moves leave afterimages: the dash, and the Iaido Strike's release.
 	if fsm.is_in("Dash") or effects.ghosting: effects.record_motion(previous,global_position)
 	airborne=not is_on_floor()
 	# Any touchdown from a real fall raises dust, whatever state the ronin is in.
-	if was_airborne and not airborne and falling>150: landed.emit(falling)
+	if was_airborne and not airborne:
+		fall_height=position.y-peak_y
+		if falling>150: landed.emit(falling)
 	safe_clock+=delta
 	if safe_clock>.2 and is_on_floor() and not _on_moving_floor():
 		safe_clock=0.0
 		if room.has_method("is_safe_floor") and room.is_safe_floor(position): safe_position=position
 	if position.y>get_parent().data.get("water_y",get_parent().room_size.y+30): hazard_return()
+
+## The road is kind to near misses (ideas from Celeste). Rising into the corner of a platform, he
+## slides around it instead of banging his head; a jump or a dash that clips the top of a ledge
+## steps up onto it instead of stopping dead.
+func _forgive_corners(delta: float) -> void:
+	if velocity.y<0 and corner_nudge>0:
+		var up:=Vector2(0,velocity.y*delta)
+		if test_move(global_transform,up):
+			# Only toward where he is going (either way when he rises straight up).
+			var sides: Array=[signf(velocity.x)] if absf(velocity.x)>20 else [float(facing),-float(facing)]
+			for step in range(1,corner_nudge+1):
+				for side: float in sides:
+					var aside:=Vector2(side*step,0)
+					if test_move(global_transform,aside) or test_move(global_transform.translated(aside),up): continue
+					global_position+=aside
+					return
+	if absf(velocity.x)>20 and velocity.y>-60 and ledge_help>0:
+		var ahead:=Vector2(velocity.x*delta+signf(velocity.x),0)
+		if not test_move(global_transform,ahead): return
+		# Blocked even at full height: a real wall, not a ledge.
+		if test_move(global_transform.translated(Vector2(0,-ledge_help)),ahead): return
+		for step in range(1,ledge_help+1):
+			var lift:=Vector2(0,-step)
+			if test_move(global_transform,lift): return
+			if test_move(global_transform.translated(lift),ahead): continue
+			global_position+=lift
+			velocity.y=minf(velocity.y,0.0)
+			return
+
+## True when the last touchdown ended a long fall.
+func fell_far() -> bool:
+	return fall_height>=long_fall
 
 func _on_moving_floor() -> bool:
 	for index in get_slide_collision_count():
@@ -249,7 +379,10 @@ func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
 		# Each omamori charm adds a little Ki to every cut that lands.
 		add_ki(ki_per_hit+Progress.charms())
 		effects.impact(at,facing)
-		if hit.freeze>0: hit_stop.emit(hit.freeze,.05)
+		# The blow that finishes an opponent holds a moment longer.
+		var target=hurtbox_area.get_parent()
+		var finishing: bool=target!=null and target.get("health")!=null and target.health.dead
+		if hit.freeze>0: hit_stop.emit(maxf(hit.freeze,finishing_stop) if finishing else hit.freeze,.05)
 		Sound.play("katana_hit",-6)
 		hit_confirmed.emit()
 	elif result==HitData.Result.BLOCKED:
@@ -292,7 +425,13 @@ func reset_motion() -> void:
 	air_jumps=1
 	combo_left=0.0
 	airborne=false
+	leaping=false
+	action_buffer.clear()
+	wall_coyote=0.0
+	peak_y=position.y
+	fall_height=0.0
 	if not health.dead: fsm.change("Idle")
+	visual.settle()
 
 func hazard_return() -> void:
 	if locked or health.dead: return
@@ -317,7 +456,11 @@ func reset_player_state(at: Variant=null) -> void:
 	ki=0.0
 	locked=false
 	action_block=0.0
+	action_buffer.clear()
 	jump_buffer=0.0
+	wall_coyote=0.0
+	peak_y=position.y
+	fall_height=0.0
 	coyote=0.0
 	invulnerable_left=0.0
 	chill_left=0.0
@@ -328,6 +471,7 @@ func reset_player_state(at: Variant=null) -> void:
 	air_dashes=1
 	air_jumps=1
 	airborne=false
+	leaping=false
 	wind=0.0
 	surface_grip=1.0
 	velocity=Vector2.ZERO

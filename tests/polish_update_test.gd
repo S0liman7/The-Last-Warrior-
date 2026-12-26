@@ -166,7 +166,7 @@ func run() -> void:
 
 	# --- Decorative effects ---------------------------------------------------------------
 	await fixture("forest_edge",Vector2(400,600))
-	check(game.room.fx.bits.is_empty() and game.room.fx.get_child_count()==0,"A new room starts with an empty effect layer that owns no collision")
+	check(game.room.fx.bits.is_empty() and game.room.fx.find_children("*","CollisionObject2D",true,false).is_empty(),"A new room starts with an empty effect layer that owns no collision")
 	Input.action_press("jump")
 	await frames(3)
 	check(not bits("dust").is_empty(),"Jumping kicks up dust")
@@ -336,7 +336,7 @@ func run() -> void:
 	check(not progress.settings.fullscreen,"F11 toggles it back")
 	game._on_command("pause");game._on_command("settings_pause")
 	var toggles: Array=game.ui.overlay.find_children("*","CheckButton",true,false)
-	check(toggles.size()==3 and overlay_text("Fullscreen") and overlay_text("Relaxed route"),"Settings offers shake, fullscreen and the relaxed route")
+	check(toggles.size()==4 and overlay_text("Fullscreen") and overlay_text("Screen flashes") and overlay_text("Relaxed route"),"Settings offers shake, flashes, fullscreen and the relaxed route")
 	check(get_root().gui_get_focus_owner()!=null and get_root().gui_get_focus_owner().text=="Back","Settings opens with Back focused")
 	game.resume()
 	progress.settings.fullscreen=true;progress.settings.assist=true

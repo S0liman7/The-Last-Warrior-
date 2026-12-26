@@ -4,7 +4,17 @@ An original 2D action-adventure made in **Godot 4.7.2** with GDScript and the Co
 
 Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to me, if I ever forget who I am.* Now a demon has taken the old shōgun, and his castle burns. The student is an old ronin himself. He carries the letter across five lands of feudal Japan and its folklore, to deliver it one last time.
 
+![The title screen of version 2.3](docs/identity/title_look.png)
+
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
+
+**Version 2.3, weight and cloth (26 December 2026):**
+- the Old Ronin moves like a body with weight: 41 animations instead of 24 (more than three times the frames), feet that never slide, a push-off, a skidding turn, a hard stop, a roll out of a long fall, balancing on a ledge, breathing and an old habit;
+- controls that forgive near misses, with ideas from Celeste: late and early jumps, clipped corners and ledges, late wall jumps, presses made a moment too soon, a pause at the top of a held jump;
+- a scarf that flows with him and the wind, bright while the dash is ready and faded once it is spent;
+- one wind for everything: scarf, banners, prayer flags, reeds, grass, bamboo, lanterns, leaves and snow;
+- guardians and enemies step with the ground and move between their poses instead of jumping;
+- the jump still reaches as high and as far as the levels need, and the guardians are as hard as before (see the changelog).
 
 **Version 2.2.1, the new name (9 December 2026):** the title screen, the end screen, the window title and the exported files are now called *The Last Warrior*.
 
@@ -28,7 +38,7 @@ Every step is described in [docs/samurai/CHANGELOG.md](docs/samurai/CHANGELOG.md
 - On this PC, open **Play Game** in the Desktop *The Last Delivery* folder (the project folder keeps its old name), or **Play The Last Warrior** on the Desktop.
 - In Godot, import `project.godot` into Godot 4.7.2 and press **F5**.
 
-Choose **New Game**. Shrines keep your place as you walk past them; press **E** at one to rest and heal. If you fall, the death screen lets you retry from the last shrine. **Settings** has music and sound volume, fullscreen, screen shake, a relaxed route (eight health seals instead of five) and **Key bindings**.
+Choose **New Game**. Shrines keep your place as you walk past them; press **E** at one to rest and heal. If you fall, the death screen lets you retry from the last shrine. **Settings** has music and sound volume, fullscreen, screen shake, screen flashes, a relaxed route (eight health seals instead of five) and **Key bindings**.
 
 ## The journey
 
@@ -83,12 +93,15 @@ In menus, ✕ chooses and ○ goes back. **Controls** (from the title or the pau
 
 Controllers can be plugged in at any time; the game names each one. Unplugging the controller in your hands pauses the game with "Controller disconnected". A controller Godot does not recognise (many PS2 adapters) starts with a standard PS2-adapter layout, and the game offers **Map your controller**: it asks for each button in turn ("Press the button for JUMP…") and remembers the answer.
 
-Ki (the gold bar) fills with every cut that lands and every parry.
+Ki (the gold bar) fills with every cut that lands and every parry. The scarf's colour shows the dash: bright means ready.
+
+**F3** shows the movement panel: the current state and animation, speed, gravity, the coyote and jump-buffer timers, the dash and the wind. It is there for tuning and for explaining the code.
 
 ## Source
 
 - `scenes/`: main, player, room, enemies, `bosses/`.
 - `scripts/player.gd` and `scripts/player/states/`: the ronin and his state machine, one script per state. `data/katana/`: the cuts.
+- `scripts/ronin_visual.gd`: which frame he shows, chosen from the ground he covers and the speed of his fall. `scripts/player/scarf.gd`: the cloth.
 - `scripts/components/`: shared `Hitbox`, `DeliveryHurtbox`, `HitData`, `CourierHealth`, `DeliveryStrike`.
 - `scripts/bosses/`: the shared boss framework, the five guardians, the five mini-bosses and their attacks. `bosses/*.tres` holds their numbers.
 - `scripts/world/breakable_wall.gd`: cracked walls and hidden covers. `scripts/world/ambient_life.gd`: the animals and embers.
@@ -99,13 +112,13 @@ Ki (the gold bar) fills with every cut that lands and every parry.
 - `ui/`: menus, HUD, name card, kanji warning, cutscene.
 - `tools/`: the art and audio generators. `tests/`: the automated checks.
 
-[docs/SCENES.md](docs/SCENES.md) explains how the pieces fit together. Tuning values are exported variables you can change in the Inspector. The ronin's speeds, jump, dash and Ki are on the Player node; parry and Iaido timings are on the state nodes; guardians and enemies are tuned in their `.tres` profiles.
+[docs/SCENES.md](docs/SCENES.md) explains how the pieces fit together. Tuning values are exported variables you can change in the Inspector. The ronin's speeds, jump, dash, forgiveness and Ki are on the Player node, in groups; parry and Iaido timings are on the state nodes; guardians and enemies are tuned in their `.tres` profiles. Two switches to try: **Dash Eight Ways** on the Player (off, because an upward dash skips parts of the levels) and **Enabled** on its `Scarf` node.
 
 ## Saving
 
 Saves live in `%APPDATA%\The Last Delivery Adventure\` (the folder keeps the game's old name, so saves from every version still load):
 - `adventure-save.json` (save schema 5)
-- `settings.json` (volumes, shake, fullscreen, relaxed route, best boss-rush time, the ronin's chosen look and the looks earned)
+- `settings.json` (volumes, shake, flashes, fullscreen, relaxed route, best boss-rush time, the ronin's chosen look and the looks earned)
 - `controls.cfg` (keyboard and controller bindings, dead zone, vibration, and the mappings made for unknown controllers). Key bindings from 2.1's `controls.json` are read once if there is no `controls.cfg` yet.
 
 Saves are written to a temporary file first, then swapped in. Courier-era saves (schemas 1–4) migrate to the matching region and keep beaten guardians, skills, deaths and play time. New Game asks before replacing a save.
@@ -116,7 +129,7 @@ Saves are written to a temporary file first, then swapped in. Courier-era saves 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **19 entry points with 2,043 assertions**, all passing. It includes a bot that beats all ten bosses (five guardians and five mini-bosses) by real input at normal health. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **20 entry points with 2,108 assertions**, all passing. It includes a bot that beats all ten bosses (five guardians and five mini-bosses) by real input at normal health. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;
@@ -138,4 +151,4 @@ Keep the EXE and PCK together. The preset excludes `tests/`, `tools/` and `docs/
 
 ## Limits
 
-No person has yet played the full journey, the adaptive guardians, key and button rebinding, the physical PS4 controller or PS2 adapter, or fullscreen on a real monitor; all of these are covered only by automated checks. Art and audio are generated by code. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md), [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ASSET_CREDITS.md](docs/ASSET_CREDITS.md).
+No person has yet played the full journey, the new movement of version 2.3, the adaptive guardians, key and button rebinding, the physical PS4 controller or PS2 adapter, or fullscreen on a real monitor; all of these are covered only by automated checks. Art and audio are generated by code. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md), [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ASSET_CREDITS.md](docs/ASSET_CREDITS.md).

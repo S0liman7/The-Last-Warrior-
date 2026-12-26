@@ -1,8 +1,11 @@
 extends PixelFigure
 ## Pixel-style drawings of the samurai-era enemies, built from flat shapes with a dark one-pixel
 ## outline so they sit beside the Old Ronin's sprite. Poses follow the AI state: walking,
-## wind-up (weapon raised, "!" and a glint), the strike, recovery, hurt, stunned and death.
+## wind-up (weapon raised, "!" and a glint), the strike, recovery, hurt, stunned and death. They
+## flow from one to the next (PixelFigure.flow), blades blur as they swing, and feet follow the
+## ground instead of skating over it.
 var e
+var _lean: float=0.0
 
 func _ready() -> void:
 	e=get_parent()
@@ -12,10 +15,6 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 # --- Pose helpers ------------------------------------------------------------------------------
-func _walk_phase() -> float:
-	var moving: bool=absf(e.velocity.x)>8 and e.is_on_floor()
-	return sin(e.age*(11.0 if absf(e.velocity.x)>120 else 7.0)) if moving else 0.0
-
 func _warn() -> bool:
 	return e.state in ["windup","thrust_windup","slam_windup","waking"]
 
@@ -29,6 +28,13 @@ func _draw() -> void:
 	var lift:=Vector2.ZERO
 	if e.state=="hurt": lean=-.14
 	if e.state=="stunned": lean=sin(e.age*10)*.09
+	if e.kind not in ["dummy","yurei","wolf","komainu"]:
+		# Weight: back into the wind-up, through with the blow, and a little into the walk.
+		if _warn(): lean=-.07
+		elif _attack(): lean=.13 if e.kind not in ["archer","ice_archer"] else -.03
+		elif e.state in ["recover","combo_pause"]: lean=.07
+		elif e.state in ["rest","approach","retreat","feint"]: lean=clampf(e.velocity.x*e.facing/900.0,-.08,.1)
+	if e.state!="stunned" and e.kind!="dummy": lean=flow(&"lean",lean)
 	if e.kind=="dummy" and e.hurt_left>0: lean=sin(e.hurt_left*40)*.12
 	if e.health.dead:
 		modulate.a=clampf(1-e.clock/.6,0,1)
@@ -36,6 +42,7 @@ func _draw() -> void:
 		lift=Vector2(0,e.clock*14)
 	else:
 		modulate.a=e.fade if e.kind=="yurei" else 1.0
+	_lean=lean
 	xform(lift,lean*e.facing,Vector2(e.facing,1))
 	match e.kind:
 		"bandit": _humanoid({"robe":Color("8a3b2c"),"robe_dark":Color("5c271e"),"pants":Color("3b3a45"),"skin":Color("d9a27a"),"hat":"band","weapon":"katana"})
@@ -71,22 +78,25 @@ func _draw() -> void:
 # --- Humanoids -----------------------------------------------------------------------------
 func _humanoid(o: Dictionary) -> void:
 	var s: float=o.get("scale",1.0)
-	var phase: float=_walk_phase()
 	var hunch: bool=o.get("hunch",false)
 	var robe: Color=o.robe
 	var dark: Color=o.robe_dark
-	var hip:=Vector2(0,-24)*s
-	var bob: float=absf(phase)*1.5
-	var shoulder:=Vector2(2,-42+bob)*s
-	if hunch: shoulder=Vector2(6,-38)*s
+	# He sinks into a wind-up and drives forward out of it; at rest he only breathes.
+	var sink: float=flow(&"sink",3.0 if _warn() else 4.0 if _attack() else 2.0 if e.state=="recover" else 0.0)
+	var drive: float=flow(&"drive",-2.0 if _warn() else 4.0 if _attack() else 0.0)
+	var breath: float=sin(e.age*2.3)*.5
+	var hip:=Vector2(drive*.6,-24+sink+stride_bob(1.6))*s
+	var shoulder: Vector2=Vector2(2+drive,-42+sink+stride_bob(2.2)-breath)*s
+	if hunch: shoulder=Vector2(6+drive,-38+sink+stride_bob(2.4)-breath)*s
 	var head:=shoulder+Vector2(-1 if not hunch else 4,-8)*s
 	# Legs and sandals.
-	var stride: float=phase*7*s
 	for side in [-1,1]:
-		var foot:=Vector2(side*5*s+stride*side,0)
-		if e.state in ["windup","thrust_windup","slam_windup"]: foot=Vector2(side*8*s,0)
-		if _attack(): foot=Vector2((10 if side==1 else -7)*s,0)
-		L(hip+Vector2(side*3*s,0),foot+Vector2(0,-3),5*s,o.pants)
+		var stance: float=side*5.0
+		if _warn(): stance=side*8.0
+		if _attack(): stance=11.0 if side==1 else -8.0
+		var foot: Vector2=Vector2(flow(&"foot_near" if side==1 else &"foot_far",stance)*s,0)+foot_step(0.0 if side==1 else PI,4.5,s)
+		foot=level(foot,_lean)
+		leg(hip+Vector2(side*3*s,0),foot+Vector2(0,-3),5*s,o.pants if side==1 else Color(o.pants).darkened(.18),1.5*s)
 		R(Rect2(foot+Vector2(-3,-3)*s,Vector2(7,3)*s),Color("2a2018"))
 	# Torso, belt and optional armour plates.
 	P([hip+Vector2(-9,2)*s,hip+Vector2(9,2)*s,shoulder+Vector2(8,2)*s,shoulder+Vector2(-9,2)*s],robe)
@@ -121,8 +131,12 @@ func _humanoid(o: Dictionary) -> void:
 			if o.weapon=="staff" or e.call("guarding"):
 				hand=shoulder+Vector2(10,6)*s
 				angle=-1.35 if o.weapon=="staff" else -.5
+		# (walking, the weapon arm swings a little with the step)
+	hand=shoulder+flow(&"hand",hand-shoulder)+Vector2(sin(gait)*1.6,0)*walking*s
+	angle=flow(&"angle",angle)
 	# Back arm, weapon, then front arm over it.
-	L(shoulder+Vector2(-4,1)*s,shoulder+Vector2(-8,14)*s,4*s,dark)
+	var swing_arm: Vector2=flow(&"back_arm",Vector2(-9,9) if _attack() else Vector2(-2,13) if _warn() else Vector2(-8,14))*s
+	L(shoulder+Vector2(-4,1)*s,shoulder+swing_arm+Vector2(-sin(gait)*4.0,-absf(sin(gait))*1.0)*walking*s,4*s,dark)
 	_weapon(o,hand,angle,s)
 	L(shoulder+Vector2(2,1)*s,hand,4*s,robe)
 	C(hand,2.4*s,o.skin)
@@ -168,6 +182,7 @@ func _weapon(o: Dictionary,hand: Vector2,angle: float,s: float) -> void:
 	var dir:=Vector2.from_angle(angle)
 	match o.weapon:
 		"katana":
+			blur(&"blade",hand,angle,31*s)
 			L(hand-dir*7*s,hand,3*s,Color("3a2a22"))
 			L(hand,hand+dir*30*s,2*s,Color("d9dde3"))
 			if _warn():
@@ -175,9 +190,11 @@ func _weapon(o: Dictionary,hand: Vector2,angle: float,s: float) -> void:
 				DR(Rect2(tip-Vector2(3,0),Vector2(7,1)),Color("ffffff"))
 				DR(Rect2(tip-Vector2(0,3),Vector2(1,7)),Color("ffffff"))
 		"staff":
+			blur(&"blade",hand,angle,30*s,Color(1,.98,.92,.22))
 			L(hand-dir*26*s,hand+dir*28*s,3*s,Color("7a5232"))
 			R(Rect2(hand+dir*28*s-Vector2(2,2)*s,Vector2(4,4)*s),Color("b8b8c0"))
 		"club":
+			blur(&"blade",hand,angle,36*s,Color(1,.95,.9,.26))
 			L(hand-dir*6*s,hand+dir*16*s,4*s,Color("3a2a22"))
 			L(hand+dir*16*s,hand+dir*34*s,9*s,Color("4a4650"))
 			for k in 4:
@@ -218,12 +235,13 @@ func _komainu() -> void:
 		R(Rect2(Vector2(10,-26)+shake,Vector2(6,10)),shade)
 	else:
 		var pounce: bool=e.state=="attack"
-		var crouch: float=5.0 if e.state=="windup" else 0.0
-		var stretch: float=8.0 if pounce else 0.0
-		var phase: float=_walk_phase()
-		for k in 2:
-			var x: float=-14+k*24
-			L(Vector2(x,-12+crouch),Vector2(x+phase*4+(stretch if k==1 else -stretch),0),6,shade)
+		var crouch: float=flow(&"crouch",6.0 if e.state=="windup" else 4.0 if e.state=="recover" else 0.0)+stride_bob(2.0)
+		var stretch: float=flow(&"stretch",8.0 if pounce else -2.0 if e.state=="windup" else 0.0)
+		for k in 4:
+			# Four paws in a padding walk; the far pair is darker.
+			var x: float=-15+int(k/2)*24+(k%2)*5
+			var paw: Vector2=foot_step([0.0,PI,PI*.5,PI*1.5][k],4.0)
+			leg(Vector2(x,-12+crouch),Vector2(x+(stretch if k>1 else -stretch),-1)+paw,6 if k%2 else 5,shade if k%2 else shade.darkened(.2),1.0)
 		P([Vector2(-22-stretch,-12+crouch),Vector2(16+stretch,-12+crouch),Vector2(18+stretch,-28+crouch),Vector2(-18-stretch,-26+crouch)],stone)
 		C(Vector2(20+stretch,-30+crouch),10,stone)
 		for k in 6: C(Vector2(12+stretch+sin(k)*6,-40+k*4+crouch),3,shade)
@@ -239,21 +257,25 @@ func _komainu() -> void:
 func _wolf() -> void:
 	var fur:=Color("dfe8f0")
 	var shade:=Color("9aa8b8")
-	var crouch: float=4.0 if e.state=="windup" else 0.0
 	var leap: bool=e.state=="attack"
-	var phase: float=_walk_phase()
+	var reach: float=flow(&"leap",1.0 if leap else 0.0)
+	var crouch: float=flow(&"crouch",5.0 if e.state=="windup" else 2.0 if e.state=="recover" else 0.0)
+	# Running, the back arches and stretches with every bound.
+	var arch: float=sin(gait)*2.2*walking
 	for k in 4:
 		var x: float=-14+k*9
-		var swing: float=phase*6*(1 if k%2==0 else -1)
-		if leap: swing=(8 if k>1 else -8)
-		L(Vector2(x,-12+crouch),Vector2(x+swing,0),4,shade if k%2 else fur)
-	P([Vector2(-20,-12+crouch),Vector2(14,-12+crouch),Vector2(16,-24+crouch),Vector2(-18,-23+crouch)],fur)
-	P([Vector2(-18,-14+crouch),Vector2(10,-14+crouch),Vector2(10,-12+crouch),Vector2(-18,-12+crouch)],shade)
+		# Hind legs drive together, then the forelegs reach: a gallop, not a shuffle.
+		var paw: Vector2=foot_step([0.0,.7,PI,PI+.7][k],6.0,1.15)*(1.0-reach)
+		leg(Vector2(x,-12+crouch+(arch if k<2 else -arch)),Vector2(x+(9.0 if k>1 else -9.0)*reach,-1.0-3.0*reach)+paw,4,shade if k%2 else fur,-1.5 if k<2 else 1.0)
+	P([Vector2(-20,-12+crouch+arch),Vector2(14,-12+crouch-arch),Vector2(16,-24+crouch-arch),Vector2(-2,-24+crouch-absf(arch)),Vector2(-18,-23+crouch+arch)],fur)
+	P([Vector2(-18,-14+crouch+arch),Vector2(10,-14+crouch-arch),Vector2(10,-12+crouch-arch),Vector2(-18,-12+crouch+arch)],shade)
+	crouch-=arch
 	# Head with snout and ears; the jaw drops for the bite.
 	P([Vector2(12,-26+crouch),Vector2(26,-22+crouch),Vector2(30,-18+crouch),Vector2(14,-14+crouch)],fur)
 	P([Vector2(13,-26+crouch),Vector2(16,-34+crouch),Vector2(19,-26+crouch)],shade)
 	if leap: P([Vector2(16,-15),Vector2(30,-12),Vector2(18,-11)],shade)
-	P([Vector2(-20,-22+crouch),Vector2(-32,-26+crouch+sin(e.age*8)*2),Vector2(-21,-17+crouch)],fur)
+	var tail: float=crouch+arch*2.0
+	P([Vector2(-20,-22+tail),Vector2(-32-reach*4.0,-26+tail+sin(e.age*8)*2+walking*5.0),Vector2(-21,-17+tail)],fur)
 	_flush()
 	DR(Rect2(Vector2(22,-23+crouch),Vector2(2,2)),e.profile.accent)
 	_flush()
@@ -265,14 +287,14 @@ func _yurei() -> void:
 	var wail: bool=e.state=="windup"
 	var dive: bool=e.state=="attack"
 	var sway: float=sin(e.age*2.4)*3
-	var tail: float=12.0 if dive else 0.0
+	var tail: float=flow(&"tail",14.0 if dive else clampf(e.velocity.x*e.facing*.06,-6.0,6.0),9.0)
 	# A kimono that thins to a wisp instead of feet.
 	P([Vector2(-9,-40),Vector2(9,-40),Vector2(12,-14),Vector2(4+sway,-2),Vector2(-6-tail+sway,6),Vector2(-12,-14)],robe)
 	P([Vector2(-9,-40),Vector2(-2,-40),Vector2(-4,-12),Vector2(-12,-14)],shade)
 	# Long hair over the face; it parts when the ghost wails.
 	C(Vector2(1,-46),7,hair)
 	P([Vector2(-6,-48),Vector2(8,-48),Vector2(9,-26),Vector2(-7,-24)],hair)
-	var reach: float=6.0 if wail else 0.0
+	var reach: float=flow(&"reach",6.0 if wail else 2.0 if dive else 0.0)
 	L(Vector2(4,-36),Vector2(16+reach,-30+(4 if not dive else -2)),3,robe)
 	R(Rect2(Vector2(16+reach,-31),Vector2(3,6)),Color("dfe6ec"))
 	_flush()

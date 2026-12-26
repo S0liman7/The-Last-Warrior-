@@ -141,17 +141,25 @@ func _draw() -> void:
 		lean=.15
 		blade=1.4
 		sheathed=false
+	# Every pose flows into the next; the demon's jerks are too quick for that and stay sharp.
+	if not dying: lean+=clampf(b.velocity.x*b.facing/2600.0,-.1,.12)
+	var quick: float=60.0 if demon else 0.0
+	lean=flow(&"lean",lean,quick)
+	crouch=flow(&"crouch",crouch,quick)
+	blade=flow(&"blade_angle",blade,quick if b.action!="flurry" else 60.0)
+	reach=flow(&"reach",reach,quick)
 	xform(Vector2.ZERO,lean*b.facing,Vector2(b.facing*size,size))
-	var hip:=Vector2(0,-30+crouch/size)
+	var hip:=Vector2(0,-30+crouch/size+stride_bob(2.2))
 	var shoulder:=hip+Vector2(2,-22)
 	var head:=shoulder+Vector2(1,-10)+(Vector2(-3,-2) if roar else Vector2.ZERO)
-	var step: float=sin(t*9)*4 if absf(b.velocity.x)>30 else 0.0
+	var far_foot: Vector2=level(Vector2(-10,-2)+foot_step(PI,5.0),lean)
+	var near_foot: Vector2=level(Vector2(11,-2)+foot_step(0.0,5.0),lean)
 	var body: Color=DEMON if demon else LACQUER
 	# Legs in armoured greaves.
-	L(hip+Vector2(-4,0),Vector2(-10-step,-2),6,DEMON_DARK if demon else LACQUER)
-	L(hip+Vector2(4,0),Vector2(11+step,-2),6,DEMON_DARK if demon else LACQUER_LIGHT)
-	R(Rect2(Vector2(-15-step,-4),Vector2(9,4)),HIDE)
-	R(Rect2(Vector2(7+step,-4),Vector2(9,4)),HIDE)
+	leg(hip+Vector2(-4,0),far_foot,6,DEMON_DARK if demon else LACQUER)
+	leg(hip+Vector2(4,0),near_foot,6,DEMON_DARK if demon else LACQUER_LIGHT,3.0)
+	R(Rect2(far_foot+Vector2(-5,-2),Vector2(9,4)),HIDE)
+	R(Rect2(near_foot+Vector2(-4,-2),Vector2(9,4)),HIDE)
 	# Skirt plates (kusazuri) laced in gold.
 	P([hip+Vector2(-12,-3),hip+Vector2(12,-3),hip+Vector2(14,9),hip+Vector2(-14,9)],LACQUER)
 	for k in 3: R(Rect2(hip+Vector2(-13,k*3),Vector2(26,1)),LACING)
@@ -178,6 +186,7 @@ func _draw() -> void:
 		L(hand,hand+Vector2(-6,2),3,GRIP)
 	else:
 		var length: float=34.0
+		if b.state in ["attack","telegraph"]: blur(&"blade",hand,blade,length+1.0,Color(signature(b.phase).lightened(.4),.34))
 		L(hand-dir*7,hand,3,GRIP)
 		L(hand,hand+dir*length,2,signature(1) if b.flame else STEEL)
 	C(hand,2.6,DEMON if demon else SKIN)

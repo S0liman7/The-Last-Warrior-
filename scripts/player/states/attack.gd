@@ -27,6 +27,7 @@ func _start() -> void:
 	var p=player
 	elapsed=0.0
 	queued=false
+	p.take("attack")
 	p.cut_landed=false
 	if p.input_x()!=0: p.facing=int(p.input_x())
 	p.katana.deactivate()
@@ -35,7 +36,9 @@ func _start() -> void:
 
 func physics_update(delta: float) -> void:
 	var p=player
-	if p.pressed("attack"): queued=true
+	if p.pressed("attack"):
+		queued=true
+		p.take("attack")
 	var active_from: float=cut.anticipation
 	var active_to: float=cut.anticipation+cut.active
 	if airborne:
@@ -55,10 +58,10 @@ func physics_update(delta: float) -> void:
 	if elapsed>=active_to:
 		# Recovery can be cancelled into a dash, a parry or a jump (a jump pressed during the
 		# swing is held by the jump buffer).
-		if p.pressed("dash") and p.dash_available():
+		if p.wants_dash():
 			machine.change("Dash")
 			return
-		if p.pressed("parry") and p.parry_ready():
+		if p.wants("parry") and p.parry_ready():
 			machine.change("Parry")
 			return
 		if not airborne and p.can_ground_jump():

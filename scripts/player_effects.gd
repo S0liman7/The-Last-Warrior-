@@ -35,6 +35,8 @@ var serial: int=0
 var charge_ratio: float=-1.0
 var time: float=0.0
 var front: Node2D
+## Draws the afterimages as solid shapes in his colour (art/silhouette.gdshader).
+var trail: Node2D
 var _shown_last: bool=true
 
 func _ready() -> void:
@@ -42,6 +44,14 @@ func _ready() -> void:
 	global_position=Vector2.ZERO
 	z_index=-1
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	trail=Node2D.new()
+	trail.name="Trail"
+	trail.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	var solid:=ShaderMaterial.new()
+	solid.shader=preload("res://art/silhouette.gdshader")
+	trail.material=solid
+	add_child(trail)
+	trail.draw.connect(_draw_trail)
 	front=Node2D.new()
 	front.name="Front"
 	front.z_as_relative=false
@@ -79,6 +89,7 @@ func clear_effects() -> void:
 	charge_ratio=-1.0
 	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints]: list.clear()
 	queue_redraw()
+	if is_instance_valid(trail): trail.queue_redraw()
 	if is_instance_valid(front): front.queue_redraw()
 
 func dash_weight() -> float:
@@ -188,16 +199,20 @@ func _physics_process(delta: float) -> void:
 	petals=petals.filter(func(p: Dictionary) -> bool: return p.life>0)
 	glints=glints.filter(func(g: Dictionary) -> bool: return g.life>0)
 	queue_redraw()
+	trail.queue_redraw()
 	front.queue_redraw()
 
-func _draw() -> void:
+## The afterimages: where he was a moment ago, in his colour, fading from the oldest.
+func _draw_trail() -> void:
 	for image in afterimages:
 		var texture: Texture2D=image.texture
 		if texture==null: continue
-		var alpha: float=tuning.afterimage_opacity*pow(image.life/tuning.afterimage_lifetime,1.5)
-		draw_set_transform(image.at,0,Vector2(-1 if image.flip else 1,1))
-		draw_texture(texture,Vector2(0,-43)-texture.get_size()/2,Color(afterimage_colour.r,afterimage_colour.g,afterimage_colour.b,minf(1,alpha*2.2)))
-		draw_set_transform(Vector2.ZERO)
+		var alpha: float=tuning.afterimage_opacity*pow(image.life/tuning.afterimage_lifetime,1.4)
+		trail.draw_set_transform_matrix(Transform2D(0.0,image.at)*image.pose.xf*Transform2D(0.0,Vector2(-1 if image.flip else 1,1),0.0,Vector2.ZERO))
+		trail.draw_texture(texture,Vector2(0,-43)-texture.get_size()/2,Color(afterimage_colour,alpha))
+	trail.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _draw() -> void:
 	if dashing or recovery_left>0:
 		var p=get_parent()
 		var origin: Vector2=p.global_position+Vector2(-p.facing*12,-25)

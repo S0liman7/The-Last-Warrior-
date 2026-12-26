@@ -16,7 +16,8 @@ func _draw() -> void:
 	_stone_lantern(Vector2(575,610))
 	# Cherry petals.
 	for i in 22:
-		var x: float=fposmod(time*26+i*71.0,1320)-20
+		# Blown the same way as the leaves and the old ronin's scarf.
+		var x: float=fposmod(i*71.0-time*26,1320)-20
 		var y: float=fposmod(60+i*37.0+time*(14+(i%4)*5),640)
 		var spin: float=sin(time*2+i)*3
 		draw_colored_polygon(PackedVector2Array([Vector2(x,y-3),Vector2(x+3+spin*.3,y),Vector2(x,y+3),Vector2(x-3-spin*.3,y)]),Color("f2b8c6",.55))

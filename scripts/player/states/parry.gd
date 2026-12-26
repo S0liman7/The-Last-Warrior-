@@ -17,6 +17,7 @@ var want_dash: bool=false
 
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
+	p.take("parry")
 	succeeded=false
 	want_attack=false
 	want_dash=false
@@ -41,7 +42,7 @@ func deflect(hit: HitData) -> void:
 	p.effects.parry_spark(at)
 	p.parried.emit(at)
 	p.visual.play_anim(&"parry",true)
-	p.visual.frame=2
+	p.visual.frame=3
 	Sound.play("parry",-2)
 
 func physics_update(delta: float) -> void:
@@ -49,13 +50,15 @@ func physics_update(delta: float) -> void:
 	p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*delta)
 	p.fall(delta)
 	# Presses during the parry are remembered; after a deflect they become an instant riposte.
-	if p.pressed("attack"): want_attack=true
+	if p.pressed("attack"):
+		want_attack=true
+		p.take("attack")
 	if p.pressed("dash"): want_dash=true
 	if succeeded:
 		if want_attack:
 			machine.change("Attack")
 			return
-		if want_dash and p.dash_available():
+		if want_dash and p.dash_available(true):
 			machine.change("Dash")
 			return
 	if elapsed>=window+recovery: settle()

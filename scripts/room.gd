@@ -47,12 +47,16 @@ var collapsible: Array[Node]=[]
 ## A guardian's wind (Yukiko's blizzard): push in px/s and seconds left.
 var arena_wind: float=0.0
 var arena_wind_left: float=0.0
+## Clock of the breeze, and the shader that bends the grass with it.
+var air_time: float=0.0
+var grass:=ShaderMaterial.new()
 
 func build(room_id: String) -> void:
 	id = room_id
 	data = RoninWorld.all_rooms()[id]
 	room_size = data.size
 	palette = RoninWorld.region(data.region)
+	grass.shader=preload("res://art/grass.gdshader")
 	# Decorative dust, sparks and notes live and die with their room.
 	fx = Node2D.new()
 	fx.set_script(WORLD_FX)
@@ -73,6 +77,7 @@ func build(room_id: String) -> void:
 		terrain.region = data.region
 		terrain.decoration_seed = index*7919+id.hash()
 		terrain.interior = data.get("view","open")=="interior"
+		terrain.grass_material = grass
 		terrain.icy =icy.any(func(ice: Rect2) -> bool: return absf(ice.position.y-rect.position.y)<4 and ice.position.x<rect.end.x and ice.end.x>rect.position.x)
 		terrain.ice_spans = icy.filter(func(ice: Rect2) -> bool: return absf(ice.position.y-rect.position.y)<4 and ice.position.x<rect.end.x and ice.end.x>rect.position.x)
 		add_child(terrain)
@@ -246,6 +251,13 @@ func wind_at(at: Vector2) -> float:
 		if rect.has_point(at): return float(zone[1])+push
 	return push
 
+## The same wind for everything that is only drawn (banners, flags, reeds, grass, bamboo): the
+## push above plus a light breeze whose gusts travel through the room. It never moves a body.
+func air_at(at: Vector2) -> float:
+	var gust: float=.5+.5*sin(air_time*.9+at.x*.004)*sin(air_time*.37+1.3)
+	var breeze: float=-14.0-28.0*gust
+	return wind_at(at)+(breeze*.3 if data.get("view","open")=="interior" else breeze)
+
 ## A guardian's wind across the arena for a while (0 seconds stops it).
 func set_arena_wind(push: float,seconds: float) -> void:
 	arena_wind=push
@@ -265,6 +277,13 @@ func collapse_under(x: float,seconds: float) -> void:
 
 func restore_floor() -> void:
 	for piece in collapsible: piece.restore()
+
+func _process(delta: float) -> void:
+	air_time+=delta
+	# The grass bends with the air where the ronin is.
+	var ronin=get_tree().get_first_node_in_group("player")
+	grass.set_shader_parameter("clock",air_time)
+	grass.set_shader_parameter("air",air_at(ronin.position if is_instance_valid(ronin) else Vector2.ZERO))
 
 func _physics_process(delta: float) -> void:
 	arena_wind_left=maxf(0.0,arena_wind_left-delta)

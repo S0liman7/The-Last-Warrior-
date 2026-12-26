@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-animation = &"attack_1"
+animation = &"attack_air"
 sound = "katana_1"
 anticipation = 0.04
 active = 0.1

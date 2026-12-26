@@ -43,13 +43,17 @@ func _draw() -> void:
 		"attack":
 			if b.action=="grab": reach=1.0; lean=.25
 	draw_colored_polygon(PackedVector2Array([Vector2(-22,0),Vector2(-14,-3),Vector2(14,-3),Vector2(22,0),Vector2(14,3),Vector2(-14,3)]),Color(0,0,0,.4))
-	xform(Vector2(0,crouch)+taunt_hop(),lean*b.facing,Vector2(b.facing,1))
-	var step: float=sin(t*10)*3 if absf(b.velocity.x)>30 else 0.0
+	lean=flow(&"lean",lean+clampf(b.velocity.x*b.facing/2600.0,-.08,.1))
+	crouch=flow(&"crouch",crouch)
+	reach=flow(&"reach",reach)
+	xform(Vector2(0,crouch+stride_bob(2.4))+taunt_hop(),lean*b.facing,Vector2(b.facing,1))
+	var far_foot: Vector2=level(Vector2(-9,-1-crouch)+foot_step(PI,4.5,.8),lean)
+	var near_foot: Vector2=level(Vector2(9,-1-crouch)+foot_step(0.0,4.5,.8),lean)
 	# Webbed feet and stubby legs.
-	L(Vector2(-6,-10),Vector2(-9-step,-1),5,SKIN_DARK)
-	L(Vector2(6,-10),Vector2(9+step,-1),5,SKIN)
-	R(Rect2(Vector2(-14-step,-3),Vector2(9,3)),SKIN_DARK)
-	R(Rect2(Vector2(5+step,-3),Vector2(9,3)),SKIN_DARK)
+	L(Vector2(-6,-10),far_foot,5,SKIN_DARK)
+	L(Vector2(6,-10),near_foot,5,SKIN)
+	R(Rect2(far_foot+Vector2(-5,-2),Vector2(9,3)),SKIN_DARK)
+	R(Rect2(near_foot+Vector2(-4,-2),Vector2(9,3)),SKIN_DARK)
 	# The shell on its back, the belly in front.
 	C(Vector2(-6,-22),14,SHELL)
 	for k in 3: R(Rect2(Vector2(-16+k*7,-30+k*4),Vector2(6,5)),SHELL_LIGHT)

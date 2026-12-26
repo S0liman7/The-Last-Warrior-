@@ -198,7 +198,8 @@ func begin_session(id: String, at: Vector2) -> void:
 	player.parried.connect(_on_player_parried)
 	player.damaged.connect(_on_player_damaged)
 	player.jumped.connect(func() -> void: room.fx.dust(player.position,0,3,.7))
-	player.dashed.connect(func() -> void: room.fx.dust(player.position+Vector2(0,-4),player.facing,4))
+	player.dashed.connect(_on_player_dashed)
+	player.scuffed.connect(func(direction: float,strength: float) -> void: room.fx.dust(player.position,-direction,2+int(strength*3.0),strength*.9))
 	player.landed.connect(_on_player_landed)
 	player.ki_short.connect(func() -> void: ui.stamp_art.deny())
 	ui.set_ki_costs(player.heavy_ki_cost,player.skill_ki_cost)
@@ -568,10 +569,21 @@ func _on_player_damaged() -> void:
 		# A guardian whose blow lands answers with its taunt.
 		if is_instance_valid(room.boss) and room.encounter and not room.boss.health.dead: room.boss.taunt()
 
-func _on_player_landed(speed: float) -> void:
-	room.fx.dust(player.position,0,4 if speed<520 else 7,clampf(speed/520,.6,1.5))
+func _on_player_dashed() -> void:
+	room.fx.dust(player.position+Vector2(0,-4),player.facing,5)
+	# The camera is thrown a little the way he goes.
+	kick+=player.dash_direction()*4.0
+	Controls.rumble(.12,.2,.07)
+
+func _on_player_landed(_speed: float) -> void:
+	# The further he fell, the more it shakes loose; only a long fall reaches the camera and hands.
+	var fallen: float=player.fall_height
+	room.fx.dust(player.position,0,4 if fallen<90 else 7 if not player.fell_far() else 11,clampf(.6+fallen/200.0,.6,1.6))
 	Sound.play("step",-12)
-	if speed>600: Controls.rumble(.2,0,.08)
+	if player.fell_far():
+		kick+=Vector2(0,6)
+		Sound.play("stone_land",-20)
+		Controls.rumble(.3,.2,.1)
 
 func _on_player_died() -> void:
 	if busy:

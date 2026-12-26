@@ -11,6 +11,7 @@ func physics_update(delta: float) -> void:
 	var p=player
 	p.run(delta)
 	p.fall(delta)
+	p.visual.update_air(delta)
 	fastest=maxf(fastest,p.velocity.y)
 	if p.can_ground_jump():
 		machine.change("Jump")

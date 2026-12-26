@@ -1,6 +1,6 @@
 extends SceneTree
-## Ballistic reachability for every room of the ronin's road, with the skills each region allows,
-## plus actual CharacterBody2D traversal of the jumps that need a skill, coyote time, the jump
+## Reachability for every room of the ronin's road, with the skills each region allows (his jump is
+## stepped with his own gravity: light at the top, heavy on the way down), plus actual CharacterBody2D traversal of the jumps that need a skill, coyote time, the jump
 ## buffer, ice, wind, crumbling floors and a moving lantern platform.
 var game
 var progress
@@ -19,30 +19,33 @@ func frames(count: int) -> void:
 func quiet_room() -> void:
 	for enemy in get_nodes_in_group("enemies"): enemy.queue_free()
 	game.player.health.immune_left=1000
-func max_rise(skills: Array) -> float:
+## Seconds in the air of a held jump until he is back down at `rise` above his take-off, or -1 if
+## he does not clear that height by 8 px. `again` presses a second jump at the top of the first.
+func air_time(rise: float,again: bool) -> float:
 	var p=game.player
-	var rise: float=p.jump_velocity*p.jump_velocity/(2*p.gravity)
-	if skills.has("double_jump"): rise+=p.double_jump_velocity*p.double_jump_velocity/(2*p.gravity)
-	return rise
+	var speed: float=p.jump_velocity
+	var height: float=0.0
+	var highest: float=0.0
+	for tick in range(1,600):
+		if again and speed>=0:
+			speed=p.double_jump_velocity
+			again=false
+		# The frame of the press already moves him at full speed; gravity starts with the next one.
+		height-=speed/60.0
+		highest=maxf(highest,height)
+		if speed>0 and height<=rise and not again: return tick/60.0 if highest>=rise+8 else -1.0
+		var pull: float=p.gravity*p.peak_gravity if absf(speed)<p.peak_speed else (p.fall_gravity if speed>0 else p.gravity)
+		speed=minf(p.terminal_speed,speed+pull/60.0)
+	return -1.0
 func can_jump(a: Rect2,b: Rect2,skills: Array) -> bool:
 	var p=game.player
 	var rise: float=a.position.y-b.position.y
-	if rise>max_rise(skills)-8: return false
-	# Time from take-off until the arc comes back down to the target height.
-	var v: float=-p.jump_velocity
-	var single: float=v*v/(2*p.gravity)
-	var travel: float
-	if rise>single-8:
-		# Only a second jump at the top of the first reaches this high.
-		var v2: float=-p.double_jump_velocity
-		var left: float=rise-single
-		var disc2: float=v2*v2-2*p.gravity*left
-		if disc2<0: return false
-		travel=v/p.gravity+(v2+sqrt(disc2))/p.gravity
-	else:
-		var disc: float=v*v-2*p.gravity*maxf(rise,0.0)
-		travel=(v+sqrt(disc))/p.gravity if rise>=0 else (v+sqrt(v*v+2*p.gravity*-rise))/p.gravity
-		if skills.has("double_jump"): travel+=.45
+	var travel: float=air_time(rise,false)
+	if skills.has("double_jump"):
+		# Within reach of the first jump, count on only half of what the second one adds.
+		if travel<0: travel=air_time(rise,true)
+		else: travel+=.45
+	if travel<0: return false
 	var reach: float=p.move_speed*travel
 	if skills.has("air_dash"): reach+=p.dash_speed*p.dash_duration
 	var gap: float=maxf(0,maxf(b.position.x-a.end.x,a.position.x-b.end.x))
@@ -137,6 +140,7 @@ func run() -> void:
 		check(reachable(data,[],surface_at(data,10.0,640.0)).has(finish),"The Bamboo Forest's "+id+" needs no skill")
 	# Gaps that need a skill, crossed with real input.
 	await physical_jump("forest_edge",Vector2(1134,600),Rect2(1300,640,400,22),false,"The first stream is crossed with a plain jump")
+	await physical_jump("spider_hollow",Vector2(700,600),Rect2(880,640,520,260),false,"The widest gap without a skill (160 px, Spider's Hollow) is crossed with a plain jump")
 	progress.unlock_skill("air_dash")
 	# The upper terrace is higher, so the dash comes near the top of the jump.
 	await physical_jump("temple_steps",Vector2(2234,740),Rect2(2480,700,440,22),true,"The broken stair is crossed with the air dash",false,20)

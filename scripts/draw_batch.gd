@@ -73,6 +73,18 @@ func circle(centre: Vector2,radius: float,colour: Color) -> void:
 		indices.append(first+1+k)
 		indices.append(first+1+(k+1)%segments)
 
+## A ribbon between two lines with the same number of points (a tail of cloth).
+func strip(left: PackedVector2Array,right: PackedVector2Array,colour: Color) -> void:
+	if left.size()<2 or right.size()!=left.size() or colour.a<=0: return
+	var first: int=points.size()
+	for k in left.size():
+		points.append(left[k])
+		points.append(right[k])
+	_colour(left.size()*2,colour)
+	for k in left.size()-1:
+		var at: int=first+k*2
+		indices.append_array(PackedInt32Array([at,at+2,at+3,at,at+3,at+1]))
+
 ## The area under a line that runs left to right (a mountain ridge), down to `bottom`: one quad
 ## per segment, with no polygon triangulation.
 func under(line: PackedVector2Array,bottom: float,colour: Color) -> void:

@@ -28,14 +28,17 @@ func _draw() -> void:
 	var diving: bool=b.action=="dive" and b.state=="attack" and not b.grounded
 	var grounded: bool=b.action=="dive" and b.state in ["attack","recover"] and b.grounded
 	var fan_up: bool=b.state=="telegraph" and b.action in ["gust","storm","feathers"]
-	xform(taunt_hop(),(.5 if diving else 0.0)*b.facing,Vector2(b.facing,1))
+	# He tips into a dive, banks as he glides, and spreads his wings to land.
+	var tilt: float=flow(&"tilt",.5 if diving else clampf(b.velocity.x*b.facing/1400.0,-.18,.18) if not grounded else 0.0,18.0 if diving else 9.0)
+	var fold: float=flow(&"fold",1.0 if diving else 0.0,20.0)
+	xform(taunt_hop(),tilt*b.facing,Vector2(b.facing,1))
 	# Wings: beating in the air, folded in a dive, spread wide on the ground.
 	var flap: float=sin(t*(14 if not grounded else 3))*14
-	if diving: flap=-24.0
+	flap=lerpf(flap,-24.0,fold)
 	for side in [-1,1]:
 		var root:=Vector2(-2,-34)
-		var tip:=root+Vector2(side*-34-10,-18-flap*(1 if side<0 else .7))
-		if diving: tip=root+Vector2(-30,-6+side*4)
+		var tip: Vector2=root+Vector2(side*-34-10,-18-flap*(1.0 if side<0 else .7))
+		tip=tip.lerp(root+Vector2(-30,-6+side*4),fold)
 		P([root,tip,tip+Vector2(10,18),root+Vector2(0,12)],FEATHER if side<0 else FEATHER_LIGHT)
 		for k in 3: L(root+Vector2(-4,4+k*3),tip+Vector2(6+k*3,10+k*3),1,FEATHER_LIGHT)
 	# Legs (bird feet) and robe.
@@ -45,7 +48,7 @@ func _draw() -> void:
 	P([Vector2(-10,-8),Vector2(-3,-8),Vector2(-3,-36),Vector2(-8,-36)],ROBE_SHADE)
 	for k in 3: C(Vector2(-4+k*4,-26),2.2,TASSEL)
 	# Fan arm.
-	var hand: Vector2=Vector2(12,-40) if fan_up else Vector2(14,-24)
+	var hand: Vector2=flow(&"fan",Vector2(12,-42) if fan_up else Vector2(17,-22) if b.state=="attack" else Vector2(14,-24))
 	L(Vector2(6,-32),hand,4,ROBE)
 	P([hand,hand+Vector2(14,-10),hand+Vector2(18,4),hand+Vector2(8,10)],FAN)
 	for k in 3: L(hand,hand+Vector2(16,-6+k*6),1,Color("55505e"))

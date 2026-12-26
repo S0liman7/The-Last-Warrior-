@@ -112,6 +112,65 @@ func _update_feel(owner_node,delta: float) -> void:
 	feel_scale+=_feel_velocity*delta
 	feel_scale=feel_scale.clamp(Vector2(.7,.7),Vector2(1.3,1.3))
 
+# --- In-betweens: poses flow into each other, and feet follow the ground ---------------------------
+## Pose values on their way to where the state wants them, by name.
+var _flowing: Dictionary={}
+## Where it is in its stride (radians), how long the stride is (px), and how much it is walking 0..1.
+var gait: float=0.0
+var stride_reach: float=6.0
+var walking: float=0.0
+## How fast a pose settles in each kind of moment (per second): a wind-up is drawn back in plain
+## sight, a blow snaps out within a frame or two, and a recovery sinks back slowly.
+const PACE_STRIKE: float=42.0
+const PACE_WINDUP: float=17.0
+const PACE_REST: float=12.0
+
+## A pose value (a number or a point) on its way to `target`. Only the drawing flows: warnings,
+## hitboxes and timing stay exactly where the state machine puts them.
+func flow(part: StringName,target,pace: float=0.0):
+	var now=_flowing.get(part)
+	if now==null or not feel_enabled:
+		_flowing[part]=target
+		return target
+	if pace<=0:
+		if _feel_state in ["attack","thrust","slam","drop"]: pace=PACE_STRIKE
+		elif _feel_state in ["telegraph","windup","thrust_windup","slam_windup","staggered","stunned","hurt"]: pace=PACE_WINDUP
+		else: pace=PACE_REST
+	now+=(target-now)*(1.0-exp(-pace*get_process_delta_time()))
+	_flowing[part]=now
+	return now
+
+## Advances the stride by the ground covered (backwards when it backs away).
+func _update_gait(owner_node,delta: float) -> void:
+	if owner_node==null or not owner_node is CharacterBody2D: return
+	var facing: float=float(owner_node.get("facing")) if owner_node.get("facing")!=null else 1.0
+	var speed: float=owner_node.velocity.x*facing
+	var moving: bool=absf(speed)>12.0 and owner_node.is_on_floor()
+	walking=move_toward(walking,1.0 if moving else 0.0,delta*9.0)
+	stride_reach=lerpf(stride_reach,clampf(4.5+absf(speed)*.045,4.5,13.0),1.0-exp(-10.0*delta))
+	if moving: gait=fposmod(gait+speed*delta*PI/(2.0*stride_reach),TAU)
+
+## Where a foot is in the stride, from where it stands: planted it goes back with the ground, then
+## it lifts and swings forward. The other foot uses `offset` PI.
+func foot_step(offset: float,lift: float=5.0,size: float=1.0) -> Vector2:
+	return Vector2(-cos(gait+offset)*stride_reach,-maxf(0.0,sin(gait+offset))*lift)*walking*size
+
+## A foot of a leaning figure, put back on level ground (the whole figure turns around its origin).
+func level(foot: Vector2,lean: float) -> Vector2:
+	return foot.rotated(-lean)
+
+## The rise and fall of the body over a stride (px, down is positive).
+func stride_bob(amount: float) -> float:
+	return (.5-.5*cos(gait*2.0+.6))*amount*walking
+
+## A leg with a knee that bends as the foot lifts.
+func leg(hip: Vector2,foot: Vector2,width: float,c: Color,bend: float=2.0) -> void:
+	var knee: Vector2=hip.lerp(foot,.5)+Vector2(bend+maxf(0.0,-foot.y-3.0)*.7,-maxf(0.0,-foot.y-3.0)*.3)
+	L(hip,knee,width,c)
+	L(knee,foot,width*.92,c)
+	# The round of the knee only shows when the leg is bent; eight corners are enough for it.
+	if absf((knee-hip).normalized().cross((foot-knee).normalized()))>.12: parts.append({"t":3,"o":knee,"r":width*.48,"c":c,"corners":8})
+
 func P(points: Array,c: Color) -> void: parts.append({"t":0,"p":PackedVector2Array(points),"c":c})
 func R(rect: Rect2,c: Color) -> void: parts.append({"t":1,"r":rect,"c":c})
 func L(a: Vector2,b: Vector2,w: float,c: Color) -> void: parts.append({"t":2,"a":a,"b":b,"w":w,"c":c})
@@ -119,6 +178,25 @@ func C(o: Vector2,r: float,c: Color) -> void: parts.append({"t":3,"o":o,"r":r,"c
 func D(o: Vector2,r: float,c: Color) -> void: details.append({"t":3,"o":o,"r":r,"c":c})
 func DR(rect: Rect2,c: Color) -> void: details.append({"t":1,"r":rect,"c":c})
 func DL(a: Vector2,b: Vector2,w: float,c: Color) -> void: details.append({"t":2,"a":a,"b":b,"w":w,"c":c})
+func DP(points: Array,c: Color) -> void: details.append({"t":0,"p":PackedVector2Array(points),"c":c})
+
+## The blur a fast blade leaves between two frames, from the angle it had to the angle it has.
+func blur(part: StringName,hand: Vector2,angle: float,length: float,c: Color=Color(1,.98,.92,.34)) -> void:
+	var before=_flowing.get(part)
+	_flowing[part]=[hand,angle]
+	if before==null or absf(angle-before[1])<.22 or absf(angle-before[1])>2.8: return
+	# A fan of four slices, thin where the blade was and broad where it is. They are drawn as
+	# triangles: with the hand moving too, one big outline could cross itself.
+	var tips: Array[Vector2]=[]
+	var roots: Array[Vector2]=[]
+	for k in 5:
+		var at: Vector2=before[0].lerp(hand,k/4.0)
+		var along: Vector2=Vector2.from_angle(lerpf(before[1],angle,k/4.0))*length
+		tips.append(at+along)
+		roots.append(at+along*lerpf(.78,.35,k/4.0))
+	for k in 4:
+		for corners: Array in [[tips[k],tips[k+1],roots[k]],[tips[k+1],roots[k+1],roots[k]]]:
+			if absf((corners[1]-corners[0]).cross(corners[2]-corners[0]))>1.0: DP(corners,c)
 
 ## Use instead of draw_set_transform(): it also tells the light and the afterimages which way the
 ## figure faces, and gives the figure its "feel" (squash, stretch, breathing; see below). A reset
@@ -213,7 +291,7 @@ func _triangulate(list: Array,points: PackedVector2Array,indices: PackedInt32Arr
 			3:
 				var radius: float=part.r
 				if radius<=0: continue
-				var ring: PackedVector2Array=_circle_points(clampi(int(radius*2.5)+6,10,32))
+				var ring: PackedVector2Array=_circle_points(part.get("corners",clampi(int(radius*2.5)+6,10,32)))
 				var centre: Vector2=part.o
 				points.append(centre)
 				for v in ring: points.append(centre+v*radius)
@@ -354,6 +432,7 @@ func _begin_frame() -> void:
 		material.set_shader_parameter("dissolve",dissolve)
 	_update_ghosts(owner_node)
 	_update_feel(owner_node,get_process_delta_time())
+	_update_gait(owner_node,get_process_delta_time())
 	_draw_ghosts()
 
 func _ensure_material() -> void:

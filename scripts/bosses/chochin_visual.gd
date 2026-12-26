@@ -61,8 +61,13 @@ func _draw() -> void:
 	if taunting:
 		raise=1.2
 		sway=sin(t*30.0)*2.0
+	# She drifts: her body trails behind the way she floats, and nothing about her starts at once.
+	reach=flow(&"reach",reach,24.0)
+	raise=flow(&"raise",raise)
+	var drift: float=flow(&"drift",clampf(b.velocity.x*b.facing/420.0,-1.0,1.3),7.0)
+	sway-=drift*9.0
 	var lift:=Vector2(0,bob+rise)
-	xform(lift,(sin(t*1.3)*.05 if not dying else b.clock*.4)*b.facing,Vector2(b.facing,1))
+	xform(lift,(sin(t*1.3)*.05+drift*.12 if not dying else b.clock*.4)*b.facing,Vector2(b.facing,1))
 	# The kimono flows down into a wisp instead of feet.
 	P([Vector2(-14,-58),Vector2(12,-58),Vector2(18,-20),Vector2(8+sway,-4),Vector2(-4+sway,8),Vector2(-16,-20)],SILK)
 	P([Vector2(-14,-58),Vector2(-4,-58),Vector2(-6,-18),Vector2(-16,-20)],SILK_SHADE)
@@ -79,14 +84,15 @@ func _draw() -> void:
 	for k in 5:
 		var base:=Vector2(-6+k*2,-66)
 		var end: Vector2
-		if reach>0:
+		if b.state=="attack" and b.action=="hair_whip":
 			end=Vector2(60+k*24,-40+k*3+sin(t*20+k)*3)
 		elif taunting:
 			end=base+Vector2(-12+k*7,-26-sin(t*12+k)*6)
 		elif raise>0:
 			end=base+Vector2(-10+k*8,-20-raise*12+sin(t*10+k)*3)
 		else:
-			end=base+Vector2(-10-k*2,26+k*4+sin(t*3+k)*2)
+			end=base+Vector2(-10-k*2-drift*12.0,26+k*4+sin(t*3+k)*2-absf(drift)*6.0)
+		end=base+flow(StringName("hair%d" % k),end-base,34.0 if reach>.4 else 14.0)
 		L(base,end,3,HAIR)
 	# Hooded head (tsunokakushi) and a pale face behind the hair.
 	C(Vector2(0,-68),9,SILK)

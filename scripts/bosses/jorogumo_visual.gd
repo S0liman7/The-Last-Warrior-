@@ -32,21 +32,23 @@ func _draw() -> void:
 		var pulse: float=.4+.4*fmod(b.clock*4,1.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(-30,to_floor),Vector2(-18,to_floor-4),Vector2(18,to_floor-4),Vector2(30,to_floor),Vector2(18,to_floor+4),Vector2(-18,to_floor+4)]),Color(.75,.1,.1,pulse))
 	xform(taunt_hop(),0.0,Vector2(b.facing,1))
-	var legs_spread: float=1.0+(.35 if b.state=="attack" and b.action=="drop" else 0.0)
+	var legs_spread: float=1.0+flow(&"spread",.35 if b.state=="attack" and b.action=="drop" else -.12 if b.state=="telegraph" else 0.0)
+	# Hanging from her thread, she swings behind her own movement.
+	var hang: float=flow(&"hang",clampf(b.velocity.x*b.facing/500.0,-1.0,1.0),5.0)
 	# Eight legs, gently moving, wider when she lands.
 	for side in [-1,1]:
 		for k in 4:
 			var root:=Vector2(side*6,-6+k*3)
 			var phase: float=sin(t*6+k*1.3+side)*3
-			var knee:=root+Vector2(side*(16+k*3)*legs_spread,-10+phase)
-			var foot:=knee+Vector2(side*(8+k*2)*legs_spread,18+k*2)
+			var knee:=root+Vector2(side*(16+k*3)*legs_spread-hang*4.0,-10+phase-(legs_spread-1.0)*10.0)
+			var foot:=knee+Vector2(side*(8+k*2)*legs_spread-hang*7.0,18+k*2)
 			L(root,knee,2,STRIPE)
 			L(knee,foot,2,STRIPE)
 	# The spider abdomen.
 	C(Vector2(-4,2),14,ABDOMEN)
 	for k in 3: R(Rect2(Vector2(-16,-6+k*6),Vector2(24,2)),STRIPE)
 	# The woman: kimono, obi, sleeves.
-	var raise: float=1.0 if b.state=="telegraph" and b.action in ["web_spit","web_rain"] else 0.0
+	var raise: float=flow(&"raise",1.0 if b.state=="telegraph" and b.action in ["web_spit","web_rain"] else 0.0)
 	P([Vector2(-9,-6),Vector2(9,-6),Vector2(8,-34),Vector2(-8,-34)],SILK)
 	P([Vector2(-9,-6),Vector2(-2,-6),Vector2(-3,-34),Vector2(-8,-34)],SILK_LIGHT)
 	R(Rect2(Vector2(-9,-18),Vector2(18,5)),OBI)
@@ -55,7 +57,8 @@ func _draw() -> void:
 	C(Vector2(17,-23-raise*14),2.2,SKIN)
 	# Head with long hair falling down her back.
 	C(Vector2(1,-42),6,SKIN)
-	P([Vector2(-6,-48),Vector2(6,-48),Vector2(4,-40),Vector2(-10,-12),Vector2(-14,-14)],HAIR)
+	var trail: float=sin(t*2.1)*1.5-hang*9.0
+	P([Vector2(-6,-48),Vector2(6,-48),Vector2(4,-40),Vector2(-10+trail,-12),Vector2(-14+trail,-14)],HAIR)
 	R(Rect2(Vector2(-6,-49),Vector2(12,4)),HAIR)
 	_flush()
 	DR(Rect2(Vector2(3,-43),Vector2(2,1)),Color("d8202a") if b.state=="telegraph" else Color("2a1a22"))

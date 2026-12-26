@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/ronin_visual.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/player_effects.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/player/scarf.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/player/state_machine.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/player/states/idle.gd" id="s1"]
 [ext_resource type="Script" path="res://scripts/player/states/run.gd" id="s2"]
@@ -95,6 +96,9 @@ script = ExtResource("s11")
 
 [node name="Skill" type="Node" parent="StateMachine"]
 script = ExtResource("s12")
+
+[node name="Scarf" type="Node2D" parent="."]
+script = ExtResource("8")
 
 [node name="Visual" type="AnimatedSprite2D" parent="."]
 script = ExtResource("5")

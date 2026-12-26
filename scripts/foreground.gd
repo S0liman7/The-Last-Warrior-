@@ -1,14 +1,18 @@
 extends Node2D
 ## Weather and near-camera silhouettes in front of the play layer, in screen space: falling
-## bamboo leaves, maple leaves, swamp fog and lantern sparks, snow (blown by the pass wind),
-## embers and ash, dojo dust, dawn petals. Everything is computed from time, so it is cheap
-## and repeatable.
+## bamboo leaves, maple leaves, swamp fog and lantern sparks, snow, embers and ash, dojo dust,
+## dawn petals. The room's wind carries all of it. Everything is computed from time, so it is
+## cheap and repeatable.
 var scroll: float=0
 var scroll_y: float=450
 var region: int=0
 var view_kind: String="open"
-## Wind push near the ronin (px/s); the snow leans with it.
+## Wind push near the ronin (px/s).
 var wind: float=0.0
+## The wind the weather shows: it swells and dies down instead of jumping, and `blown` is how far
+## it has carried things so far (px).
+var gale: float=0.0
+var blown: float=0.0
 var time: float=0
 ## Every shape of a frame, drawn as one batch (see DrawBatch).
 var batch:=DrawBatch.new(self)
@@ -18,13 +22,16 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	time+=delta
+	gale=lerpf(gale,clampf(wind,-225.0,225.0),1.0-exp(-delta*3.0))
+	blown+=gale*delta
 	queue_redraw()
 
 func _hash(i: int) -> float:
 	return fposmod(sin(float(i)*12.9898+78.233)*43758.5453,1.0)
 
-func _fall(i: int,speed_x: float,speed_y: float,parallax: float) -> Vector2:
-	var x: float=fposmod(_hash(i)*1340+time*speed_x-scroll*parallax,1340)-30
+## Where falling thing number `i` is now; `carried` is how much of the wind it takes on.
+func _fall(i: int,speed_x: float,speed_y: float,parallax: float,carried: float=1.2) -> Vector2:
+	var x: float=fposmod(_hash(i)*1340+time*speed_x+blown*carried-scroll*parallax,1340)-30
 	var y: float=fposmod(_hash(i+500)*780+time*speed_y,780)-30
 	return Vector2(x,y)
 
@@ -76,7 +83,7 @@ func _maple() -> void:
 func _swamp() -> void:
 	for k in 3:
 		var y: float=640+k*26
-		var drift: float=fposmod(time*(10+k*5)-scroll*(1.1+k*.1),1280)
+		var drift: float=fposmod(time*(10+k*5)+blown*.3-scroll*(1.1+k*.1),1280)
 		for half in [-1280.0,0.0]:
 			batch.rect(Rect2(drift+half,y,1280,30),Color("7189ab",.10+k*.03))
 	for i in 18:
@@ -86,18 +93,17 @@ func _swamp() -> void:
 		batch.rect(Rect2(x,y,2,2),Color("ffb347",.4+.5*glow))
 
 func _snow() -> void:
-	var lean: float=clampf(wind/150.0,-1.5,1.5)
-	var count: int=70 if absf(wind)<1 else 120
-	for i in count:
+	var force: float=minf(absf(gale)/80.0,1.0)
+	for i in 70+int(50*force):
 		var speed_y: float=70+_hash(i+2)*60
-		var at: Vector2=_fall(i,-14+lean*220-_hash(i)*10,speed_y,1.2)
+		var at: Vector2=_fall(i,-14-_hash(i)*10,speed_y,1.2,1.5)
 		var size_value: float=2.0 if i%5 else 3.0
 		batch.rect(Rect2(at,Vector2(size_value,size_value)),Color(1,1,1,.85))
-	if absf(wind)>1:
+	if force>.05:
 		# Blizzard streaks show which way the wind is pushing.
 		for i in 26:
-			var at: Vector2=_fall(i+300,lean*600,90,1.3)
-			batch.rect(Rect2(at,Vector2(18+_hash(i)*20,1)),Color(1,1,1,.35))
+			var at: Vector2=_fall(i+300,0,90,1.3,4.0)
+			batch.rect(Rect2(at,Vector2(18+_hash(i)*20,1)),Color(1,1,1,.35*force))
 
 func _embers() -> void:
 	for i in 34:

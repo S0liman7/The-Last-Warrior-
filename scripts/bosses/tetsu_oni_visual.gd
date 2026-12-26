@@ -81,16 +81,23 @@ func _draw() -> void:
 	if dying:
 		crouch=minf(40.0,b.clock*35)
 		lean=.3
+	# So much weight does not start or stop at once: slower in the wind-up, a snap in the blow.
+	if not dying: lean+=clampf(b.velocity.x*b.facing/3200.0,-.08,.1)
+	var heft: float=11.0 if b.state=="telegraph" else 0.0
+	lean=flow(&"lean",lean,heft)
+	crouch=flow(&"crouch",crouch,heft)
+	club=flow(&"club",club,heft)
 	xform(Vector2.ZERO,lean*b.facing,Vector2(b.facing,1))
-	var hip:=Vector2(0,-44+crouch)
+	var hip:=Vector2(0,-44+crouch+stride_bob(4.0))
 	var shoulder:=hip+Vector2(4,-34)
 	var head:=shoulder+Vector2(4,-14)+(Vector2(-3,-3) if taunting else Vector2.ZERO)
-	var stride: float=sin(t*6)*6 if absf(b.velocity.x)>30 else 0.0
+	var far_foot: Vector2=level(Vector2(-18,-4-lift_back)+foot_step(PI,8.0,1.3),lean)
+	var near_foot: Vector2=level(Vector2(20,-4-lift_front)+foot_step(0.0,8.0,1.3),lean)
 	# Legs and feet.
-	L(hip+Vector2(-10,0),Vector2(-18-stride,-4-lift_back),12,SKIN_DARK)
-	L(hip+Vector2(10,0),Vector2(20+stride,-4-lift_front),12,SKIN)
-	R(Rect2(Vector2(-26-stride,-6-lift_back),Vector2(16,6)),HIDE)
-	R(Rect2(Vector2(14+stride,-6-lift_front),Vector2(16,6)),HIDE)
+	leg(hip+Vector2(-10,0),far_foot,12,SKIN_DARK,3.0)
+	leg(hip+Vector2(10,0),near_foot,12,SKIN,5.0)
+	R(Rect2(far_foot+Vector2(-8,-2),Vector2(16,6)),HIDE)
+	R(Rect2(near_foot+Vector2(-6,-2),Vector2(16,6)),HIDE)
 	# Tiger-skin loincloth and iron belt.
 	P([hip+Vector2(-20,-4),hip+Vector2(20,-4),hip+Vector2(16,12),hip+Vector2(-16,12)],TIGER)
 	for k in 4: R(Rect2(hip+Vector2(-16+k*9,0),Vector2(3,9)),HIDE)
@@ -107,6 +114,7 @@ func _draw() -> void:
 	var fist: Vector2=shoulder+Vector2(-18,26)
 	if taunting: fist=shoulder+Vector2(lerpf(-4.0,6.0,pound),10.0-pound*4.0)
 	L(shoulder+Vector2(-8,4),fist,9,SKIN_DARK)
+	if b.state=="attack": blur(&"club_blur",hand,club,66.0,Color(1,.94,.88,.26))
 	L(hand-dir*8,hand+dir*20,6,HIDE)
 	L(hand+dir*20,hand+dir*62,16,IRON)
 	for k in 5:

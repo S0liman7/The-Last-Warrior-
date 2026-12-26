@@ -1,21 +1,16 @@
 extends PlayerState
-## Running with acceleration and braking; footsteps follow the stride.
-@export var step_interval: float=0.27
-var step_clock: float=0.0
-
-func enter(_previous: String,data: Dictionary) -> void:
-	step_clock=0.0
-	if data.get("landed",0.0)>player.visual.landing_speed: player.visual.play_anim(&"land",true)
-	else: player.visual.play_anim(&"run")
+## Running: the push-off, the stride, the skidding turn and the braking stop. The frames follow the
+## ground he covers (scripts/ronin_visual.gd), so his feet never slide, and each footfall sounds.
+func enter(previous: String,data: Dictionary) -> void:
+	player.visual.start_run(previous,data.get("landed",0.0))
 
 func physics_update(delta: float) -> void:
 	var p=player
+	# Thrown the other way at speed, he digs in and skids before he runs back.
+	var against: bool=p.input_x()!=0 and p.velocity.x*p.input_x()<-90.0
 	p.run(delta)
 	p.fall(delta)
-	if p.visual.animation!=&"land" or not p.visual.is_playing(): p.visual.play_anim(&"run")
-	step_clock+=delta
-	if step_clock>=step_interval and absf(p.velocity.x)>60:
-		step_clock=0.0
-		Sound.play("step",-15)
+	p.visual.update_run(delta,against)
+	if p.visual.stepped(): Sound.play("step",-15)
 	if ground_checks(): return
 	if p.input_x()==0 and absf(p.velocity.x)<12: machine.change("Idle")

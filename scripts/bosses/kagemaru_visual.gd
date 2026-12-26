@@ -77,8 +77,14 @@ func _draw() -> void:
 	if dying:
 		crouch=minf(16.0,b.clock*22)
 		lean=.2
+	# Every pose flows into the next, and he leans the way he runs.
+	if not dying: lean+=clampf(b.velocity.x*b.facing/2600.0,-.1,.12)
+	lean=flow(&"lean",lean)
+	crouch=flow(&"crouch",crouch)
+	arm_angle=flow(&"arm",arm_angle,30.0 if taunting else 0.0)
+	arm_reach=flow(&"reach",arm_reach)
 	xform(Vector2(0,0),lean*b.facing,Vector2(b.facing,1))
-	var hip:=Vector2(0,-24+crouch)
+	var hip:=Vector2(0,-24+crouch+stride_bob(2.0))
 	var shoulder:=hip+Vector2(3,-17)
 	var head:=shoulder+Vector2(1,-8)
 	# The scarf streams behind; faster when he dashes.
@@ -86,11 +92,12 @@ func _draw() -> void:
 	var wave: float=sin(t*9)*3
 	P([head+Vector2(-2,2),head+Vector2(-stream,6+wave),head+Vector2(-stream+6,10+wave),head+Vector2(-2,6)],SCARF)
 	# Legs: a wide, low ninja stance.
-	var step: float=sin(t*10)*4 if absf(b.velocity.x)>30 else 0.0
-	L(hip+Vector2(-3,0),Vector2(-10-step,-2),5,SUIT)
-	L(hip+Vector2(3,0),Vector2(11+step,-2),5,SUIT)
-	R(Rect2(Vector2(-14-step,-3),Vector2(7,3)),SUIT_LIGHT)
-	R(Rect2(Vector2(8+step,-3),Vector2(7,3)),SUIT_LIGHT)
+	var far_foot: Vector2=level(Vector2(-10,-2)+foot_step(PI,6.0),lean)
+	var near_foot: Vector2=level(Vector2(11,-2)+foot_step(0.0,6.0),lean)
+	leg(hip+Vector2(-3,0),far_foot,5,SUIT,3.0)
+	leg(hip+Vector2(3,0),near_foot,5,SUIT,4.0)
+	R(Rect2(far_foot+Vector2(-4,-1),Vector2(7,3)),SUIT_LIGHT)
+	R(Rect2(near_foot+Vector2(-3,-1),Vector2(7,3)),SUIT_LIGHT)
 	# Torso with the purple sash.
 	P([hip+Vector2(-8,2),hip+Vector2(8,2),shoulder+Vector2(8,2),shoulder+Vector2(-8,2)],SUIT)
 	P([hip+Vector2(-8,2),hip+Vector2(-2,2),shoulder+Vector2(-2,3),shoulder+Vector2(-8,2)],SUIT_LIGHT)
@@ -102,7 +109,9 @@ func _draw() -> void:
 	L(shoulder+Vector2(2,1),hand,4,SUIT_LIGHT)
 	C(hand,2.4,SKIN)
 	# Reverse-grip ninjato: the blade runs back along the forearm, or forward when striking.
-	var blade_dir:=Vector2.from_angle(arm_angle+(PI if b.state!="attack" else 0.0))
+	var grip: float=arm_angle+flow(&"grip",0.0 if b.state=="attack" else PI)
+	var blade_dir:=Vector2.from_angle(grip)
+	if b.state=="attack": blur(&"blade",hand,grip,25.0)
 	L(hand,hand+blade_dir*24,2,BLADE)
 	L(hand-blade_dir*5,hand,3,SUIT_LIGHT)
 	# Hooded head with a mask; only the eyes show.

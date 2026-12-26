@@ -10,6 +10,8 @@ var icy: bool=false
 var interior: bool=false
 ## Ice rectangles in room space that lie on this platform's top.
 var ice_spans: Array=[]
+## The room's grass shader; blades are drawn on their own node so that only they bend.
+var grass_material: ShaderMaterial
 
 func _ready() -> void:
 	collision_layer=1
@@ -21,6 +23,12 @@ func _ready() -> void:
 	collider.shape=shape
 	add_child(collider)
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	if region in [0,2] and dimensions.y>=55 and not (interior and dimensions.x>=120):
+		var blades:=Node2D.new()
+		blades.name="Grass"
+		blades.material=grass_material
+		add_child(blades)
+		blades.draw.connect(_draw_grass.bind(blades))
 
 func _hash(i: int) -> float:
 	return fposmod(sin(float(i*131+decoration_seed)*12.9898)*43758.5453,1.0)
@@ -77,10 +85,6 @@ func _draw_block(p: Dictionary) -> void:
 				draw_rect(Rect2(x,10,2,10+_hash(i+5)*14),Color(p.trim.darkened(.45),.8))
 			draw_rect(Rect2(0,0,w,9),p.top)
 			draw_rect(Rect2(0,0,w,2),p.edge)
-			for x in range(4,int(w)-4,9):
-				var tall: int=2+int(_hash(x)*5)
-				draw_rect(Rect2(x,-tall,2,tall),p.trim)
-				if _hash(x+3)>.7: draw_rect(Rect2(x+2,-tall+2,2,tall-2),p.top)
 		1:
 			for row in range(0,int(minf(h,400)/30.0)+1):
 				var y: float=8+row*30
@@ -100,11 +104,6 @@ func _draw_block(p: Dictionary) -> void:
 				draw_rect(Rect2(at.round(),Vector2(3,2)),deep)
 			draw_rect(Rect2(0,0,w,7),p.top)
 			draw_rect(Rect2(0,0,w,1),p.edge.darkened(.3))
-			for x in range(6,int(w)-6,13):
-				if _hash(x)>.5:
-					var tall: int=6+int(_hash(x+2)*16)
-					draw_rect(Rect2(x,-tall,2,tall),Color("5d6b40"))
-					draw_rect(Rect2(x-1,-tall,4,3),Color("8a7a4a"))
 		3:
 			for i in int(w*h/2500.0):
 				var at:=Vector2(_hash(i)*w,16+_hash(i+7)*maxf(8,minf(h,260)-20))
@@ -144,6 +143,22 @@ func _draw_block(p: Dictionary) -> void:
 			draw_rect(Rect2(0,0,w,2),Color(p.edge,.7))
 	# A dark line under the lip separates the walkable top from the face.
 	draw_rect(Rect2(0,10 if region==3 else 8,w,1),Color(deep,.6))
+
+## Blades of grass in the bamboo forest, reeds in the swamp (drawn once; the shader moves them).
+func _draw_grass(blades: Node2D) -> void:
+	var p: Dictionary=RoninWorld.region(region)
+	var w: float=dimensions.x
+	if region==0:
+		for x in range(4,int(w)-4,9):
+			var tall: int=2+int(_hash(x)*5)
+			blades.draw_rect(Rect2(x,-tall,2,tall),p.trim)
+			if _hash(x+3)>.7: blades.draw_rect(Rect2(x+2,-tall+2,2,tall-2),p.top)
+	else:
+		for x in range(6,int(w)-6,13):
+			if _hash(x)>.5:
+				var tall: int=6+int(_hash(x+2)*16)
+				blades.draw_rect(Rect2(x,-tall,2,tall),Color("5d6b40"))
+				blades.draw_rect(Rect2(x-1,-tall,4,3),Color("8a7a4a"))
 
 func _draw_thin(p: Dictionary) -> void:
 	var w: float=dimensions.x
