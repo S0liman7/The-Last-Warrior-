@@ -23,9 +23,9 @@ const FEET_OFFSET:=Vector2(0,-43)
 ## A somersault turns the sprite around the middle of the body, not around the feet.
 const FLIP_CENTRE:=Vector2(0,-28)
 ## Movement strips that have a sheathed version.
-const SHEATHED_VARIANTS: Array[StringName]=[&"idle",&"habit",&"walk",&"run",&"run_start",&"turn",&"stop",&"edge",&"edge_back",&"jump",&"fall",&"land",&"land_hard",&"roll",&"dash",&"wall_slide"]
+const SHEATHED_VARIANTS: Array[StringName]=[&"idle",&"habit",&"walk",&"run",&"run_start",&"turn",&"stop",&"edge",&"edge_back",&"jump",&"fall",&"land",&"land_hard",&"roll",&"dash",&"wall_slide",&"throw",&"throw_air",&"glide"]
 ## Animations that need the blade in his hand: playing one draws it.
-const BLADE_OUT: Array[StringName]=[&"attack_1",&"attack_2",&"attack_3",&"attack_air",&"heavy_attack",&"parry",&"hurt",&"death"]
+const BLADE_OUT: Array[StringName]=[&"attack_1",&"attack_2",&"attack_3",&"attack_air",&"heavy_attack",&"parry",&"hurt",&"death",&"rising_cut",&"falling_cut",&"slam",&"heal"]
 ## Animations that finish by themselves while he stands: a landing, a hard stop, the old habit.
 const SETTLING: Array[StringName]=[&"land",&"land_hard",&"stop",&"roll"]
 ## Where the scarf is tied when the sprite frames carry no notes of their own (hand-made art).
@@ -269,7 +269,7 @@ func _update_lean(delta: float,p) -> void:
 			# Into the push-off, back against the stop, and into the wind.
 			goal=clampf((p.velocity.x-_last_speed)/maxf(delta,.001)/2600.0,-1.0,1.0)*lean_run
 			goal-=clampf(p.wind/150.0,-1.4,1.4)*lean_wind
-		elif state in ["Jump","Fall"]: goal=clampf(p.velocity.x/p.move_speed,-1.0,1.0)*lean_air
+		elif state in ["Jump","Fall","Glide"]: goal=clampf(p.velocity.x/p.move_speed,-1.0,1.0)*lean_air
 	_last_speed=p.velocity.x
 	lean=lerpf(lean,goal,1.0-exp(-13.0*delta))
 	# At rest he stands on his exact pixels.
@@ -362,6 +362,9 @@ func play_anim(anim: StringName,restart: bool=false) -> void:
 			&"hurt": feel_kick(Vector2(1.12,.88))
 			&"attack_1",&"attack_2",&"attack_3",&"attack_air": feel_kick(Vector2(1.05,.96))
 			&"heavy_attack": feel_kick(Vector2(1.13,.9))
+			&"rising_cut": feel_kick(Vector2(.9,1.12))
+			&"falling_cut",&"slam": feel_kick(Vector2(.94,1.07))
+			&"glide": feel_kick(Vector2(1.08,.94))
 			&"parry": feel_kick(Vector2(.96,1.04))
 
 ## The strip that shows a requested animation: the draw cut for a first cut from the scabbard, the

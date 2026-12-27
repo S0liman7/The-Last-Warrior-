@@ -1,5 +1,5 @@
 extends Node2D
-## The ronin's status panel: health seals, the Ki bar, dash readiness and the skill icons.
+## The ronin's status panel: health seals, the Ki bar, dash readiness, and the moves that cost Ki.
 ## Interface fills the values each frame; drawing is plain primitives in a pixel style.
 ## The health seals are in the signature colour of his look (crimson for the Old Ronin).
 var CRIMSON:=Color("d8434e")
@@ -9,19 +9,23 @@ const GOLD_DARK:=Color("6b5226")
 const INK:=Color("12161f")
 const DIM:=Color("3b4350")
 const PAPER:=Color("efe6d2")
-const SKILL_ORDER: Array[String]=["air_dash","wall_jump","spirit_slash","double_jump"]
 var hp: int=5
 var maximum: int=5
 var ki: float=0.0
 var ki_maximum: float=100.0
-var heavy_cost: float=25.0
-var skill_cost: float=30.0
+## What each move costs (Player.ki_costs()).
+var costs: Dictionary={"iaido":25.0,"spirit_slash":30.0}
 var dash_ready: bool=true
 var skills: Array[String]=[]
 var time: float=0.0
 var shown_ki: float=0.0
 ## Seconds left on the red flash shown when a Ki move is pressed without enough Ki.
 var deny_left: float=0.0
+## What the panel showed when it was last drawn.
+var drawn: Array=[]
+
+func _ready() -> void:
+	Controls.bindings_changed.connect(queue_redraw)
 
 func deny() -> void:
 	deny_left=.45
@@ -31,13 +35,18 @@ func use_identity(look: CharacterIdentity) -> void:
 	if look==null: return
 	CRIMSON=look.signature
 	CRIMSON_DARK=look.signature.darkened(.62)
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	time+=delta
 	deny_left=maxf(0.0,deny_left-delta)
 	# The bar eases toward the real value so gains and costs read as motion.
 	shown_ki=move_toward(shown_ki,ki,delta*ki_maximum*1.6)
-	queue_redraw()
+	# The panel is drawn again only when something on it has changed, or while something pulses.
+	var now: Array=[hp,maximum,ki,shown_ki,ki_maximum,dash_ready,skills.size(),deny_left,Controls.gamepad,costs]
+	if now!=drawn or hp==1 or ki>=ki_maximum:
+		drawn=now
+		queue_redraw()
 
 func pitch() -> float:
 	# Extra seals (relaxed route, mini-boss rewards) sit closer so up to eleven fit the panel.
@@ -75,11 +84,13 @@ func _draw_ki(at: Vector2) -> void:
 	draw_rect(bar,GOLD_DARK)
 	var ratio: float=clampf(shown_ki/maxf(ki_maximum,1.0),0.0,1.0)
 	var fill:=Rect2(bar.position,Vector2(bar.size.x*ratio,bar.size.y))
-	var ready: bool=ki>=heavy_cost
+	var ready: bool=ki>=float(costs.iaido)
 	draw_rect(fill,GOLD if ready else GOLD.darkened(.25))
 	draw_rect(Rect2(fill.position,Vector2(fill.size.x,3)),Color(1,.95,.75,.55))
-	# Notches mark what the current Ki can pay for: the Iaido Strike and the Spirit Slash.
-	for cost in [heavy_cost,skill_cost]:
+	# Notches mark what the current Ki can pay for: every move he knows.
+	for id: String in costs:
+		if id!="iaido" and not skills.has(id): continue
+		var cost: float=costs[id]
 		var x: float=bar.position.x+bar.size.x*cost/ki_maximum
 		draw_line(Vector2(x,bar.position.y-2),Vector2(x,bar.end.y+2),PAPER if ki>=cost else DIM,1.0)
 	if ki>=ki_maximum:
@@ -87,46 +98,21 @@ func _draw_ki(at: Vector2) -> void:
 	if deny_left>0:
 		draw_rect(bar.grow(3),Color(CRIMSON,deny_left/.45),false,2.0)
 
+## The dash, then every move that costs Ki, each lit while it can be paid for, with its button below.
 func _draw_icons(at: Vector2) -> void:
-	_icon_frame(at,dash_ready,Color("bfe3ff"))
-	_dash_icon(at+Vector2(11,11),Color("bfe3ff") if dash_ready else DIM)
-	for index in SKILL_ORDER.size():
-		var id: String=SKILL_ORDER[index]
-		var origin: Vector2=at+Vector2(36+index*28,0)
-		var learned: bool=skills.has(id)
-		var colour: Color=PAPER if learned else DIM
-		if id=="spirit_slash" and learned and ki>=skill_cost: colour=Color("9fe8ff")
-		_icon_frame(origin,learned,colour)
-		var c: Vector2=origin+Vector2(11,11)
-		match id:
-			"air_dash":
-				draw_line(c+Vector2(-6,2),c+Vector2(5,-3),colour,2.0)
-				draw_line(c+Vector2(5,-3),c+Vector2(1,-5),colour,2.0)
-				draw_line(c+Vector2(5,-3),c+Vector2(2,1),colour,2.0)
-				draw_line(c+Vector2(-7,6),c+Vector2(-2,4),Color(colour,.6),1.0)
-			"wall_jump":
-				draw_rect(Rect2(c+Vector2(-7,-7),Vector2(3,14)),colour)
-				draw_line(c+Vector2(-3,5),c+Vector2(5,-5),colour,2.0)
-				draw_line(c+Vector2(5,-5),c+Vector2(1,-5),colour,2.0)
-				draw_line(c+Vector2(5,-5),c+Vector2(5,-1),colour,2.0)
-			"spirit_slash":
-				draw_arc(c+Vector2(-3,0),7,-1.1,1.1,10,colour,2.0)
-				draw_arc(c+Vector2(-5,0),5,-1.0,1.0,8,Color(colour,.6),1.0)
-			"double_jump":
-				for row in 2:
-					var y: float=2.0-row*6.0
-					draw_polyline(PackedVector2Array([c+Vector2(-5,y+3),c+Vector2(0,y-2),c+Vector2(5,y+3)]),colour,2.0)
-		if not learned:
-			draw_rect(Rect2(origin+Vector2(15,15),Vector2(5,5)),INK)
+	_icon(at,"dash",dash_ready,Color("bfe3ff"),"{dash}")
+	var x: float=46.0
+	for id in RoninSkills.KI_MOVES:
+		if id!="iaido" and not skills.has(id): continue
+		_icon(at+Vector2(x,0),id,ki>=float(costs.get(id,0.0)),Color("9fe8ff") if id=="spirit_slash" else GOLD if id!="healing_breath" else Color("a8f0c0"),RoninSkills.KI_KEYS[id])
+		x+=42.0
+
+func _icon(at: Vector2,id: String,ready: bool,colour: Color,keys: String) -> void:
+	_icon_frame(at,ready,colour)
+	RoninSkills.draw_icon(self,id,at+Vector2(11,11),14.5,colour if ready else Color("7a8494"))
+	draw_string(ThemeDB.fallback_font,at+Vector2(-10,34),Controls.short_text(keys),HORIZONTAL_ALIGNMENT_CENTER,42,10,PAPER if ready else Color("7a8494"))
 
 func _icon_frame(at: Vector2,lit: bool,colour: Color) -> void:
 	draw_rect(Rect2(at,Vector2(22,22)),INK)
 	draw_rect(Rect2(at+Vector2(1,1),Vector2(20,20)),Color(colour,.18) if lit else Color(.1,.12,.16,.9))
 	draw_rect(Rect2(at,Vector2(22,22)),Color(colour,.8) if lit else DIM,false,1.0)
-
-func _dash_icon(c: Vector2,colour: Color) -> void:
-	for row in 3:
-		var y: float=-5.0+row*5.0
-		draw_line(c+Vector2(-7+row*2,y),c+Vector2(5-row,y),Color(colour,1.0-row*.25),2.0)
-	draw_line(c+Vector2(3,-7),c+Vector2(7,0),colour,2.0)
-	draw_line(c+Vector2(7,0),c+Vector2(3,7),colour,2.0)

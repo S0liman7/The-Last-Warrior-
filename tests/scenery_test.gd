@@ -153,7 +153,7 @@ func _blade() -> void:
 	for look: String in ["ronin","ronin_young","ronin_shadow"]:
 		var folder: String=String(load("res://identity/%s.tres" % look).frames_path).get_base_dir()
 		var deep: Array[String]=[]
-		for name in ["idle","walk","run","run_start","turn","stop","land","land_hard","attack_1","attack_2","attack_3","draw_cut","heavy_attack","sheathe","parry"]:
+		for name in ["idle","walk","run","run_start","turn","stop","land","land_hard","attack_1","attack_2","attack_3","draw_cut","heavy_attack","sheathe","parry","rising_cut","slam","throw"]:
 			var strip: Image=load(folder+"/ronin_"+name+".png").get_image()
 			for frame in strip.get_width()/128:
 				var lowest: int=0

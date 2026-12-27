@@ -220,6 +220,8 @@ func _keyboard_label(action: String) -> String:
 			var arrows: bool=_keyboard_events("move_left").any(func(e) -> bool: return e is InputEventKey and (e.physical_keycode==KEY_LEFT or e.keycode==KEY_LEFT))
 			return _first_key("move_left")+" / "+_first_key("move_right")+(" or arrows" if arrows and _first_key("move_left")!="Left" else "")
 		"advance": return _first_key("interact")+" or "+_first_key("jump")
+		"up": return "W or ↑" if _free_key(KEY_W) else "↑"
+		"down": return "S or ↓" if _free_key(KEY_S) else "↓"
 		"pause": return "Escape"
 		"back": return "Esc"
 	return key_names(action)
@@ -227,6 +229,8 @@ func _keyboard_label(action: String) -> String:
 func _pad_label(action: String) -> String:
 	match action:
 		"move": return "Left stick or D-pad"
+		"up": return "↑"
+		"down": return "↓"
 		"advance": return pad_names("ui_accept")
 		"back": return pad_names("ui_cancel")
 		"pause": return pad_names("pause_game")
@@ -239,11 +243,43 @@ func short(action: String) -> String:
 	# For tight HUD lines: the first key name ("J or left-click" becomes "J"); pad names whole.
 	return label(action) if gamepad else label(action).get_slice(" ",0)
 
+## Names that texts may use in braces.
+const TEXT_KEYS: Array[String]=["move","up","down","jump","attack","heavy","parry","dash","skill","interact","advance","map","pause","back"]
+
 func expand(text: String) -> String:
 	# Lore and tutorial copy uses {move}, {jump}, {attack}, {heavy}, {parry}, {dash}, {skill}, {interact}.
 	var names: Dictionary={}
-	for key in ["move","jump","attack","heavy","parry","dash","skill","interact","advance","map","pause","back"]: names[key]=label(key)
+	for key in TEXT_KEYS: names[key]=label(key)
 	return text.format(names)
+
+## The same with the shortest names ("W + J"), for key caps and the HUD.
+func short_text(text: String) -> String:
+	var names: Dictionary={}
+	for key in TEXT_KEYS: names[key]=short(key)
+	return text.format(names)
+
+# --- Aiming a technique ---------------------------------------------------------------------------
+## Up (-1) or down (1) is held together with a button for some techniques: the arrows, W and S, the
+## stick or the D-pad. W and S count only while the player has not bound them to another action.
+func aim_y() -> int:
+	var up: float=Input.get_action_raw_strength("ui_up")
+	var down: float=Input.get_action_raw_strength("ui_down")
+	if Input.is_physical_key_pressed(KEY_W) and _free_key(KEY_W): up=1.0
+	if Input.is_physical_key_pressed(KEY_S) and _free_key(KEY_S): down=1.0
+	var aim: float=down-up
+	# On a stick, up and down must win over left and right (a clean diagonal still counts).
+	var across: float=absf(Input.get_action_raw_strength("move_right")-Input.get_action_raw_strength("move_left"))
+	return int(signf(aim)) if absf(aim)>=maxf(.5,across*.9) else 0
+
+## The keys that aim a technique up and down, for the controls page.
+func aim_keys() -> String:
+	return _keyboard_label("up")+"   /   "+_keyboard_label("down")
+
+func _free_key(code: Key) -> bool:
+	for action in REBINDABLE:
+		# W also reads signs by default; that does not take it away from aiming.
+		if action!="interact" and _keyboard_events(action).any(func(e: InputEvent) -> bool: return e is InputEventKey and (e.physical_keycode==code or e.keycode==code)): return false
+	return true
 
 # --- Rebinding -----------------------------------------------------------------------------------
 ## Binds one key or mouse button to an action, replacing its keyboard bindings. A key already

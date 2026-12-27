@@ -1,12 +1,20 @@
 extends PlayerState
 ## Rising. Releasing jump early cuts the height. A wall jump briefly locks steering so the
-## push away from the wall is not cancelled at once; a second jump plays a somersault.
+## push away from the wall is not cancelled at once; a second jump plays a somersault. A Falling
+## Cut that strikes something throws him back up through here as well.
 @export var wall_jump_lock: float=0.16
 var lock: float=0.0
+var bounced: bool=false
 
 func enter(_previous: String,data: Dictionary) -> void:
 	var p=player
 	lock=0.0
+	bounced=data.has("bounce")
+	if bounced:
+		p.velocity.y=-float(data.bounce)
+		p.consume_jump()
+		p.visual.play_anim(&"jump",true)
+		return
 	if data.get("double",false):
 		p.air_jumps-=1
 		p.velocity.y=p.double_jump_velocity
@@ -27,7 +35,7 @@ func enter(_previous: String,data: Dictionary) -> void:
 
 func physics_update(delta: float) -> void:
 	var p=player
-	if Input.is_action_just_released("jump") and p.velocity.y< -200: p.velocity.y*=p.jump_cut
+	if Input.is_action_just_released("jump") and p.velocity.y< -200 and not bounced: p.velocity.y*=p.jump_cut
 	lock=maxf(0.0,lock-delta)
 	if lock<=0.0: p.run(delta)
 	p.fall(delta)

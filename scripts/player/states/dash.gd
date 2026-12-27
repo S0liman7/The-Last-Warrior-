@@ -1,8 +1,14 @@
 extends PlayerState
 ## A short, fast dash with invulnerability frames and an afterimage trail. The world freezes for an
 ## instant as he coils, then he goes. Gravity is held off for its length; a wall stops it early.
-## The cooldown lives on the player (0.6 s).
+## The cooldown lives on the player (0.6 s). With the Shadow Step the dash also cuts whatever it
+## passes through.
+@export_group("Shadow Step")
+@export var shadow_damage: int=1
+@export var shadow_stagger: float=6.0
+@export var shadow_reach:=Vector2(58,46)
 var direction:=Vector2.RIGHT
+var started:=Vector2.ZERO
 
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
@@ -12,6 +18,7 @@ func enter(_previous: String,_data: Dictionary) -> void:
 	p.invulnerable_left=maxf(p.invulnerable_left,p.dash_duration)
 	p.katana.deactivate()
 	direction=p.dash_direction()
+	started=p.global_position
 	if direction.x!=0: p.facing=int(signf(direction.x))
 	p.velocity=direction*p.dash_speed
 	p.effects.begin_dash()
@@ -20,6 +27,7 @@ func enter(_previous: String,_data: Dictionary) -> void:
 	if direction.x==0: p.visual.dash_tilt=direction.y*PI*.5*p.facing
 	Sound.play("dash",-8)
 	p.dashed.emit()
+	if p.has_skill("shadow_step"): _shadow_step()
 	if p.dash_freeze>0:
 		# He coils on the spot for this one frame while the world freezes; the dash itself keeps
 		# its full length.
@@ -46,6 +54,19 @@ func physics_update(_delta: float) -> void:
 		if direction.y<0: p.velocity.y=direction.y*p.dash_speed*.45
 		settle()
 
+## The blade is out and back in its scabbard before anyone sees it.
+func _shadow_step() -> void:
+	var p=player
+	var hit:=HitData.make(shadow_damage,Vector2(p.facing,0),p,false)
+	hit.stagger=shadow_stagger
+	hit.knockback=40.0
+	hit.kind="dash"
+	hit.passing=true
+	hit.freeze=.04
+	p.katana.activate(Vector2(0,-26),shadow_reach,hit)
+
 func exit() -> void:
+	if player.katana.active: player.effects.shadow_line(started,player.global_position)
+	player.katana.deactivate()
 	player.effects.end_dash()
 	player.visual.dash_tilt=0.0

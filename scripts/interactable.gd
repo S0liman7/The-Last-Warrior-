@@ -1,6 +1,7 @@
 extends Area2D
 ## Things the ronin can use: roadside shrines (rest and save), notice boards, travellers who
-## talk, the dojo gate, lore scrolls and the memorial at the end of the road.
+## talk, the dojo gate, lore scrolls and the memorial at the end of the road. And the standing
+## stones of his master, which need no key: each gives back a technique as he walks past.
 @export var kind: String="sign"
 @export var id: String=""
 var age: float=0
@@ -20,7 +21,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	age+=delta
 	pulse=maxf(0,pulse-delta*1.4)
-	queue_redraw()
+	# Only what the camera can see is drawn again.
+	if get_viewport_rect().grow(170).has_point(get_global_transform_with_canvas().origin): queue_redraw()
 	if kind=="collectible" and Progress.keepsakes.has(id): visible=false
 	if kind=="charm" and Progress.flags.has(id): visible=false
 
@@ -43,6 +45,7 @@ func prompt() -> String:
 func _draw() -> void:
 	match kind:
 		"checkpoint": _shrine()
+		"stone": _stone()
 		"sign": _notice_board()
 		"npc": _traveller()
 		"door": _door(str(RoninWorld.DOORS[id][3]) if RoninWorld.DOORS.has(id) else "dojo")
@@ -73,6 +76,38 @@ func _shrine() -> void:
 		var sway: float=sin(age*2.6)*2.5
 		draw_rect(Rect2(-36,-120,2,60),Color("6b4a2a"))
 		draw_colored_polygon(PackedVector2Array([Vector2(-34,-120),Vector2(-12,-114+sway),Vector2(-34,-106)]),Color("c4392e"))
+
+func _stone() -> void:
+	# A standing stone with a technique cut into its face. It burns until he remembers it.
+	var known: bool=Progress.has_skill(id)
+	var ember: float=.5+.5*sin(age*2.6)
+	var light:=Color("ffcf7a")
+	if not known:
+		draw_circle(Vector2(0,-42),64,Color(light,.07+.05*ember))
+		draw_circle(Vector2(0,-42),40,Color(light,.10+.07*ember))
+		# Sparks rise from it, so that it is seen from far off.
+		for k in 6:
+			var rise: float=fposmod(age*.42+k*.37,1.0)
+			draw_rect(Rect2(Vector2(sin(k*2.4+age*.8)*20,-20-rise*86).floor(),Vector2(2,2)),Color(light,(1.0-rise)*.9))
+	elif pulse>0:
+		draw_circle(Vector2(0,-42),30+60*(1.0-pulse),Color(light,.35*pulse))
+	var rock:=Color("6f6c77")
+	draw_colored_polygon(PackedVector2Array([Vector2(-26,0),Vector2(-21,-9),Vector2(20,-10),Vector2(27,0)]),Color("4c4a53"))
+	draw_colored_polygon(PackedVector2Array([Vector2(-19,-2),Vector2(-21,-26),Vector2(-17,-60),Vector2(-8,-73),Vector2(8,-75),Vector2(17,-63),Vector2(20,-24),Vector2(18,-2)]),Color("2c2a33"))
+	draw_colored_polygon(PackedVector2Array([Vector2(-17,-3),Vector2(-19,-26),Vector2(-15,-59),Vector2(-7,-71),Vector2(7,-73),Vector2(15,-62),Vector2(18,-24),Vector2(16,-3)]),rock)
+	draw_colored_polygon(PackedVector2Array([Vector2(-17,-3),Vector2(-19,-26),Vector2(-15,-59),Vector2(-7,-71),Vector2(-3,-70),Vector2(-10,-56),Vector2(-13,-26),Vector2(-12,-3)]),rock.lightened(.22))
+	draw_colored_polygon(PackedVector2Array([Vector2(16,-3),Vector2(18,-24),Vector2(15,-62),Vector2(10,-68),Vector2(12,-40),Vector2(11,-3)]),rock.darkened(.25))
+	# The carved face with the sign of the technique.
+	draw_rect(Rect2(-12,-44,24,24),Color("3a3842"))
+	draw_rect(Rect2(-12,-44,24,1),Color("23212a"))
+	RoninSkills.draw_icon(self,id,Vector2(0,-32),19,light.lerp(Color.WHITE,.4*ember) if not known else Color("d9c9a0").lerp(light,pulse))
+	# Moss at the foot, and a rope with paper streamers.
+	for x in [-20,-13,9,15]: draw_rect(Rect2(x,-7,7,5),Color("5f7a45"))
+	draw_rect(Rect2(-18,-56,36,4),Color("d8c08a"))
+	draw_rect(Rect2(-18,-53,36,1),Color("a08a58"))
+	for x in [-13,-2,9]:
+		draw_rect(Rect2(x,-52,4,4),Color("f1e7cf"))
+		draw_rect(Rect2(x+2,-48,4,4),Color("f1e7cf"))
 
 func _notice_board() -> void:
 	var wood:=Color("6b4a2a")

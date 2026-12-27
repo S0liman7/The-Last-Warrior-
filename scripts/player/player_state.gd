@@ -6,6 +6,8 @@ var player
 var machine: StateMachine
 ## Seconds since this state was entered; the machine advances it before physics_update().
 var elapsed: float=0.0
+## What the states that cost Ki are called in Player.ki_costs().
+const KI_NAMES: Dictionary={"HeavyAttack":"iaido","Skill":"spirit_slash","Throw":"kunai","Heal":"healing_breath","GroundSlam":"earth_breaker"}
 
 func enter(_previous: String,_data: Dictionary) -> void: pass
 func exit() -> void: pass
@@ -20,20 +22,49 @@ func try_actions(airborne: bool) -> bool:
 	if p.wants("parry") and p.parry_ready():
 		machine.change("Parry")
 		return true
-	if p.pressed("skill") and p.has_skill("spirit_slash"):
-		if p.skill_ready():
-			machine.change("Skill")
-			return true
-		p.deny_ki()
-	if not airborne and p.pressed("heavy"):
-		if p.ki>=p.heavy_ki_cost:
-			machine.change("HeavyAttack")
-			return true
-		p.deny_ki()
+	if p.wants("skill") and _ki_move("skill",_skill_move(airborne)): return true
+	if p.wants("heavy") and _ki_move("heavy",_heavy_move(airborne)): return true
 	if p.wants("attack"):
-		machine.change("Attack")
+		machine.change(_cut_for(airborne))
 		return true
 	return false
+
+## The state the skill button starts: with up he throws a kunai, with down (on the ground) it is the
+## Healing Breath, and on its own the Spirit Slash. Empty if he does not know the move.
+func _skill_move(airborne: bool) -> String:
+	var p=player
+	var aim: int=p.aim_of("skill")
+	if aim<0 and p.has_skill("kunai"): return "Throw"
+	if aim>0 and not airborne and p.has_skill("healing_breath"): return "Heal"
+	return "Skill" if p.has_skill("spirit_slash") else ""
+
+## The heavy button: the Iaido Strike on the ground; in the air, with down, the Earth Breaker.
+func _heavy_move(airborne: bool) -> String:
+	if not airborne: return "HeavyAttack"
+	return "GroundSlam" if player.aim_of("heavy")>0 and player.has_skill("earth_breaker") else ""
+
+## Starts a move that costs Ki, or flashes the empty bar. The move itself spends the Ki.
+func _ki_move(action: String,state: String) -> bool:
+	var p=player
+	if state.is_empty(): return false
+	if p.ki<p.ki_costs()[KI_NAMES[state]]:
+		# Up may still make a skill press a cheaper move (the kunai), so that answer waits a moment.
+		if action=="skill" and p.aim_undecided(action): return false
+		p.take(action)
+		p.deny_ki()
+		return false
+	p.take(action)
+	machine.change(state)
+	return true
+
+## The attack button: up leaps into a Rising Cut (once per jump), down in the air drops into a
+## Falling Cut, anything else is a plain cut.
+func _cut_for(airborne: bool) -> String:
+	var p=player
+	var aim: int=p.aim_of("attack")
+	if aim<0 and p.has_skill("rising_cut") and (not airborne or p.air_rises>0): return "RisingCut"
+	if aim>0 and airborne and p.has_skill("falling_cut"): return "FallingCut"
+	return "Attack"
 
 ## Grounded states share this: fall off a ledge, jump, or act.
 func ground_checks() -> bool:
@@ -55,6 +86,10 @@ func air_checks() -> bool:
 		return true
 	if p.pressed("jump") and p.coyote<=0 and p.has_skill("double_jump") and p.air_jumps>0:
 		machine.change("Jump",{"double":true})
+		return true
+	if p.pressed("jump") and p.coyote<=0 and p.has_skill("lantern_drift") and not machine.is_in("Glide"):
+		# The second jump is spent: the next press opens the umbrella.
+		machine.change("Glide")
 		return true
 	if p.wall_slide_ready():
 		machine.change("WallSlide")

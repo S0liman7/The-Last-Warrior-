@@ -6,9 +6,11 @@ extends SceneTree
 ## true lantern, and parries Kurogane's desperation cut when the kanji completes.
 const GUARDIANS: Array=[["kagemaru_arena","kagemaru"],["tetsu_arena","tetsu_oni"],["chochin_arena","chochin"],["yukiko_arena","yukiko"],["kurogane_arena","kurogane"],
 	["spider_nest","jorogumo"],["tengu_perch","karasu_tengu"],["kappa_pool","kappa"],["weasel_den","kamaitachi"],["wheel_yard","wanyudo"]]
-## Skills follow the route: each boss is met with the skills its region allows.
-const SKILLS: Dictionary={"kagemaru":[],"tetsu_oni":["air_dash"],"chochin":["air_dash","wall_jump"],"yukiko":["air_dash","wall_jump","spirit_slash"],"kurogane":["air_dash","wall_jump","spirit_slash","double_jump"],
-	"jorogumo":[],"karasu_tengu":["air_dash"],"kappa":["air_dash","wall_jump"],"kamaitachi":["air_dash","wall_jump","spirit_slash"],"wanyudo":["air_dash","wall_jump","spirit_slash","double_jump"]}
+## Skills follow the route: each boss is met with the eight skills of the first stones and those of
+## the guardians before it. The bot itself fights with the plain moves: cuts, Iaido, dash and parry.
+const STONES: Array=["double_jump","air_dash","falling_cut","healing_breath","rising_cut","kunai","spirit_slash","wall_jump"]
+const SKILLS: Dictionary={"kagemaru":[],"tetsu_oni":["shadow_step"],"chochin":["shadow_step","earth_breaker"],"yukiko":["shadow_step","earth_breaker","lantern_drift"],"kurogane":["shadow_step","earth_breaker","lantern_drift","frozen_cut"],
+	"jorogumo":[],"karasu_tengu":["shadow_step"],"kappa":["shadow_step","earth_breaker"],"kamaitachi":["shadow_step","earth_breaker","lantern_drift"],"wanyudo":["shadow_step","earth_breaker","lantern_drift","frozen_cut"]}
 ## Distance kept from each boss while it is winding up or striking.
 const SPACING: Dictionary={"kagemaru":230.0,"tetsu_oni":250.0,"chochin":230.0,"yukiko":300.0,"kurogane":250.0,
 	"jorogumo":210.0,"karasu_tengu":230.0,"kappa":230.0,"kamaitachi":260.0,"wanyudo":270.0}
@@ -91,7 +93,7 @@ func hole_ahead(p,direction: float) -> bool:
 func battle(room_id: String,identity: String) -> bool:
 	progress.flags.erase(identity+"_defeated")
 	progress.skills.clear()
-	for skill in SKILLS[identity]: progress.unlock_skill(skill)
+	for skill in STONES+SKILLS[identity]: progress.unlock_skill(skill)
 	progress.activate_checkpoint(room_id,Vector2(170,600))
 	for attempt in 5:
 		release()

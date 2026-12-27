@@ -11,6 +11,8 @@ func take_hit(hit: HitData) -> int:
 	if hit.parryable and actor.has_method("try_parry") and actor.try_parry(hit):
 		if is_instance_valid(hit.source) and hit.source.has_method("on_parried"): hit.source.on_parried(actor)
 		return HitData.Result.PARRIED
+	if hit.passing and (actor.get("state")=="dormant" or (actor.has_method("guarding") and actor.guarding() and hit.direction.x*actor.facing< -.1)):
+		return HitData.Result.IGNORED
 	if not hit.guard_break and actor.has_method("accepts_directional_hit") and not actor.accepts_directional_hit(hit.direction):
 		return HitData.Result.BLOCKED
 	if actor.has_method("accepts_hit") and not actor.accepts_hit():

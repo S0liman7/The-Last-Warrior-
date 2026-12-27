@@ -26,8 +26,10 @@ func _draw() -> void:
 	flash=1.0 if (e.health.immune_left>.06 or e.block_flash>.1) else 0.0
 	var lean: float=0.0
 	var lift:=Vector2.ZERO
+	var frozen: bool=e.frozen_left>0 and not e.health.dead
+	tint=Color(.62,.86,1.0,.6) if frozen else Color(1,1,1,0)
 	if e.state=="hurt": lean=-.14
-	if e.state=="stunned": lean=sin(e.age*10)*.09
+	if e.state=="stunned" and not frozen: lean=sin(e.age*10)*.09
 	if e.kind not in ["dummy","yurei","wolf","komainu"]:
 		# Weight: back into the wind-up, through with the blow, and a little into the walk.
 		if _warn(): lean=-.07
@@ -62,7 +64,8 @@ func _draw() -> void:
 		var blink: bool=fmod(e.age,.24)<.16
 		draw_rect(Rect2(-2,top,4,10),Color("ffe27a") if blink else Color("ffffff"))
 		draw_rect(Rect2(-2,top+13,4,4),Color("ffe27a") if blink else Color("ffffff"))
-	if e.state=="stunned":
+	if frozen: _ice()
+	elif e.state=="stunned":
 		for i in 3:
 			var angle: float=e.age*6.0+i*TAU/3.0
 			draw_rect(Rect2(Vector2(cos(angle)*14,-e.profile.body_size.y-14+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))
@@ -74,6 +77,20 @@ func _draw() -> void:
 		for k in range(1,9):
 			var at: Vector2=from+dir*k*22
 			draw_rect(Rect2(at-Vector2(1,1),Vector2(2,2)),Color(e.profile.accent,.25+.08*k*fmod(e.clock*3,1.0)))
+
+## The ice of a Frozen Cut: a clear block around the body and crystals at its feet. It shakes just
+## before it cracks.
+func _ice() -> void:
+	var body: Vector2=e.profile.body_size+Vector2(14,8)
+	var shiver: float=sin(e.frozen_left*90)*1.2 if e.frozen_left<.4 else 0.0
+	var at:=Vector2(-body.x*.5+shiver,-body.y)
+	draw_rect(Rect2(at,body),Color(.75,.92,1.0,.26))
+	draw_polyline(PackedVector2Array([at+Vector2(0,body.y),at+Vector2(0,5),at+Vector2(6,0),at+Vector2(body.x-4,0),at+Vector2(body.x,7),at+Vector2(body.x,body.y)]),Color(.9,.98,1.0,.8),1.5)
+	draw_line(at+Vector2(5,body.y*.55),at+Vector2(body.x*.45,6),Color(1,1,1,.55),2.0)
+	for k in 5:
+		var x: float=lerpf(-body.x*.6,body.x*.6,k/4.0)+shiver
+		var tall: float=[12.0,19.0,9.0,16.0,11.0][k]
+		draw_colored_polygon(PackedVector2Array([Vector2(x-5,1),Vector2(x+(k-2)*1.5,-tall),Vector2(x+5,1)]),Color("d8f1ff") if k%2 else Color("a9d8f0"))
 
 # --- Humanoids -----------------------------------------------------------------------------
 func _humanoid(o: Dictionary) -> void:

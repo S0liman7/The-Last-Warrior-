@@ -1,5 +1,5 @@
 extends PlayerState
-## Sliding down a wall (learned after the second boss). Jump kicks off the wall; pushing away
+## Sliding down a wall (the Wall Jump skill). Jump kicks off the wall; pushing away
 ## or losing the wall drops into a fall. Touching a wall refreshes the air dash and second jump.
 var wall_dir: float=1.0
 var dust_clock: float=0.0
@@ -8,8 +8,7 @@ func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
 	wall_dir=-signf(p.get_wall_normal().x) if p.is_on_wall() else float(p.facing)
 	p.facing=-int(wall_dir)
-	p.air_dashes=1
-	p.air_jumps=1
+	p.refresh_air_moves()
 	p.wall_side=wall_dir
 	dust_clock=0.0
 	p.visual.play_anim(&"wall_slide")

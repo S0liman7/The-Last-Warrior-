@@ -81,7 +81,7 @@ func run() -> void:
 	for id in ["ronin","ronin_young","ronin_shadow"]:
 		var look: CharacterIdentity=CharacterIdentity.find(id)
 		var sheets=load(look.frames_path) if look!=null and ResourceLoader.exists(look.frames_path) else null
-		if sheets==null or sheets.get_animation_names().size()<41: looks_ok=false
+		if sheets==null or sheets.get_animation_names().size()<51: looks_ok=false
 	check(looks_ok,"Packed sprite sheets of the Old, Young and Shadow Ronin load with every animation")
 	# Version 2.3: the scarf, and the shaders of the grass and the afterimages.
 	check(game.player.has_node("Scarf") and game.player.get_node("Scarf").tails.size()==2 and game.room.grass.shader!=null and ResourceLoader.exists("res://art/silhouette.gdshader"),"Packed scarf, grass and afterimage shaders load")
@@ -122,8 +122,35 @@ func run() -> void:
 	Progress.set_setting("assist",true)
 	check(game.player.health.maximum==8,"Packed relaxed route adds three health seals")
 	Progress.set_setting("assist",false)
-	# Skills learned from guardians.
-	Progress.unlock_skill("double_jump")
+	# The skills: a stone teaches one as he walks past, and the new moves work in the packed game.
+	Progress.skills.clear()
+	await game.load_room("forest_edge",Vector2(640,600))
+	quiet()
+	Input.action_press("move_right")
+	for i in 60:
+		await get_tree().physics_frame
+		if Progress.has_skill("double_jump"): break
+	Input.action_release("move_right");await frames(4)
+	check(Progress.has_skill("double_jump") and game.ui.skill_card.visible and not get_tree().paused,"Packed stone teaches the Double Jump as he walks past")
+	for id in Progress.SKILL_IDS: Progress.unlock_skill(id)
+	await game.load_room("snow_trail",Vector2(600,600))
+	quiet()
+	for move in [["ui_up","attack","RisingCut"],["ui_up","skill","Throw"],["ui_down","skill","Heal"]]:
+		game.player.reset_at(Vector2(330,600));game.player.add_ki(100);await frames(12)
+		Input.action_press(move[0]);await tap(move[1]);Input.action_release(move[0])
+		check(game.player.fsm.state_name==move[2] and game.player.visual.sprite_frames.has_animation(game.player.visual.animation),"Packed technique works: "+move[2])
+		await frames(50)
+	for move in [["ui_down","attack","FallingCut"],["ui_down","heavy","GroundSlam"]]:
+		game.player.reset_at(Vector2(330,600));game.player.add_ki(100);await frames(12)
+		game.player.position.y-=150
+		await frames(3)
+		Input.action_press(move[0]);await tap(move[1]);Input.action_release(move[0])
+		check(game.player.fsm.state_name==move[2],"Packed technique works: "+move[2])
+		await frames(60)
+	game._on_command("pause");game._on_command("skills")
+	check(game.ui.mode=="skills" and get_tree().paused,"Packed Skills page opens")
+	game.resume()
+	Progress.skills.assign(["double_jump"])
 	game.player.reset_at(Vector2(600,600));await frames(12)
 	Input.action_press("jump");await frames(10);Input.action_release("jump");await frames(3)
 	Input.action_press("jump");await frames(3)
@@ -133,6 +160,8 @@ func run() -> void:
 	await frames(60)
 	game.player.add_ki(game.player.max_ki)
 	await tap("skill")
+	# The crescent leaves the blade 0.05 s into the swing.
+	await frames(4)
 	check(not get_tree().get_nodes_in_group("player_projectiles").is_empty(),"Packed skill key throws a Spirit Slash")
 	await frames(30)
 	# The five guardians: intro, a marked attack, defeat.

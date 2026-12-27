@@ -535,3 +535,90 @@ Six screenshots showed scenery hanging in the air. The mistakes were in the room
 No platform, enemy, skill, damage value or save field was changed.
 
 **Tests:** 21 entry points, **2,198 assertions**, all passing.
+
+## Version 2.4: the master's stones
+
+Twelve skills instead of four, and most of them right at the start: five in the first room, three more in the second, before the first guardian. Lord Kurogane set standing stones along this road when his student was a boy, one for each technique. The old ronin remembers a lesson as he walks past its stone.
+
+### Where he learns them
+
+| | Version 2.3 | Version 2.4 |
+| --- | --- | --- |
+| Before the first guardian | nothing | Double Jump, Air Dash, Falling Cut, Healing Breath, Rising Cut (Forest Edge); Kunai, Spirit Slash, Wall Jump (Whispering Grove) |
+| Kagemaru | Air Dash | **Shadow Step** |
+| Tetsu-Oni | Wall Jump | **Earth Breaker** |
+| Lady Chōchin | Spirit Slash | **Lantern Drift** |
+| Yukiko | Double Jump | **Frozen Cut** |
+
+- Passing a stone is enough; it also works when he jumps over it. The stones stand in the order the road needs them: the Air Dash just before a gap, the Falling Cut beside a bed of spikes, the Kunai below an archer, the Wall Jump at the foot of a shaft.
+- **None can be missed.** Leaving an area teaches whatever its stones still held.
+- **Older saves** (schema 5 and before) receive the skills of every stone they have already passed and of every guardian they have beaten. The save schema is now 6.
+
+### The eight new skills
+
+No button is new. A technique is an attack, heavy or skill press while up or down is held (W and S, the arrows, the stick or the D-pad).
+
+| Skill | Buttons | Numbers (all exported) | Script in `scripts/player/states/` |
+| --- | --- | --- | --- |
+| Rising Cut | up + attack | 2 damage; he leaps 97 px and throws a foe up at 460 px/s; once in each jump, too. Cuts in the air hold the foe up there | `rising_cut.gd`, `data/katana/rising_cut.tres` |
+| Falling Cut | down + attack in the air | 2 damage; drops at 820 px/s; bounces at 500 px/s off a foe or a bed of spikes, with his air moves ready again | `falling_cut.gd`, `data/katana/falling_cut.tres` |
+| Kunai | up + skill | 8 Ki, 1 damage, 860 px/s; finds the nearest foe ahead within 520 px | `throw.gd`, `scripts/kunai.gd` |
+| Healing Breath | hold down + skill | 60 Ki and 1 second for a health seal; a blow breaks it; free if he lets go early | `heal.gd` |
+| Shadow Step | dash through a foe | 1 damage to everything he passes; raised guards and sleeping statues let it go by | `dash.gd` |
+| Earth Breaker | down + heavy in the air | 25 Ki, 3 damage, 170 px to both sides; breaks guards; nothing can hit him while he drops | `ground_slam.gd`, `scripts/earth_wave.gd` |
+| Lantern Drift | hold jump after the second jump | sinks at 88 px/s and steers freely; every air move still works from it | `glide.gd` |
+| Frozen Cut | heavy (the Iaido Strike) | freezes a foe for 1.8 s; a guardian's stagger gains 15 more | `heavy_attack.gd` |
+
+- Ten new strips per look (51 strips, 421 frames), new effects for each move, three new sounds.
+- **Up belongs to the blade in a fight:** with a foe within 280 px, W and the D-pad no longer read a sign or open a door. E still does. If W or S is bound to something else, only the arrows aim.
+- The Double Jump, the Air Dash and the Wall Jump work as before.
+
+### Presses that count
+
+- **Up or down may come a moment after the button** (up to 0.05 s, `Aim Grace` on the Player node), because fingers never press two keys in the same instant. The Spirit Slash now leaves the blade 0.05 s into the swing, so a kunai asked for a little unevenly is still a kunai at its own price.
+- Skill and heavy presses made up to 0.10 s too early are remembered, as dashes, cuts and parries already were, together with the direction they were made with.
+- A move that costs Ki can follow a cut at once, without waiting for the end of the swing. The riposte after a parry can be a Rising Cut.
+
+### On the screen
+
+- **A card for each new skill**, with its icon, its buttons and one line of advice. It does not stop the game.
+- **Skills**, a new page in the pause menu: all twelve, with their buttons, cost and where the missing ones wait.
+- **The status panel** shows every move that costs Ki with its button; an icon lights up when there is enough.
+- All of it follows the player's own keys, and shows PlayStation buttons in controller hands.
+
+### The levels
+
+- Arena gates and the borders of rooms are higher and give no hold, so no skill climbs out of a duel or a room.
+- The Whispering Grove has a new bamboo shaft where the Wall Jump is learned, with a deck at the top.
+- Signs in the first room and the dojo were moved and rewritten for the new skills. The sign about the Iaido Strike used to float over a pit.
+
+### Fixed on the way
+
+- A cut pressed during a cut in the air was lost. It is now kept and follows at once.
+- An arrow that struck him in the middle of a swing made the engine report an error (nothing was seen in the game).
+- At the start of a new journey, the message about the letter was covered by the message of the first shrine.
+- The status panel was drawn again in every frame, and signs, shrines and doors even when they were out of sight. Both are now drawn only when it matters.
+
+### Files
+
+- Created: `scripts/skills.gd` (all twelve skills in one table), `scripts/kunai.gd`, `scripts/earth_wave.gd`, `scripts/player/states/rising_cut.gd`, `falling_cut.gd`, `throw.gd`, `heal.gd`, `ground_slam.gd` and `glide.gd`, `data/katana/rising_cut.tres` and `falling_cut.tres`, `ui/key_line.gd`, `ui/skill_card.gd`, `ui/skills_page.gd`, `audio/breath.wav`, `heal.wav` and `umbrella.wav`, ten strips per look in `art/ronin/`, `tests/skills_test.gd`.
+- Edited: `scripts/player.gd`, `scripts/player/player_state.gd` (which move a button starts), eight of the states, `scripts/player/katana_cut.gd`, `data/katana/air_cut.tres`, `scripts/components/hit_data.gd`, `hitbox.gd`, `hurtbox.gd` and `health.gd`, `scripts/player_effects.gd`, `scripts/ronin_visual.gd`, `scripts/enemy_tactical.gd` and `samurai_enemy_visual.gd` (thrown, held up, frozen), `scripts/bosses/samurai_boss.gd` and `kurogane.gd`, `scripts/controls.gd` (aiming), `scripts/progress.gd`, `scripts/main.gd`, `scripts/room.gd`, `scripts/terrain.gd`, `scripts/interactable.gd`, `scripts/world_fx.gd`, `scripts/world/ronin_world.gd`, `scripts/build_verifier.gd`, `ui/interface.gd`, `ui/ronin_hud.gd`, `ui/prompt_bar.gd`, `scenes/player.tscn`, `tools/generate_ronin.gd`, `tools/generate_samurai_audio.gd`, `tools/check.ps1`.
+
+**By hand**
+- Play the first two areas, on the keyboard and with a controller. The question no test can answer: are eight new moves in ten minutes a joy or too much? To move a lesson, move its `"stone"` line in `scripts/world/ronin_world.gd`; to make a move stronger or cheaper, change it in the Inspector (Player node for Ki costs, the state nodes and `data/katana/` for the rest).
+- Export the Windows build again: the exported game is still an older version.
+
+**Tests:** 21 entry points, **2,262 assertions**, all passing.
+- New: `skills_test` (153 checks).
+- Updated because the rules changed: guardians teach other skills, the save schema is 6, there are 51 strips, the pause menu has one more button, the crescent leaves the blade a moment later.
+- Difficulty: the real-input bot fought every boss twelve times again. With the plain moves it won 107 of 120 fights, and with the new skills 111 (97 in version 2.3), with 3.0 and 3.3 seals left on average instead of 2.4. The guardians are a little easier, except Lord Kurogane, who is not. The table is in `docs/TESTING.md`.
+
+### Joined with version 2.3.1
+
+- Version 2.4 was built from the zip of 2.3, so it had neither the new name nor the fixes of 2.3.1. The two were merged on the team's PC. Everything new in 2.4 is here, the game is called *The Last Warrior*, and nothing floats.
+- The master's stones are known to `scripts/world/scenery.gd`, so `scenery_test` checks that each one stands on the ground. The walls of the new bamboo shaft stopped 80 px above the ground; they got wooden legs by the code that does so for every wall like them.
+- The new moves follow the rule for the sword and the knees too: the Rising Cut, the Earth Breaker, the Falling Cut and the Healing Breath were drawn again. The last two plant the blade in the ground, and that is meant.
+- Two changes to the same sign: 2.4 moved the sign about the Iaido Strike to solid ground as well, and its new place was kept.
+- All 22 entry points pass on the merged version: **2,352 assertions**. The bot beat all ten bosses on its first attempt. The exported pack passes its 66 checks.
+- Frame rate on the GeForce GTX 1650: 88 to 178 fps in the five busy scenes (`docs/performance/benchmark-2.4-gtx1650.json`; version 2.3: 82 to 172).
+- Release folder: `Game-Last-Warrior-2.4`. The save schema is 6 now, and older versions of the game cannot read a save that 2.4 has written.

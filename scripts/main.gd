@@ -2,12 +2,6 @@ extends Node2D
 ## Session orchestration. Actors, room construction and UI each own their own logic.
 const PLAYER := preload("res://scenes/player.tscn")
 const ROOM := preload("res://scenes/room.tscn")
-## Shown after a guardian falls and leaves its skill behind. Keys are filled in by expand().
-const SKILL_LESSONS: Dictionary = {
-	"air_dash":["SKILL LEARNED · AIR DASH","Press {dash} in the air to dash. Landing, or touching a wall once you can wall jump, refreshes it."],
-	"wall_jump":["SKILL LEARNED · WALL JUMP","While falling, hold toward a wall to slide down it. Press {jump} to kick off the wall."],
-	"spirit_slash":["SKILL LEARNED · SPIRIT SLASH","Press {skill} to send a crescent of Ki forward. It passes through enemies and costs Ki, which your cuts and parries restore."],
-	"double_jump":["SKILL LEARNED · DOUBLE JUMP","Press {jump} again in the air for a second jump. It refreshes when you land or touch a wall."]}
 ## What the road says when each guardian falls.
 const GUARDIAN_FALLEN: Dictionary = {
 	"kagemaru":"Kagemaru melts into the bamboo shadows. The road climbs to the Mountain Temple.",
@@ -23,7 +17,7 @@ const GUARDIAN_FALLEN: Dictionary = {
 ## What a mini-boss leaves behind (see Progress.REWARD_FROM_BOSS).
 const REWARD_LESSONS: Dictionary = {
 	"seal":["SEAL OF ENDURANCE · +1 HEALTH SEAL","Its strength passes to you: one more health seal, already filled."],
-	"ki":["SPIRIT VESSEL · +25 KI","Your Ki bar grows. More Iaido Strikes and Spirit Slashes between cuts."]}
+	"ki":["SPIRIT VESSEL · +25 KI","Your Ki bar grows. More techniques between your cuts."]}
 @onready var ui = $Interface
 @onready var background = $BackgroundLayer/Background
 @onready var foreground = $ForegroundLayer/Foreground
@@ -116,8 +110,13 @@ func _on_command(action: String) -> void:
 				ui.title()
 				ui.toast("The save could not be read. You can begin a new journey.",8)
 		"intro_done":
+			# He sets out from the first shrine, which already keeps his place; its own message would
+			# only cover this one.
+			var shrine=room.checkpoint_near(player.position)
+			if shrine!=null: Progress.activate_checkpoint(room_id,shrine.position-Vector2(0,40))
+			touched_terminal=shrine
 			resume()
-			ui.toast("Carry the letter to Burning Castle. The road begins in the Bamboo Forest.",7)
+			ui.toast("Carry the letter to Burning Castle. The glowing stones along the road remember what your master taught you.",7)
 		"pause":
 			if playing and not busy and ending_clock<0:
 				_clear_hit_stop()
@@ -131,6 +130,8 @@ func _on_command(action: String) -> void:
 				ui.map_menu(room_id)
 		"settings_title": ui.settings_menu(false)
 		"settings_pause": ui.settings_menu(true)
+		"skills": ui.skills_menu()
+		"back_pause_skills": ui.pause_menu(rush_status(),"skills")
 		"controls_title": ui.controls_menu(false)
 		"controls_pause": ui.controls_menu(true)
 		"back_title": show_title()
@@ -202,7 +203,10 @@ func begin_session(id: String, at: Vector2) -> void:
 	player.scuffed.connect(func(direction: float,strength: float) -> void: room.fx.dust(player.position,-direction,2+int(strength*3.0),strength*.9))
 	player.landed.connect(_on_player_landed)
 	player.ki_short.connect(func() -> void: ui.stamp_art.deny())
-	ui.set_ki_costs(player.heavy_ki_cost,player.skill_ki_cost)
+	player.slammed.connect(_on_player_slammed)
+	player.healed.connect(_on_player_healed)
+	ui.set_ki_costs(player.ki_costs())
+	ui.skill_card.hide_card()
 	# Looks earned by a loaded journey are remembered (the chosen one is worn once he is placed).
 	Progress.check_skin_unlocks()
 	playing=true
@@ -402,10 +406,30 @@ func _process(delta: float) -> void:
 	var terminal=room.checkpoint_near(player.position) if player.is_on_floor() and not player.health.dead and not rush_active else null
 	if terminal!=null and terminal!=touched_terminal: _reach_terminal(terminal)
 	touched_terminal=terminal
-	var object=room.nearest_object(player.position)
-	ui.prompt_label.text=object.prompt() if object!=null else ""
+	var stone=room.stone_near(player.position) if not rush_active and not player.health.dead else null
+	if stone!=null and not Progress.has_skill(stone.id): _learn_from_stone(stone)
+	_show_prompt(room.nearest_object(player.position))
 	if transition_cooldown<=0 and not player.health.dead:
 		_check_room_exit()
+
+## What he can use here; beside a stone, the buttons of the technique it holds.
+func _show_prompt(object: Node2D) -> void:
+	var stone=room.stone_near(player.position,84.0) if object==null else null
+	var known: bool=stone!=null and Progress.has_skill(stone.id)
+	ui.prompt_label.keys=str(RoninSkills.info(stone.id).keys) if known else ""
+	ui.prompt_label.text=object.prompt() if object!=null else RoninSkills.title(stone.id) if known else ""
+
+## Lord Kurogane's stones: the technique comes back to him as he walks past, with a full bar of Ki
+## to try it at once.
+func _learn_from_stone(stone: Node2D) -> void:
+	Progress.unlock_skill(stone.id)
+	stone.pulse=1.0
+	player.add_ki(player.max_ki)
+	Sound.play("awaken",-5)
+	shake=maxf(shake,1.5)
+	room.fx.ring(stone.position+Vector2(0,-40),Color("f2c66d"),84,.7)
+	room.fx.orb(stone.position+Vector2(0,-46),player.position,Color("ffd98a"),.8,player)
+	ui.show_skill(stone.id)
 
 func _reach_terminal(terminal: Node2D) -> void:
 	# Walking past a shrine is enough to keep your place and move the retry point.
@@ -426,9 +450,18 @@ func _reach_terminal(terminal: Node2D) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and playing and not get_tree().paused and not busy and ending_clock<0 and not player.health.dead:
+		# Up also aims a cut or a kunai: with a foe close by, it belongs to the blade.
+		var aims_up: bool=event.is_action("ui_up") or (event is InputEventKey and event.physical_keycode==KEY_W)
+		if aims_up and _foe_near(): return
 		var object=room.nearest_object(player.position)
 		if object!=null:
 			interact(object)
+
+func _foe_near() -> bool:
+	if is_instance_valid(room.boss) and room.encounter and not room.boss.health.dead: return true
+	for foe in get_tree().get_nodes_in_group("enemies"):
+		if foe.kind!="dummy" and foe.state!="dormant" and not foe.health.dead and foe.position.distance_to(player.position)<280.0: return true
+	return false
 
 func _check_room_exit() -> void:
 	# The boss rush moves between arenas by itself; the road's exits stay closed.
@@ -442,6 +475,9 @@ func _check_room_exit() -> void:
 	elif player.position.x>room.room_size.x-40 and direction>0 and not room.data.right.is_empty():
 		if absf(player.position.y-float(room.data.get("exit_right_y",640.0)))>105: return
 		if room.exit_locked(): return
+		# However he got past a stone, he does not leave its technique behind.
+		var missed: Array[String]=Progress.learn_stones(room_id)
+		if not missed.is_empty(): ui.show_skill(missed[-1])
 		var target: String=room.data.right
 		load_room(target,RoninWorld.entry_point(rooms[target],true))
 
@@ -503,13 +539,14 @@ func _on_boss_won() -> void:
 		return
 	# Each guardian leaves a skill behind; teach it once the defeat has played out.
 	var skill: String=Progress.SKILL_FROM_BOSS.get(boss_id,"")
-	if skill.is_empty() or not SKILL_LESSONS.has(skill): return
+	if skill.is_empty(): return
 	await get_tree().create_timer(1.8,false).timeout
 	if playing and not busy and room_id==lesson_room and is_instance_valid(player) and not player.health.dead:
-		# A banner rather than a dialog: the game keeps running while the skill is explained.
+		# A card rather than a dialog: the game keeps running while the skill is explained.
 		Sound.play("awaken")
 		room.fx.ring(player.position+Vector2(0,-40),Color("f2c66d"),80,.6)
-		ui.skill_banner(SKILL_LESSONS[skill][0],Controls.expand(SKILL_LESSONS[skill][1]))
+		player.add_ki(player.max_ki)
+		ui.show_skill(skill)
 
 func speak(lines: Array[String]) -> void:
 	player.cancel_actions(false)
@@ -584,6 +621,20 @@ func _on_player_landed(_speed: float) -> void:
 		kick+=Vector2(0,6)
 		Sound.play("stone_land",-20)
 		Controls.rumble(.3,.2,.1)
+
+## The Earth Breaker: the ground jumps, and everything loose on it.
+func _on_player_slammed(at: Vector2) -> void:
+	shake=maxf(shake,8.0)
+	kick+=Vector2(0,9)
+	Controls.rumble(.6,.8,.25)
+	for side in [-1.0,1.0]: room.fx.dust(at+Vector2(side*20,0),-side,8,1.7)
+	room.fx.ring(at+Vector2(0,-8),Color("ffe1a1"),96,.35)
+
+## A health seal came back.
+func _on_player_healed(at: Vector2) -> void:
+	room.fx.ring(at+Vector2(0,-28),Color("a8f0c0"),60,.5)
+	room.fx.note(at+Vector2(0,-84),"+1 SEAL",Color("a8f0c0"))
+	Controls.rumble(.15,.3,.12)
 
 func _on_player_died() -> void:
 	if busy:

@@ -28,12 +28,14 @@ func activate(center: Vector2,size: Vector2,data: HitData) -> void:
 	hit=data
 	position=center
 	shape.size=size
-	collider.disabled=false
+	collider.set_deferred("disabled",false)
 
 func deactivate() -> void:
 	active=false
 	struck.clear()
-	if is_instance_valid(collider): collider.disabled=true
+	# Deferred, because an arrow can end his swing from inside a physics callback. The strikes come
+	# from the query below; the collider only shows the area in the editor's debug view.
+	if is_instance_valid(collider): collider.set_deferred("disabled",true)
 
 func _physics_process(_delta: float) -> void:
 	if not active or hit==null: return

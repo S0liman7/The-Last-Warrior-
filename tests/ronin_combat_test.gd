@@ -282,7 +282,8 @@ func run() -> void:
 	var target=spawn("bandit",560)
 	hp=target.health.current
 	await tap("skill")
-	await frames(1)
+	# The crescent leaves the blade 0.05 s into the swing.
+	await frames(4)
 	check(p.fsm.state_name=="Skill" and get_nodes_in_group("player_projectiles").size()==1 and is_equal_approx(p.ki,100-p.skill_ki_cost),"The Spirit Slash spends Ki and launches a crescent")
 	await frames(24)
 	check(target.health.current<hp,"The crescent strikes an enemy at range")

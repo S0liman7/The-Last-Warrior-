@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="2"]
@@ -20,6 +20,12 @@
 [ext_resource type="Script" path="res://scripts/player/states/hurt.gd" id="s10"]
 [ext_resource type="Script" path="res://scripts/player/states/dead.gd" id="s11"]
 [ext_resource type="Script" path="res://scripts/player/states/skill.gd" id="s12"]
+[ext_resource type="Script" path="res://scripts/player/states/rising_cut.gd" id="s13"]
+[ext_resource type="Script" path="res://scripts/player/states/falling_cut.gd" id="s14"]
+[ext_resource type="Script" path="res://scripts/player/states/throw.gd" id="s15"]
+[ext_resource type="Script" path="res://scripts/player/states/heal.gd" id="s16"]
+[ext_resource type="Script" path="res://scripts/player/states/ground_slam.gd" id="s17"]
+[ext_resource type="Script" path="res://scripts/player/states/glide.gd" id="s18"]
 
 [sub_resource type="CapsuleShape2D" id="Body"]
 radius = 12.0
@@ -96,6 +102,24 @@ script = ExtResource("s11")
 
 [node name="Skill" type="Node" parent="StateMachine"]
 script = ExtResource("s12")
+
+[node name="RisingCut" type="Node" parent="StateMachine"]
+script = ExtResource("s13")
+
+[node name="FallingCut" type="Node" parent="StateMachine"]
+script = ExtResource("s14")
+
+[node name="Throw" type="Node" parent="StateMachine"]
+script = ExtResource("s15")
+
+[node name="Heal" type="Node" parent="StateMachine"]
+script = ExtResource("s16")
+
+[node name="GroundSlam" type="Node" parent="StateMachine"]
+script = ExtResource("s17")
+
+[node name="Glide" type="Node" parent="StateMachine"]
+script = ExtResource("s18")
 
 [node name="Scarf" type="Node2D" parent="."]
 script = ExtResource("8")

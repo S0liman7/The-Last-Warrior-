@@ -1,6 +1,12 @@
 extends Control
 ## Bottom-centre interaction prompt: a drawn key or pad button, then the action text.
 ## The cap follows whichever device was used last, so the hint always matches the hand.
+## `keys` is a phrase shown instead of the interact key: a stone names the buttons of its technique.
+var keys: String="":
+	set(value):
+		if value==keys: return
+		keys=value
+		queue_redraw()
 var text: String="":
 	set(value):
 		if value==text: return
@@ -28,6 +34,9 @@ func _ready() -> void:
 func _draw() -> void:
 	if text.is_empty(): return
 	var font: Font=ThemeDB.fallback_font
+	if not keys.is_empty():
+		_draw_technique(font)
+		return
 	var key: String=Controls.label("interact")
 	var key_width: float=font.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
 	var cap: float=maxf(30,key_width+18)
@@ -41,3 +50,14 @@ func _draw() -> void:
 	var line: float=middle+(font.get_ascent(18)-font.get_descent(18))/2
 	draw_string(font,Vector2(left+cap+12,line+2),text,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color(0,0,0,.8))
 	draw_string(font,Vector2(left+cap+12,line),text,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("dee7e3"))
+
+## The name of a technique, then the buttons that use it.
+func _draw_technique(font: Font) -> void:
+	var middle: float=size.y/2
+	var name_width: float=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	var keys_width: float=KeyLine.width(font,keys,16)
+	var left: float=(size.x-(name_width+18+keys_width))/2
+	draw_style_box(backing,Rect2(left-20,middle-21,name_width+18+keys_width+40,42))
+	var line: float=middle+(font.get_ascent(18)-font.get_descent(18))/2
+	draw_string(font,Vector2(left,line),text,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("ffd98a"))
+	KeyLine.draw(self,font,Vector2(left+name_width+18,middle),keys,16,Color("dee7e3"))

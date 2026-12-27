@@ -22,6 +22,15 @@ var kind: String="enemy"
 var freeze: float=0.0
 ## Ignores dodge invulnerability (a dash cannot pass through it); only a parry answers it.
 var pierce: bool=false
+## A dash that merely passes by (the Shadow Step): a raised guard or a sleeping statue lets it go
+## without answering it.
+var passing: bool=false
+## Throws an ordinary enemy into the air at this speed (px/s); guardians stay on their feet.
+var launch: float=0.0
+## Lifts an ordinary enemy only when it is in the air already (px/s).
+var hold_up: float=0.0
+## Seconds an ordinary enemy stays frozen; a guardian staggers sooner instead.
+var chill: float=0.0
 
 static func make(damage_value: int,direction_value: Vector2,source_node: Node=null,can_parry: bool=true) -> HitData:
 	var hit:=HitData.new()

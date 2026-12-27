@@ -6,7 +6,8 @@ var game
 var progress
 var errors: int=0
 var checks: int=0
-## Skills available while crossing each region (each guardian teaches one at its arena).
+## The most each region may ask of him. He knows eight skills before the first guardian now, but the
+## road still asks for them one at a time.
 const REGION_SKILLS: Array=[[],["air_dash"],["air_dash","wall_jump"],["air_dash","wall_jump","spirit_slash"],["air_dash","wall_jump","spirit_slash","double_jump"]]
 func _initialize() -> void:
 	run.call_deferred()

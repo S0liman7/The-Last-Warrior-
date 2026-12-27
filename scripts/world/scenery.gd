@@ -18,8 +18,9 @@ const FEET: Dictionary={
 	"mushrooms":Vector2(-24,31),"ema_rack":Vector2(-50,50),"offering_box":Vector2(-34,34),
 	"fishing_net":Vector2(-56,56),"barrels":Vector2(-34,34),"crates":Vector2(-60,20),"anvil":Vector2(-12,12),
 	"fallen_banner":Vector2(-70,60),
-	# Things the ronin can use: signs with their roof, shrines, doors, people, the last stone.
-	"sign":Vector2(-34,34),"checkpoint":Vector2(-34,34),"door":Vector2(-50,50),"npc":Vector2(-16,16),"memorial":Vector2(-26,26)}
+	# Things the ronin can use: signs with their roof, the master's stones, shrines, doors, people,
+	# the last stone.
+	"sign":Vector2(-34,34),"stone":Vector2(-27,27),"checkpoint":Vector2(-34,34),"door":Vector2(-50,50),"npc":Vector2(-16,16),"memorial":Vector2(-26,26)}
 ## Pieces hung between two posts: how far each post stands from the middle (px).
 const POSTS: Dictionary={"bell":56.0,"prayer_flags":180.0,"lantern_string":210.0}
 ## Plants may grow around a gate or behind a sign; built things keep clear of each other.

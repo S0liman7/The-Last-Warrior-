@@ -184,6 +184,8 @@ func accepts_hit() -> bool:
 	return active and not vanished and state not in ["intro","phase_shift","dying","defeated","aborted"]
 
 func accepts_directional_hit(_direction: Vector2) -> bool: return true
+## Standing in a guard that answers frontal blows.
+func guarding() -> bool: return false
 
 func _face_player() -> void:
 	if is_instance_valid(player) and absf(player.position.x-position.x)>4: facing=1 if player.position.x>position.x else -1
@@ -276,7 +278,7 @@ func _learn(delta: float) -> void:
 	habits.far=lerpf(habits.far,1.0 if distance>380.0 else 0.0,delta*.25)
 	habits.air=lerpf(habits.air,0.0 if player.is_on_floor() else 1.0,delta*.3)
 	var ronin: String=player.fsm.state_name
-	if ronin in ["Attack","HeavyAttack"] and distance<170.0: habits.press=minf(1.0,habits.press+delta*.6)
+	if ronin in ["Attack","HeavyAttack","RisingCut"] and distance<170.0: habits.press=minf(1.0,habits.press+delta*.6)
 	if state=="attack" and not _dash_noted and ronin=="Dash" and distance<180.0:
 		_dash_noted=true
 		habits.dash=minf(1.0,habits.dash+.35)
@@ -423,6 +425,10 @@ func on_parried(_by: Node) -> void:
 func on_hit(hit: HitData) -> void:
 	since_hit=0.0
 	add_stagger(hit.stagger)
+	if hit.chill>0:
+		# A Frozen Cut does not hold a guardian; it only bites deeper into its balance.
+		var r=room()
+		if is_instance_valid(r) and r.get("fx")!=null: r.fx.burst(position+profile.body_center,Color("d8f1ff"),14,210)
 
 func _on_damaged(_amount: int,_direction: Vector2) -> void:
 	var fraction: float=float(health.current)/float(health.maximum)

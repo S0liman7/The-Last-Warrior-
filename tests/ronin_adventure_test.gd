@@ -140,9 +140,9 @@ func run() -> void:
 	progress.activate_checkpoint("drowned_fields",Vector2(170,600))
 	progress.set_flag("chochin_defeated")
 	var payload: Dictionary=progress.payload().duplicate(true)
-	check(payload.version==5 and progress._atomic_write(QA_SAVE,payload),"Schema-5 progress writes atomically to the QA file")
+	check(payload.version==6 and progress._atomic_write(QA_SAVE,payload),"Schema-6 progress writes atomically to the QA file")
 	progress.new_adventure()
-	check(progress.load_game(QA_SAVE) and progress.has_skill("spirit_slash") and progress.keepsakes.size()==5 and progress.checkpoint_room=="drowned_fields","Reload keeps skills, scrolls and the shrine")
+	check(progress.load_game(QA_SAVE) and progress.has_skill("lantern_drift") and progress.keepsakes.size()==5 and progress.checkpoint_room=="drowned_fields","Reload keeps skills, scrolls and the shrine")
 	game.show_title()
 	game._on_command("continue")
 	await frames(42)
@@ -160,11 +160,12 @@ func run() -> void:
 	var legacy: Dictionary={"version":2,"checkpoint_room":"t1","checkpoint_position":[99999,-500],"dash":true,"keepsakes":["letter","bell"],"flags":["keeper_defeated","matriarch_defeated"],"visited":["h0","f0","t1"],"checkpoints":["h0","f0","t1"],"deaths":4,"play_time":120.0,"completed":false}
 	progress._atomic_write(QA_SAVE,legacy)
 	check(progress.load_game(QA_SAVE),"A courier-era version-2 save loads through migration")
-	check(progress.checkpoint_room=="drowned_fields" and progress.has_skill("air_dash") and progress.has_skill("wall_jump") and not progress.has_skill("spirit_slash"),"It resumes at the first region whose guardian still stands, with the skills already earned")
+	check(progress.checkpoint_room=="drowned_fields" and progress.has_skill("shadow_step") and progress.has_skill("earth_breaker") and not progress.has_skill("lantern_drift"),"It resumes at the first region whose guardian still stands, with the skills already earned")
+	check(["air_dash","wall_jump","spirit_slash","double_jump","rising_cut","falling_cut","kunai","healing_breath"].all(func(id: String) -> bool: return progress.has_skill(id)),"And with everything the stones behind him teach")
 	check(progress.keepsakes.is_empty() and progress.visited.is_empty() and progress.deaths==4,"Old letters and rooms are left behind; deaths and time carry over")
 	legacy.version=1;legacy.flags=[];legacy.checkpoint_room="f0";legacy.visited=["h0","h2","f0"]
 	progress._atomic_write(QA_SAVE,legacy)
-	check(progress.load_game(QA_SAVE) and progress.checkpoint_room=="temple_steps" and progress.has_skill("air_dash"),"Version-1 progress is read from where it stood")
+	check(progress.load_game(QA_SAVE) and progress.checkpoint_room=="temple_steps" and progress.has_skill("air_dash") and progress.has_skill("shadow_step"),"Version-1 progress is read from where it stood")
 	legacy.version=99
 	progress._atomic_write(QA_SAVE,legacy)
 	check(not progress.load_game(QA_SAVE),"Unknown future save formats fail gracefully")

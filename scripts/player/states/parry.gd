@@ -56,7 +56,7 @@ func physics_update(delta: float) -> void:
 	if p.pressed("dash"): want_dash=true
 	if succeeded:
 		if want_attack:
-			machine.change("Attack")
+			machine.change(_cut_for(not p.is_on_floor()))
 			return
 		if want_dash and p.dash_available(true):
 			machine.change("Dash")

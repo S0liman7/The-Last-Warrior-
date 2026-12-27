@@ -3,7 +3,7 @@ extends PlayerState
 ## damage and forward lunge. A press during a cut queues the next one; after a cut ends, a
 ## press within combo_window continues the chain, otherwise the chain starts again.
 @export var cuts: Array[KatanaCut]=[preload("res://data/katana/cut_1.tres"),preload("res://data/katana/cut_2.tres"),preload("res://data/katana/cut_3.tres")]
-## The single cut used in the air: no lunge, steering kept.
+## The cut used in the air: no lunge, steering kept. It can be repeated for as long as he is up.
 @export var air_cut: KatanaCut=preload("res://data/katana/air_cut.tres")
 ## Seconds after a cut ends in which another press continues the combo.
 @export var combo_window: float=0.4
@@ -39,6 +39,10 @@ func physics_update(delta: float) -> void:
 	if p.pressed("attack"):
 		queued=true
 		p.take("attack")
+	if elapsed<=p.aim_grace and not p.cut_landed and _cut_for(airborne)!="Attack":
+		# Up or down came a moment after the button: this was meant to be another cut.
+		machine.change(_cut_for(airborne))
+		return
 	var active_from: float=cut.anticipation
 	var active_to: float=cut.anticipation+cut.active
 	if airborne:
@@ -56,8 +60,8 @@ func physics_update(delta: float) -> void:
 	elif p.katana.active:
 		p.katana.deactivate()
 	if elapsed>=active_to:
-		# Recovery can be cancelled into a dash, a parry or a jump (a jump pressed during the
-		# swing is held by the jump buffer).
+		# Recovery can be cancelled into a dash, a parry, a jump (a jump pressed during the swing is
+		# held by the jump buffer) or a move that costs Ki.
 		if p.wants_dash():
 			machine.change("Dash")
 			return
@@ -67,6 +71,12 @@ func physics_update(delta: float) -> void:
 		if not airborne and p.can_ground_jump():
 			machine.change("Jump")
 			return
+		if p.wants("skill") and _ki_move("skill",_skill_move(not p.is_on_floor())): return
+		if p.wants("heavy") and _ki_move("heavy",_heavy_move(not p.is_on_floor())): return
+		if queued and _cut_for(airborne)!="Attack":
+			# A press aimed up or down breaks out of the combo into its own cut.
+			machine.change(_cut_for(airborne))
+			return
 		if queued and not airborne and index<cuts.size()-1 and elapsed>=active_to+cut.chain_after:
 			index+=1
 			cut=cuts[index]
@@ -75,7 +85,10 @@ func physics_update(delta: float) -> void:
 		if airborne and p.is_on_floor():
 			_finish()
 			return
-	if elapsed>=cut.duration(): _finish()
+	if elapsed>=cut.duration():
+		# In the air a press made during the cut is kept for the next one.
+		if airborne and queued and not p.is_on_floor(): _start()
+		else: _finish()
 
 func _finish() -> void:
 	var p=player

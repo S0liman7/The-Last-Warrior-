@@ -79,29 +79,32 @@ static func all_rooms() -> Dictionary:
 	var rooms: Dictionary={
 	# --- Region 0: Bamboo Forest ---------------------------------------------------------
 	"forest_edge":{"name":"Forest Edge","region":0,"size":Vector2(3200,900),"map":Vector2i(0,0),"left":"","right":"bamboo_grove",
-		"purpose":"Learn the blade in safety, then meet the first bandits.",
+		"purpose":"Learn the blade in safety, remember the first techniques, then meet the first bandits.",
 		"platforms":[Rect2(0,640,1180,260),Rect2(1300,640,900,260),Rect2(2320,640,880,260),Rect2(560,560,150,24),Rect2(760,480,150,24),Rect2(1500,540,180,24),Rect2(1760,460,160,24)],
 		"spikes":[Rect2(1700,622,90,18)],
 		"enemies":[["bandit",Vector2(2000,640)],["bandit",Vector2(2850,640)]],
-		"objects":[["checkpoint",Vector2(170,640),"forest_edge"],["sign",Vector2(345,640),"intro_controls"],["npc",Vector2(520,640),"woodcutter"],["sign",Vector2(950,640),"ronin_dash"],
-			["sign",Vector2(1400,640),"ronin_parry"],["sign",Vector2(2130,640),"ronin_heavy"],["door",Vector2(2560,640),"dojo"],["sign",Vector2(2420,640),"bandit_lesson"]],
-		"decor":[["torii",Vector2(257,640)],["stone_lantern",Vector2(110,640)],["bamboo",Vector2(700,640)],["bamboo",Vector2(1112,640)],["cart",Vector2(1950,640)],["bamboo",Vector2(2700,640)],["bamboo",Vector2(3100,640)]]},
+		"objects":[["checkpoint",Vector2(170,640),"forest_edge"],["sign",Vector2(345,640),"intro_controls"],["npc",Vector2(520,640),"woodcutter"],["stone",Vector2(735,640),"double_jump"],
+			["sign",Vector2(950,640),"ronin_dash"],["stone",Vector2(1090,640),"air_dash"],["sign",Vector2(1370,640),"ronin_parry"],["stone",Vector2(1475,640),"falling_cut"],
+			["sign",Vector2(1840,640),"bandit_lesson"],["stone",Vector2(2130,640),"healing_breath"],["sign",Vector2(2420,640),"ronin_heavy"],["door",Vector2(2560,640),"dojo"],["stone",Vector2(2690,640),"rising_cut"]],
+		"decor":[["torii",Vector2(257,640)],["stone_lantern",Vector2(110,640)],["bamboo",Vector2(640,640)],["bamboo",Vector2(1010,640)],["cart",Vector2(1950,640)],["bamboo",Vector2(2790,640)],["bamboo",Vector2(3100,640)]]},
 	"dojo":{"name":"Training Dojo","region":0,"size":Vector2(2000,900),"map":Vector2i(5,0),"left":"","right":"","view":"interior",
 		"purpose":"Practise cuts, parries and the Iaido Strike on straw targets.",
 		"platforms":[Rect2(0,640,1040,260),Rect2(1160,640,840,260),Rect2(560,560,150,24),Rect2(760,480,150,24),Rect2(1390,565,180,24),Rect2(1580,490,170,24)],
 		"spikes":[],
 		"enemies":[["dummy",Vector2(1300,640)],["dummy",Vector2(1750,640)]],
-		"objects":[["door",Vector2(180,640),"forest_edge"],["sign",Vector2(420,640),"dojo_combo"],["sign",Vector2(900,640),"dojo_parry"]],
+		"objects":[["door",Vector2(180,640),"forest_edge"],["sign",Vector2(420,640),"dojo_combo"],["sign",Vector2(860,640),"dojo_parry"],["sign",Vector2(985,640),"dojo_forms"]],
 		"decor":[["banner",Vector2(640,640)],["weapon_rack",Vector2(1450,640)],["banner",Vector2(1850,640)]]},
 	"bamboo_grove":{"name":"Whispering Grove","region":0,"size":Vector2(3600,900),"map":Vector2i(1,0),"left":"forest_edge","right":"kagemaru_arena",
-		"purpose":"Climb the bamboo scaffolds past archers and bandits; find the first scroll.",
+		"purpose":"Climb the bamboo scaffolds past archers and bandits; remember the last techniques; find the first scroll.",
 		"platforms":[Rect2(0,640,900,260),Rect2(1030,640,700,260),Rect2(1880,640,640,260),Rect2(2650,640,950,260),Rect2(700,540,160,24),Rect2(900,450,170,24),Rect2(1140,380,200,24),
-			Rect2(1560,540,150,24),Rect2(1760,450,150,24),Rect2(2250,540,170,24),Rect2(2450,450,170,24)],
+			Rect2(1560,540,150,24),Rect2(1760,450,150,24),Rect2(2250,540,170,24),Rect2(2450,450,170,24),
+			Rect2(2040,300,26,260),Rect2(2190,250,26,310),Rect2(2216,250,130,24)],
 		"spikes":[Rect2(1250,622,90,18)],
 		"enemies":[["archer",Vector2(1230,380)],["bandit",Vector2(1550,640)],["bandit",Vector2(2300,640)],["archer",Vector2(2530,450)],["bandit",Vector2(3050,640)]],
-		"objects":[["sign",Vector2(300,640),"archer_lesson"],["collectible",Vector2(1835,420),"scroll_forest"],["checkpoint",Vector2(2800,640),"bamboo_grove"],["sign",Vector2(3320,640),"kagemaru_warning"],
+		"objects":[["sign",Vector2(300,640),"archer_lesson"],["stone",Vector2(470,640),"kunai"],["stone",Vector2(1120,640),"spirit_slash"],["stone",Vector2(1960,640),"wall_jump"],
+			["collectible",Vector2(1835,420),"scroll_forest"],["checkpoint",Vector2(2800,640),"bamboo_grove"],["sign",Vector2(3320,640),"kagemaru_warning"],
 			["sign",Vector2(2330,640),"hollow_hint"],["door",Vector2(2470,640),"spider_hollow"]],
-		"decor":[["bamboo",Vector2(150,640)],["bamboo",Vector2(520,640)],["mushrooms",Vector2(760,640)],["bamboo",Vector2(1450,640)],["bamboo",Vector2(2050,640)],["web",Vector2(2560,520)],["jizo",Vector2(2730,640)],["bamboo",Vector2(3200,640)],["torii",Vector2(3518,640)]]},
+		"decor":[["bamboo",Vector2(150,640)],["bamboo",Vector2(600,640)],["mushrooms",Vector2(760,640)],["bamboo",Vector2(1450,640)],["bamboo",Vector2(2130,640)],["web",Vector2(2560,520)],["jizo",Vector2(2730,640)],["bamboo",Vector2(3200,640)],["torii",Vector2(3518,640)]]},
 	"kagemaru_arena":{"name":"Moonlit Clearing","region":0,"size":Vector2(1900,900),"map":Vector2i(2,0),"left":"bamboo_grove","right":"temple_steps","boss_id":"kagemaru",
 		"purpose":"Face Kagemaru, the Bamboo Shadow.",
 		"platforms":[Rect2(0,640,1900,260),Rect2(700,550,150,22),Rect2(1370,550,150,22)],"spikes":[],"enemies":[],
@@ -321,8 +324,8 @@ static func npc_line(id: String,progress: Node) -> String:
 
 static func text(id: String) -> Array[String]:
 	var texts: Dictionary={
-	"intro_controls":["THE OLD RONIN","{move} to move. {jump} jumps; hold it for height. {attack} draws the katana; press it again to chain up to three cuts. {interact} reads and talks.","Shrines keep your place as you walk past. Press {interact} at one to rest and restore health.","The signs ahead teach the dash, the parry and the Iaido Strike. The training dojo past the bridge has straw targets to practise on."],
-	"ronin_dash":["THE DASH · {dash}","{dash} makes a short, fast dash. While dashing you pass through blows unharmed.","It needs a breath to recover. The first guardian will teach you to dash in the air as well."],
+	"intro_controls":["THE OLD RONIN","{move} to move. {jump} jumps; hold it for height. {attack} draws the katana; press it again to chain up to three cuts. {interact} reads and talks.","Shrines keep your place as you walk past. Press {interact} at one to rest and restore health.","Signs teach what every swordsman knows. The old standing stones are Lord Kurogane's: he set them along this road when you were a boy, one for each technique. Walk past one, and you will remember."],
+	"ronin_dash":["THE DASH · {dash}","{dash} makes a short, fast dash. While dashing you pass through blows unharmed.","It needs a breath to recover. The stone ahead remembers how to dash in the air as well."],
 	"ronin_parry":["THE PARRY · {parry}","Press {parry} just before a blow lands, facing it. A perfect parry turns the blade aside, stuns the attacker and fills your Ki. A parried arrow flies back at the archer.","Raise it too early and you are open. Ground-wide shockwaves cannot be parried: jump or dash through them."],
 	"ronin_heavy":["IAIDO STRIKE · {heavy}","Hold {heavy} to ease the blade back into its scabbard, then release for one fast drawing cut that carries you forward.","It breaks guards and costs Ki. Hold it longer for a stronger cut. The gold bar under your health is Ki: every cut that lands and every parry fills it."],
 	"bandit_lesson":["BANDITS OF THE GROVE","They raise the blade before the lunge. Parry {parry} as it falls, or dash {dash} through and cut their back."],
@@ -330,6 +333,7 @@ static func text(id: String) -> Array[String]:
 	"kagemaru_warning":["A WARNING CARVED IN BAMBOO","TURN BACK. THE CLEARING BELONGS TO THE SHADOW OF LORD KUROGANE."],
 	"kagemaru_tip":["MOONLIT CLEARING","Kagemaru warns before every strike. A parried kunai flies back at him, and a parried blade fills his stagger.","When he splits into shadows, look at the ground: only the real Kagemaru casts a shadow."],
 	"dojo_combo":["THE DOJO","Straw targets never strike back. Press {attack} up to three times to chain the cuts; each cut steps forward. The third cut hits hardest.","Hold {heavy} and release for the Iaido Strike once your Ki is gold enough."],
+	"dojo_forms":["THE MASTER'S FORMS","Aim a technique with {up} or {down}. {up} with {attack} rises; {down} with {attack} in the air falls. {up} with {skill} throws a kunai.","Try them on the straw, one after another: rise, cut twice in the air, then fall on your opponent. The pause menu keeps a list of every skill you know."],
 	"dojo_parry":["THE PARRY STANCE","A parry lasts a heartbeat. Raise it with {parry} just as a blow arrives. After a parry, press {attack} at once for a free counter-cut."],
 	"monk_lesson":["IRON MONKS","The temple's monks hold their staves as a wall. Cuts from the front glance off. Break the guard with an Iaido Strike {heavy}, or wait for the overhead slam and answer it."],
 	"air_dash_lesson":["THE BROKEN STAIR","The stair has fallen away. Jump, then press {dash} in the air to cross."],
@@ -396,7 +400,7 @@ static func text(id: String) -> Array[String]:
 	"charm_swamp":["OMAMORI · LANTERN","A charm for safe crossings, still dry inside its oilcloth.","Every omamori you carry steadies your breath: each cut that lands gives a little more Ki."],
 	"charm_snow":["OMAMORI · SNOW","A charm against the cold, stitched with a white crane.","Every omamori you carry steadies your breath: each cut that lands gives a little more Ki."],
 	"charm_castle":["OMAMORI · EMBER","A charm bearing Lord Kurogane's crest, singed at one corner.","Every omamori you carry steadies your breath: each cut that lands gives a little more Ki."]}
-	# {move}, {jump}, {attack}, {heavy}, {parry}, {dash}, {skill} and {interact} are filled in
+	# {move}, {up}, {down}, {jump}, {attack}, {heavy}, {parry}, {dash}, {skill} and {interact} are filled in
 	# by Main.speak() with the names of whichever device the player is holding.
 	var result: Array[String]=[]
 	result.assign(texts.get(id,["A WEATHERED SIGN","The words have faded in the rain."]))

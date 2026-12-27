@@ -7,8 +7,6 @@ const TEAL := Color("8edbca")
 const AMBER := Color("e9bd80")
 ## Conversation text is written out at this many characters per second.
 const REVEAL_SPEED := 95.0
-## Where each skill is learned, shown on dimmed rows of the controls card.
-const SKILL_HINTS: Dictionary = {"air_dash":"defeat the first guardian","wall_jump":"defeat the second guardian","spirit_slash":"defeat the third guardian","double_jump":"defeat the fourth guardian"}
 var root: Control
 var overlay: Control
 var hud: Control
@@ -48,6 +46,8 @@ var banner: Label
 var banner_left: float=0
 ## Ink-and-kanji card shown on entering a new region (ui/region_card.gd).
 var region_card: Node2D
+## The card of a newly learned skill.
+var skill_card: Node2D
 var fade_rect: ColorRect
 var toast_left: float = 0
 var pages: Array[String] = []
@@ -71,7 +71,7 @@ func _ready() -> void:
 	tint = Control.new()
 	tint.set_script(preload("res://ui/screen_tint.gd"))
 	hud.add_child(tint)
-	status_panel=panel(hud,Rect2(22,14,300,108),Color(.05,.06,.09,.9))
+	status_panel=panel(hud,Rect2(22,14,300,120),Color(.05,.06,.09,.9))
 	stamp_art=Node2D.new()
 	stamp_art.set_script(preload("res://ui/ronin_hud.gd"))
 	stamp_art.position=Vector2(36,26)
@@ -90,7 +90,7 @@ func _ready() -> void:
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var motion_panel := Control.new()
 	motion_panel.set_script(preload("res://ui/motion_panel.gd"))
-	motion_panel.position = Vector2(22,132)
+	motion_panel.position = Vector2(22,144)
 	hud.add_child(motion_panel)
 	boss_name = label(hud,Rect2(280,575,720,24),"",16,IVORY)
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -141,6 +141,10 @@ func _ready() -> void:
 	region_card.set_script(preload("res://ui/region_card.gd"))
 	region_card.visible=false
 	hud.add_child(region_card)
+	skill_card=Node2D.new()
+	skill_card.set_script(preload("res://ui/skill_card.gd"))
+	skill_card.position=Vector2(336,112)
+	hud.add_child(skill_card)
 	boss_visible(false)
 	overlay = Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -162,6 +166,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not get_tree().paused:
 		toast_left = maxf(0,toast_left-delta)
+		# A toast waits below the card of a new skill.
+		toast_label.position.y=236.0 if skill_card.visible else 126.0
 		toast_label.modulate.a = minf(1,toast_left)
 		banner_left=maxf(0,banner_left-delta)
 		banner.modulate.a=minf(1,banner_left*1.5)
@@ -211,7 +217,7 @@ func _input(event: InputEvent) -> void:
 		elif mode=="pad_map_offer":
 			command.emit("pad_map_keep")
 			get_viewport().set_input_as_handled()
-		elif mode in ["settings","controls"]:
+		elif mode in ["settings","controls","skills"]:
 			command.emit("back_pause" if return_to_pause else "back_title")
 			get_viewport().set_input_as_handled()
 		elif mode=="confirm":
@@ -308,7 +314,7 @@ func intro() -> void:
 	clear("intro")
 	dimmer(.90)
 	label(overlay,Rect2(200,175,880,36),"THE LAST LETTER",15,TEAL).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var text := label(overlay,Rect2(215,225,850,230),"Lord Kurogane, the master you once served, has fallen to a demon's fury, and his castle burns. Years ago he gave you a sealed letter: bring this back to me, if I ever forget who I am. Five lands lie between you and the castle. The old ronin begins his last delivery.",26,IVORY)
+	var text := label(overlay,Rect2(215,225,850,230),"Lord Kurogane, the master you once served, has fallen to a demon's fury, and his castle burns. Years ago he gave you a sealed letter: bring this back to me, if I ever forget who I am. Five lands lie between you and the castle, and the stones where he once taught you still stand beside the road. The old ronin begins his last delivery.",26,IVORY)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button(overlay,Rect2(490,480,300,52),"Begin the journey","intro_done").grab_focus()
@@ -326,7 +332,7 @@ func confirm_new() -> void:
 func pause_menu(rush_status: String="",focus: String="resume") -> void:
 	clear("pause")
 	dimmer(.75)
-	var card := panel(overlay,Rect2(440,92,400,560),Color("101a29"))
+	var card := panel(overlay,Rect2(440,54,400,612),Color("101a29"))
 	label(card,Rect2(30,28,340,40),"A moment of stillness",27,IVORY)
 	label(card,Rect2(30,74,340,30),"The light can wait for you.",16,MUTED)
 	# One sentence of direction, so a returning player never has to guess the road.
@@ -337,27 +343,44 @@ func pause_menu(rush_status: String="",focus: String="resume") -> void:
 	carried.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var targets: Dictionary={}
 	targets["resume"]=button(card,Rect2(30,248,340,44),"Resume","resume")
-	targets["settings"]=button(card,Rect2(30,300,340,44),"Settings","settings_pause")
-	targets["controls"]=button(card,Rect2(30,352,340,44),"Controls","controls_pause")
+	targets["skills"]=button(card,Rect2(30,300,340,44),"Skills   (%d / %d)" % [Progress.skills.size(),Progress.SKILL_IDS.size()],"skills")
+	targets["settings"]=button(card,Rect2(30,352,340,44),"Settings","settings_pause")
+	targets["controls"]=button(card,Rect2(30,404,340,44),"Controls","controls_pause")
 	# The Old Ronin's look: each press moves to the next unlocked one.
 	var looks: Array[String]=Progress.unlocked_skins()
 	var current: String=Progress.current_skin()
 	var look: CharacterIdentity=CharacterIdentity.find(current)
 	var look_name: String=look.display_name if look!=null else "The Old Ronin"
-	targets["skin"]=button(card,Rect2(30,404,340,44),"Look:  %s   (%d / %d)" % [look_name,looks.find(current)+1,looks.size()],"skin_next")
+	targets["skin"]=button(card,Rect2(30,456,340,44),"Look:  %s   (%d / %d)" % [look_name,looks.find(current)+1,looks.size()],"skin_next")
 	targets["skin"].disabled=looks.size()<2
 	var locked: Array[String]=[]
 	for id in Progress.SKINS:
 		if not looks.has(id):
 			var hidden_look: CharacterIdentity=CharacterIdentity.find(id)
 			if hidden_look!=null: locked.append("%s: %s" % [hidden_look.display_name,hidden_look.unlock_hint.to_lower()])
-	var hint := label(card,Rect2(30,450,340,34),"Locked  ·  "+"  ·  ".join(locked) if not locked.is_empty() else "Every look is yours. Press to change.",11,MUTED)
+	var hint := label(card,Rect2(30,502,340,34),"Locked  ·  "+"  ·  ".join(locked) if not locked.is_empty() else "Every look is yours. Press to change.",11,MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if rush_status.is_empty(): targets["leave"]=button(card,Rect2(30,492,340,44),"Save & Return to Title","return_title")
-	else: targets["leave"]=button(card,Rect2(30,492,340,44),"Leave the Boss Rush","rush_quit")
+	if rush_status.is_empty(): targets["leave"]=button(card,Rect2(30,544,340,44),"Save & Return to Title","return_title")
+	else: targets["leave"]=button(card,Rect2(30,544,340,44),"Leave the Boss Rush","rush_quit")
 	var wanted: Control=targets.get(focus,targets["resume"])
 	if wanted is BaseButton and wanted.disabled: wanted=targets["resume"]
 	wanted.grab_focus()
+
+## Every skill, with its buttons, its cost and what it does.
+func skills_menu() -> void:
+	return_to_pause=true
+	clear("skills")
+	dimmer(.90)
+	var card := panel(overlay,Rect2(58,22,1164,676),Color("162f40"))
+	label(card,Rect2(18,12,700,40),"What the ronin remembers",30,IVORY)
+	label(card,Rect2(700,24,446,24),"%d of %d skills" % [Progress.skills.size(),Progress.SKILL_IDS.size()],15,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var page := Control.new()
+	page.set_script(preload("res://ui/skills_page.gd"))
+	page.costs=stamp_art.costs
+	page.position=Vector2(18,64)
+	page.size=Vector2(1128,536)
+	card.add_child(page)
+	button(card,Rect2(432,614,300,46),"Back","back_pause_skills").grab_focus()
 
 ## Shown after the ronin falls: retry from the last shrine (or the guardian, in the rush).
 func death_screen(rush: bool) -> void:
@@ -472,10 +495,8 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 		["Iaido Strike · hold, release · costs Ki",["heavy"],"heavy",""],
 		["Parry · just before a blow lands",["parry"],"parry",""],
 		["Dash · passes through attacks",["dash"],"dash",""],
-		["Air Dash · dash in the air",Controls.key_names("dash")+" in the air",Controls.pad_names("dash")+" in the air","air_dash"],
-		["Wall Jump · hold toward a wall, jump",Controls.key_names("jump")+" on a wall",Controls.pad_names("jump")+" on a wall","wall_jump"],
-		["Spirit Slash · costs Ki",["skill"],"skill","spirit_slash"],
-		["Double Jump",Controls.key_names("jump")+" in the air",Controls.pad_names("jump")+" in the air","double_jump"],
+		["Spirit Slash, kunai, breath · cost Ki",["skill"],"skill",""],
+		["Aim a technique · hold with its button",Controls.aim_keys(),"Left stick or D-pad  ↑ ↓",""],
 		["Read · talk · rest at a shrine",["interact"],"interact",""],
 		["Map",["map"],"map",""],
 		["Pause · skip conversation","Escape",Controls.pad_names("pause_game")+"  ·  "+Controls.pad_names("ui_cancel")+" closes menus",""],
@@ -484,17 +505,17 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 	# Per row: [keyboard buttons, controller button or null], for the focus neighbours.
 	var grid: Array=[]
 	for index in rows.size():
-		var y: float=78+index*28
+		var y: float=80+index*32
 		if index%2==0:
 			var stripe := ColorRect.new()
-			stripe.position = Vector2(24,y-2)
-			stripe.size = Vector2(852,27)
+			stripe.position = Vector2(24,y-3)
+			stripe.size = Vector2(852,31)
 			stripe.color = Color(1,1,1,.035)
 			stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(stripe)
 		var need: String=rows[index][3]
 		var learned: bool=need.is_empty() or Progress.has_skill(need)
-		var action: String=rows[index][0] if learned else str(Progress.SKILL_NAMES[need])+"  ·  "+SKILL_HINTS[need]
+		var action: String=rows[index][0] if learned else RoninSkills.title(need)+"  ·  "+RoninSkills.where(need)
 		label(card,Rect2(34,y,316,24),action,14,IVORY if learned else MUTED)
 		var keys: Array=[]
 		var pad_button: Button=null
@@ -562,7 +583,7 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 		if value: Controls.rumble(.3,.45,.15))
 	card.add_child(buzz)
 	label(card,Rect2(34,542,832,18),"Choose a binding, then press the new key or button. Esc (OPTIONS on a pad) cancels. A key or button taken from another action swaps with it.",12,MUTED)
-	label(card,Rect2(34,560,832,18),"Prompts follow whichever device you used last. Dimmed rows are skills learned from guardians.",12,MUTED)
+	label(card,Rect2(34,560,832,18),"Prompts follow whichever device you used last. The pause menu's Skills page lists every skill and its buttons.",12,MUTED)
 	var map_button:=button(card,Rect2(34,596,270,48),"Map your controller","pad_map_open")
 	map_button.disabled=pad_id<0
 	var reset:=button(card,Rect2(316,596,270,48),"Reset to default","reset_keys")
@@ -922,9 +943,8 @@ func _fit_room_panel() -> void:
 	room_panel=panel(hud,Rect2(1256.0-width,20,width,40),Color(.025,.045,.07,.66))
 	hud.move_child(room_panel,status_panel.get_index()+1)
 
-func set_ki_costs(heavy: float, skill: float) -> void:
-	stamp_art.heavy_cost=heavy
-	stamp_art.skill_cost=skill
+func set_ki_costs(costs: Dictionary) -> void:
+	stamp_art.costs=costs
 
 func damage_flash() -> void:
 	if Progress.settings.flashes: tint.flash()
@@ -999,6 +1019,12 @@ func set_boss_stagger(ratio: float,open: bool) -> void:
 func kanji_warning(character: String,seconds: float) -> void:
 	kanji.flash(character,seconds)
 
+## The card of a skill he has just learned.
+func show_skill(id: String) -> void:
+	region_card.visible=false
+	skill_card.show_skill(id)
+
+## A line across the screen for a mini-boss's gift.
 func skill_banner(title: String, body: String) -> void:
 	banner.text=title
 	banner_left=7.0

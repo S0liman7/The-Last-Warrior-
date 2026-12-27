@@ -30,6 +30,13 @@ func damage(amount: int = 1, direction: Vector2 = Vector2.ZERO) -> bool:
 		died.emit()
 	return true
 
+## Gives back lost health; false when there is nothing to give back.
+func heal(amount: int=1) -> bool:
+	if dead or current>=maximum: return false
+	current=mini(maximum,current+amount)
+	changed.emit(current,maximum)
+	return true
+
 func restore() -> void:
 	current = maximum
 	dead = false

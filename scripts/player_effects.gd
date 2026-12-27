@@ -11,6 +11,8 @@ extends Node2D
 const BLADE:=Color("fff6e4")
 const GOLD:=Color("ffe1a1")
 const SPIRIT:=Color("9fe8ff")
+const JADE:=Color("a8f0c0")
+const LANTERN:=Color("ffcf6b")
 ## The look's colours; the Old Ronin's crimson until use_identity() is called.
 var slash_colour:=Color("e0313f")
 var spark_colour:=Color("ff7d8a")
@@ -24,6 +26,8 @@ var sparks: Array[Dictionary]=[]
 var cut_lines: Array[Dictionary]=[]
 var petals: Array[Dictionary]=[]
 var glints: Array[Dictionary]=[]
+## Small lights that drift: the Healing Breath, and the frost of a Frozen Cut.
+var motes: Array[Dictionary]=[]
 var dashing: bool=false
 ## True during a fast move other than the dash (the Iaido Strike's release): it leaves afterimages.
 var ghosting: bool=false
@@ -33,7 +37,12 @@ var accumulated_distance: float=0
 var serial: int=0
 ## Iaido charge progress 0..1, or -1 when not charging.
 var charge_ratio: float=-1.0
+## Healing Breath progress 0..1, or -1 when he is not breathing.
+var breath_ratio: float=-1.0
+## The lantern under the open umbrella is lit.
+var lantern_lit: bool=false
 var time: float=0.0
+var breath_clock: float=0.0
 var front: Node2D
 ## Draws the afterimages as solid shapes in his colour (art/silhouette.gdshader).
 var trail: Node2D
@@ -87,7 +96,9 @@ func clear_effects() -> void:
 	recovery_left=0
 	accumulated_distance=0
 	charge_ratio=-1.0
-	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints]: list.clear()
+	breath_ratio=-1.0
+	lantern_lit=false
+	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints,motes]: list.clear()
 	queue_redraw()
 	if is_instance_valid(trail): trail.queue_redraw()
 	if is_instance_valid(front): front.queue_redraw()
@@ -146,10 +157,50 @@ func glint(at: Vector2) -> void:
 func charge(ratio: float) -> void:
 	charge_ratio=ratio
 
-## The drawing cut: a long line along the path and a delayed flash.
-func iaido(at: Vector2,facing: int) -> void:
-	cut_lines.append({"from":at+Vector2(-facing*10,-30),"to":at+Vector2(facing*150,-30),"life":.32,"max":.32})
+## The drawing cut: a long line along the path and a delayed flash. A cold one (Frozen Cut) leaves
+## frost hanging along it.
+func iaido(at: Vector2,facing: int,cold: bool=false) -> void:
+	cut_lines.append({"from":at+Vector2(-facing*10,-30),"to":at+Vector2(facing*150,-30),"life":.32,"max":.32,"color":SPIRIT if cold else slash_colour})
+	if cold:
+		for index in 18: _mote(at+Vector2(facing*(index*9.0-6.0),-30+_scatter()*16.0),Vector2(facing*24.0*_chance(),-16.0-26.0*_chance()),.5+.4*_chance(),SPIRIT if index%3 else Color.WHITE)
 	slashes.append({"at":at+Vector2(facing*14,-30),"facing":facing,"from":-.35,"to":.35,"radius":70.0,"life":.16,"max":.16,"heavy":true})
+
+## The Shadow Step's cut: one thin line from where the dash began to where it ended.
+func shadow_line(from: Vector2,to: Vector2) -> void:
+	cut_lines.append({"from":from+Vector2(0,-28),"to":to+Vector2(0,-28),"life":.22,"max":.22,"color":slash_colour})
+
+## A Falling Cut that struck something: sparks fly down from the point as he springs up.
+func spring(at: Vector2) -> void:
+	flashes.append({"at":at,"life":.11})
+	for index in 8:
+		var angle: float=.2+index*(PI-.4)/7.0
+		particles.append({"at":at,"velocity":Vector2.from_angle(angle)*(110+index%3*35),"life":.24,"max":.24,"color":spark_colour if index%2 else Color.WHITE})
+	while particles.size()>64: particles.pop_front()
+
+## The Healing Breath: light gathers around him as the ratio goes from 0 to 1; -1 ends it.
+func breathe(ratio: float) -> void:
+	breath_ratio=ratio
+
+## A health seal has returned.
+func restored(at: Vector2) -> void:
+	sparks.append({"at":at+Vector2(0,-28),"life":.34,"max":.34})
+	for index in 16: _mote(at+Vector2(_scatter()*20.0,-6.0-40.0*_chance()),Vector2(_scatter()*26.0,-46.0-50.0*_chance()),.7+.5*_chance(),JADE if index%4 else Color.WHITE)
+	shed_petals(at+Vector2(0,-40))
+
+## The warm light of the lantern on the bride's umbrella.
+func lantern(lit: bool) -> void:
+	lantern_lit=lit
+
+func _mote(at: Vector2,velocity: Vector2,seconds: float,colour: Color) -> void:
+	motes.append({"at":at,"velocity":velocity,"life":seconds,"max":seconds,"color":colour})
+	while motes.size()>72: motes.pop_front()
+
+## Repeatable scatter, 0..1 and -1..1.
+func _chance() -> float:
+	serial+=1
+	return fposmod(sin(serial*12.9898)*43758.5453,1.0)
+
+func _scatter() -> float: return _chance()*2.0-1.0
 
 ## A perfect parry: a white ring, sparks, and cherry petals shaken loose to drift down.
 func parry_spark(at: Vector2) -> void:
@@ -171,19 +222,27 @@ func shed_petals(at: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	if get_parent().health.dead:
-		if not afterimages.is_empty() or not slashes.is_empty() or charge_ratio>=0 or not petals.is_empty(): clear_effects()
+		if not afterimages.is_empty() or not slashes.is_empty() or charge_ratio>=0 or breath_ratio>=0 or not petals.is_empty() or not motes.is_empty(): clear_effects()
 		return
 	time+=delta
 	if dashing: dash_age+=delta
 	else: recovery_left=maxf(0,recovery_left-delta)
+	if breath_ratio>=0:
+		# Light is drawn in from around him, thicker toward the end of the breath.
+		breath_clock+=delta
+		while breath_clock>.05:
+			breath_clock-=lerpf(.05,.025,breath_ratio)
+			var from: Vector2=Vector2.from_angle(_chance()*TAU)*Vector2(44,34)
+			_mote(get_parent().global_position+Vector2(4,-26)+from,-from*1.7,.5,JADE if serial%3 else Color.WHITE)
 	# Nothing to show and nothing shown last frame: no redraw at all (most of the time).
-	var showing: bool=dashing or recovery_left>0 or charge_ratio>=0 or not (afterimages.is_empty() and particles.is_empty() and flashes.is_empty() and slashes.is_empty() and sparks.is_empty() and cut_lines.is_empty() and petals.is_empty() and glints.is_empty())
+	var showing: bool=dashing or recovery_left>0 or charge_ratio>=0 or breath_ratio>=0 or lantern_lit or not (motes.is_empty() and afterimages.is_empty() and particles.is_empty() and flashes.is_empty() and slashes.is_empty() and sparks.is_empty() and cut_lines.is_empty() and petals.is_empty() and glints.is_empty())
 	if not showing and not _shown_last:
 		return
 	_shown_last=showing
-	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints]:
+	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints,motes]:
 		for item in list: item.life-=delta
 	for particle in particles: particle.at+=particle.velocity*delta
+	for mote in motes: mote.at+=mote.velocity*delta
 	for petal in petals:
 		# Light, swaying fall: a little gravity, air drag, and a sideways flutter.
 		petal.velocity.y=minf(52.0,petal.velocity.y+120.0*delta)
@@ -198,6 +257,7 @@ func _physics_process(delta: float) -> void:
 	cut_lines=cut_lines.filter(func(c: Dictionary) -> bool: return c.life>0)
 	petals=petals.filter(func(p: Dictionary) -> bool: return p.life>0)
 	glints=glints.filter(func(g: Dictionary) -> bool: return g.life>0)
+	motes=motes.filter(func(m: Dictionary) -> bool: return m.life>0)
 	queue_redraw()
 	trail.queue_redraw()
 	front.queue_redraw()
@@ -230,12 +290,25 @@ func _draw() -> void:
 			var angle: float=time*3.0+index*TAU/6.0
 			draw_rect(Rect2(centre+Vector2.from_angle(angle)*radius-Vector2(1.5,1.5),Vector2(3,3)),Color(colour,.8))
 		if ready: draw_circle(centre,4+sin(time*28)*1.5,Color(GOLD,.6))
+	if breath_ratio>=0:
+		# A light grows behind him, and the circle on the ground closes as the breath fills.
+		var at: Vector2=get_parent().global_position+Vector2(2,-1)
+		for k in 3: draw_circle(at+Vector2(0,-26),(20+k*13)*(.7+.3*breath_ratio),Color(JADE,(.05+.09*breath_ratio)*(1.0-k*.2)))
+		draw_set_transform(at,0.0,Vector2(1.0,.28))
+		draw_circle(Vector2.ZERO,40,Color(JADE,.1+.12*breath_ratio))
+		draw_arc(Vector2.ZERO,40,-PI*.5,-PI*.5+TAU*breath_ratio,32,Color(JADE,.9),3.0)
+		draw_set_transform(Vector2.ZERO)
+	if lantern_lit:
+		var glow: Vector2=get_parent().global_position+Vector2(get_parent().facing*28,-62)
+		var beat: float=1.0+.06*sin(time*7.0)
+		draw_circle(glow,26*beat,Color(LANTERN,.10))
+		draw_circle(glow,15*beat,Color(LANTERN,.16))
 
 func _draw_front() -> void:
 	for cut in cut_lines:
 		var weight: float=cut.life/cut.max
 		front.draw_line(cut.from,cut.to,Color(BLADE,weight),3.0*weight+1.0)
-		front.draw_line(cut.from+Vector2(0,2),cut.to+Vector2(0,2),Color(slash_colour,weight*.8),1.0)
+		front.draw_line(cut.from+Vector2(0,2),cut.to+Vector2(0,2),Color(cut.color,weight*.8),1.0)
 	for item in slashes:
 		_draw_crescent(item)
 	for spark in sparks:
@@ -259,6 +332,10 @@ func _draw_front() -> void:
 		front.draw_line(glint.at-Vector2(reach,0),glint.at+Vector2(reach,0),Color(1,1,1,weight),1.0)
 		front.draw_line(glint.at-Vector2(0,reach),glint.at+Vector2(0,reach),Color(1,1,1,weight),1.0)
 		front.draw_rect(Rect2(glint.at-Vector2(1,1),Vector2(2,2)),Color(slash_colour.lightened(.4),weight))
+	for mote in motes:
+		var weight: float=mote.life/mote.max
+		var side: float=3.0 if mote.max>.6 or mote.color!=Color.WHITE else 2.0
+		front.draw_rect(Rect2(mote.at.floor(),Vector2(side,side)),Color(mote.color,minf(1.0,weight*2.0)))
 	for petal in petals:
 		var alpha: float=clampf(petal.life/(petal.max*.35),0.0,1.0)
 		var colour: Color=petal.color

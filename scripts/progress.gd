@@ -15,19 +15,20 @@ const DEFAULT_SETTINGS: Dictionary = {"music":.55,"sfx":.75,"shake":true,"flashe
 ## The Old Ronin's looks (res://identity/<id>.tres), in the order the pause menu offers them.
 ## "skin" is the chosen one; "skins" lists the looks earned so far, kept across journeys.
 const SKINS: Array[String] = ["ronin","ronin_young","ronin_shadow"]
-## Skills the Old Ronin learns, in the order the bosses teach them.
-const SKILL_IDS: Array[String] = ["air_dash","wall_jump","spirit_slash","double_jump"]
-## Defeating a boss teaches one skill: boss id -> skill id.
-const SKILL_FROM_BOSS: Dictionary = {"kagemaru":"air_dash","tetsu_oni":"wall_jump","chochin":"spirit_slash","yukiko":"double_jump"}
-const SKILL_NAMES: Dictionary = {"air_dash":"Air Dash","wall_jump":"Wall Jump","spirit_slash":"Spirit Slash","double_jump":"Double Jump"}
+## Skills the Old Ronin learns, in order: most from the stones on the first stretch of the road, the
+## last four from the guardians (scripts/skills.gd describes them all).
+const SKILL_IDS: Array[String] = RoninSkills.ORDER
+## Defeating a guardian teaches one skill: boss id -> skill id.
+const SKILL_FROM_BOSS: Dictionary = RoninSkills.FROM_BOSS
 ## Each mini-boss leaves a lasting gift: an extra health seal, or a larger Ki bar.
 const REWARD_FROM_BOSS: Dictionary = {"jorogumo":"seal","karasu_tengu":"ki","kappa":"seal","kamaitachi":"ki","wanyudo":"seal"}
 const STANDARD_SEALS: int = 5
 const RELAXED_SEALS: int = 8
 const BASE_KI: float = 100.0
 const KI_PER_VESSEL: float = 25.0
-## Schema 5: the five-region samurai road. Schemas 1-4 (the courier city) migrate on load.
-const SAVE_VERSION: int = 5
+## Schema 6: twelve skills, eight of them from stones. Schema 5 (four skills, all from guardians)
+## and schemas 1-4 (the courier city) migrate on load.
+const SAVE_VERSION: int = 6
 var checkpoint_room: String=RoninWorld.START_ROOM
 var checkpoint_position:=CHECKPOINTS[RoninWorld.START_ROOM]
 var keepsakes: Array[String]=[]
@@ -141,6 +142,25 @@ func _sync_skills() -> bool:
 			skills.append(skill)
 			learned=true
 	return learned
+## Learns whatever the stones of a room teach that he does not know yet (he is leaving it, or a save
+## stands beyond it), so a skill can never be missed. Returns the new ones.
+func learn_stones(room_id: String,up_to_x: float=INF) -> Array[String]:
+	var fresh: Array[String]=[]
+	for object: Array in RoninWorld.all_rooms().get(room_id,{}).get("objects",[]):
+		if object[0]!="stone" or object[1].x>up_to_x or skills.has(object[2]): continue
+		skills.append(object[2])
+		fresh.append(object[2])
+	if not fresh.is_empty(): changed.emit(); save_game()
+	return fresh
+## The stones a loaded journey has already walked past: those of every room before the furthest one
+## he has seen, and those before the shrine he stands at.
+func _stones_behind_him() -> void:
+	var furthest: int=RoninWorld.ROUTE.find(checkpoint_room)
+	for id in visited: furthest=maxi(furthest,RoninWorld.ROUTE.find(id))
+	for boss: String in SKILL_FROM_BOSS:
+		if flags.has(boss+"_defeated"): furthest=maxi(furthest,RoninWorld.ROUTE.find(boss+"_arena" if boss!="tetsu_oni" else "tetsu_arena"))
+	for index in maxi(furthest,0): learn_stones(RoninWorld.ROUTE[index])
+	learn_stones(checkpoint_room,checkpoint_position.x)
 func collect(id: String) -> bool:
 	if not KEEPSAKES.has(id) or keepsakes.has(id): return false
 	keepsakes.append(id)
@@ -188,7 +208,7 @@ func _atomic_write(path: String,data: Dictionary) -> bool:
 func _valid(data: Dictionary) -> bool:
 	# JSON numbers are floats; Array.has() is type-sensitive, numeric equality is not.
 	var version=data.get("version")
-	if not (version is float or version is int) or not int(version) in [1,2,3,4,5] or float(version)!=int(version) or not data.get("checkpoint_room") is String: return false
+	if not (version is float or version is int) or not int(version) in [1,2,3,4,5,6] or float(version)!=int(version) or not data.get("checkpoint_room") is String: return false
 	if not data.get("completed") is bool: return false
 	# Courier-era saves (schema 1-3) always carried the dash permit flag.
 	if int(version)<4 and not data.get("dash") is bool: return false
@@ -279,6 +299,7 @@ func apply(data: Dictionary) -> bool:
 		if checkpoint_position.distance_to(CHECKPOINTS[checkpoint_room])>100:
 			checkpoint_position=CHECKPOINTS[checkpoint_room]
 	_sync_skills()
+	_stones_behind_him()
 	changed.emit()
 	return true
 func set_setting(key: String,value: Variant) -> void:

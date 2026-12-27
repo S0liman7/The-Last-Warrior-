@@ -1,17 +1,24 @@
 extends PlayerState
-## Spirit Slash (learned from the third boss): a crescent of Ki thrown forward. Costs Ki.
+## Spirit Slash: a crescent of Ki thrown forward. It leaves the blade a moment into the swing; until
+## then up or down still turns the press into a kunai or a breath, and nothing has been spent.
 const SLASH:=preload("res://scripts/spirit_slash.gd")
 @export var speed: float=760.0
 @export var lifetime: float=0.55
 @export var damage: int=2
 @export var recovery: float=0.3
+var thrown: bool=false
 
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
-	p.spend_ki(p.skill_ki_cost)
+	thrown=false
 	p.velocity.x*=.2
 	p.katana.deactivate()
-	p.visual.play_anim(&"attack_1",true)
+	p.visual.play_anim(&"attack_1" if p.is_on_floor() else &"attack_air",true)
+
+func _throw() -> void:
+	var p=player
+	thrown=true
+	p.spend_ki(p.skill_ki_cost)
 	var slash=SLASH.new()
 	slash.direction=p.facing
 	slash.speed=speed
@@ -26,4 +33,10 @@ func physics_update(delta: float) -> void:
 	var p=player
 	p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*delta)
 	p.fall(delta)
+	if not thrown:
+		var meant: String=_skill_move(not p.is_on_floor())
+		if meant!="Skill":
+			if not _ki_move("skill",meant): settle()
+		elif elapsed>=p.aim_grace: _throw()
+		return
 	if elapsed>=recovery: settle()

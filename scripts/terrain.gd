@@ -23,7 +23,7 @@ func _ready() -> void:
 	collider.shape=shape
 	add_child(collider)
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	if region in [0,2] and dimensions.y>=55 and not (interior and dimensions.x>=120):
+	if region in [0,2] and dimensions.y>=55 and not (interior and dimensions.x>=120) and not _palisade():
 		var blades:=Node2D.new()
 		blades.name="Grass"
 		blades.material=grass_material
@@ -33,9 +33,33 @@ func _ready() -> void:
 func _hash(i: int) -> float:
 	return fposmod(sin(float(i*131+decoration_seed)*12.9898)*43758.5453,1.0)
 
+## A tall, narrow wall in the forest is a palisade of bamboo poles, not a pillar of earth.
+func _palisade() -> bool:
+	return region==0 and dimensions.x<50 and dimensions.y>=100
+
+func _draw_palisade(p: Dictionary) -> void:
+	var w: float=dimensions.x
+	var h: float=dimensions.y
+	draw_rect(Rect2(0,4,w,h-6),p.top.darkened(.55))
+	var poles: int=int(w/8.0)
+	var wide: float=w/poles
+	for k in poles:
+		var x: float=k*wide
+		var top: float=[0.0,5.0,2.0,7.0][k%4]
+		var pole: Color=p.trim.darkened(.08*(k%2))
+		draw_rect(Rect2(x,top,wide-1,h-top-[0.0,4.0,1.0,5.0][k%4]),pole)
+		draw_rect(Rect2(x,top,2,h-top-4),p.edge.darkened(.05))
+		draw_rect(Rect2(x+wide-3,top,2,h-top-4),p.top)
+		for y in range(16+k*9,int(h)-8,34): draw_rect(Rect2(x,y,wide-1,2),p.top.darkened(.4))
+	for y in [14.0,h*.5,h-22.0]:
+		draw_rect(Rect2(-2,y,w+4,6),Color("c9a46a"))
+		draw_rect(Rect2(-2,y+2,w+4,1),Color("8a6a3c"))
+		draw_rect(Rect2(-2,y+5,w+4,1),Color("8a6a3c"))
+
 func _draw() -> void:
 	var p: Dictionary=RoninWorld.region(region)
-	if dimensions.y<55: _draw_thin(p)
+	if _palisade(): _draw_palisade(p)
+	elif dimensions.y<55: _draw_thin(p)
 	else: _draw_block(p)
 	for span: Rect2 in ice_spans:
 		var from: float=maxf(0.0,span.position.x-position.x)

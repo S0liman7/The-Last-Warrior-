@@ -29,8 +29,12 @@ const ANIMATIONS: Array=[
 	["attack_1",10,36.0,false],["attack_2",10,36.0,false],["attack_3",12,32.0,false],["attack_air",9,32.0,false],
 	["heavy_charge",6,12.0,true],["heavy_attack",12,28.0,false],
 	["parry",7,20.0,false],["hurt",5,20.0,false],["death",13,16.0,false],
+	# The skills. The game picks the frames of the falling cut and the slam from what he is doing.
+	["rising_cut",10,30.0,false],["falling_cut",10,18.0,false],["slam",12,20.0,false],
+	["throw",7,28.0,false],["throw_air",7,28.0,false],["heal",8,7.0,true],["glide",6,9.0,true],
 	# The first cut drawn straight from the scabbard, and movement with the blade put away.
 	["draw_cut",10,36.0,false],
+	["throw_sheathed",7,28.0,false],["throw_air_sheathed",7,28.0,false],["glide_sheathed",6,9.0,true],
 	["walk_sheathed",12,24.0,true],["run_sheathed",16,36.0,true],["run_start_sheathed",3,30.0,false],
 	["turn_sheathed",4,26.0,false],["stop_sheathed",6,24.0,false],
 	["edge_sheathed",8,11.0,true],["edge_back_sheathed",8,11.0,true],
@@ -157,13 +161,14 @@ func _build_frames() -> void:
 ##  leaves the hilt even while the sword is sheathed.  roll: the whole body turns over (drop
 ##  keeps it on the ground, saya_length draws the scabbard in).
 ##  blade: how much of the blade is out of the scabbard (1 is all of it).
+##  umbrella: how far the paper umbrella in his far hand is open (0 for none).  kunai: he holds one.
 func base(over: Dictionary={}) -> Dictionary:
 	var p: Dictionary={"crouch":0.0,"hip_x":0.0,"lean":.04,"f_foot":Vector2(6,0),"b_foot":Vector2(-6,0),
 		"f_hand":Vector2(8,-25),"b_hand":Vector2(-1,-27),"f_bend":1.0,"b_bend":1.0,
 		"f_pitch":0.0,"b_pitch":0.0,"f_hem":Vector2.ZERO,"b_hem":Vector2.ZERO,
 		"twist":0.0,"breath":0.0,"nod":Vector2.ZERO,"beard":Vector2.ZERO,"saya":0.0,"out":0.0,"free":false,"roll":0.0,"drop":0.0,"saya_length":1.0,
 		"sword":"hand","sword_angle":.78,"sword_layer":"front","two_hand":false,"blade":1.0,
-		"sway":0.0,"lift":0.0,"blink":false,"ground_grip":Vector2.ZERO}
+		"sway":0.0,"lift":0.0,"blink":false,"ground_grip":Vector2.ZERO,"umbrella":0.0,"kunai":false}
 	for key: String in over: p[key]=over[key]
 	return p
 
@@ -172,7 +177,10 @@ func pose_for(name: String,i: int,t: float) -> Dictionary:
 	return _sheathed(call("pose_"+name.trim_suffix("_sheathed"),i,t))
 
 ## Animations with nothing under his feet.
-const AIRBORNE: Array[String]=["jump","fall","attack_air","wall_slide"]
+const AIRBORNE: Array[String]=["jump","fall","attack_air","wall_slide","glide","throw_air"]
+## Animations that plant the blade in the ground on purpose: the end of the Falling Cut, and the
+## Healing Breath on one knee.
+const PLANTED: Array[String]=["falling_cut","heal"]
 ## Length from the hand to the tip of the drawn blade.
 const BLADE_REACH: float=37.5
 
@@ -180,7 +188,7 @@ const BLADE_REACH: float=37.5
 ## along the ground instead of going through it. In the air the blade may hang below his feet, but
 ## it is drawn shorter where it would be cut off by the edge of the frame.
 func _blade_clear(p: Dictionary,name: String) -> Dictionary:
-	if p.sword!="hand" or p.blade<1.0 or sin(p.sword_angle)<=0.0: return p
+	if p.sword!="hand" or p.blade<1.0 or name in PLANTED or sin(p.sword_angle)<=0.0: return p
 	var hand: float=p.f_hand.y
 	if name in AIRBORNE:
 		if hand+BLADE_REACH*sin(p.sword_angle)>3.0: p.blade=clampf(((3.0-hand)/sin(p.sword_angle)-3.5)/34.0,.4,1.0)
@@ -254,9 +262,11 @@ func draw_ronin(c,p: Dictionary) -> void:
 	if p.roll!=0.0:
 		c.turn=p.roll
 		c.pivot=roll_centre(p)
+	if p.umbrella>0.0: umbrella(c,r.b_ha,p)
 	hair_tail(c,r.head,p)
 	arm(c,r.b_sh,r.b_el,r.b_ha,true,p)
 	if not p.two_hand: c.disc(r.b_ha,2.0,C.skin_shade)
+	if p.kunai: kunai(c,r.b_ha)
 	leg(c,r.b_hip,r.b_kn,r.b_an,r.b_ft,p.b_pitch,p.b_hem,true)
 	scabbard(c,p)
 	if p.sword=="hand" and p.sword_layer=="behind": sword(c,r.f_ha,p.sword_angle,p.blade)
@@ -280,6 +290,47 @@ func hair_tail(c,h: Vector2,p: Dictionary) -> void:
 	c.stroke(h+Vector2(-3,-7),tip,2.7,1.1,C.hair_shade)
 	c.stroke(h+Vector2(-3,-7),tip+Vector2(1,-1.5),1.9,.7,C.hair)
 	c.line(h+Vector2(-4,-4),tip+Vector2(.5,-.5),C.hair_deep)
+
+## The lantern bride's paper umbrella, held up in the far hand: a ribbed dome with a pale ring, and
+## a small lantern hanging from its rim.
+func umbrella(c,grip: Vector2,p: Dictionary) -> void:
+	var tilt: float=p.sway*.03
+	var top: Vector2=grip+Vector2(0,-29).rotated(tilt)
+	c.stroke(grip+Vector2(0,5).rotated(tilt),top,.9,.9,C.brown)
+	var half: float=lerpf(8.0,28.0,p.umbrella)
+	var deep: float=lerpf(22.0,17.0,p.umbrella)
+	# The dome from rim to rim, then its scalloped lower edge.
+	var dome: Array=[]
+	var ring: Array=[]
+	const RIBS: int=8
+	for k in RIBS*2+1:
+		var a: float=PI+PI*k/(RIBS*2.0)
+		dome.append(top+Vector2(cos(a)*half,deep+sin(a)*deep).rotated(tilt))
+	for k in range(RIBS-1,0,-1):
+		var x: float=lerpf(-half,half,float(k)/RIBS)
+		dome.append(top+Vector2(x,deep+(1.6 if k%2==0 else -1.4)).rotated(tilt))
+	c.poly(dome,C.scarf)
+	for k in RIBS*2+1:
+		var a: float=PI+PI*k/(RIBS*2.0)
+		ring.append(top+Vector2(cos(a)*half*.72,deep+sin(a)*deep*.72+.5).rotated(tilt))
+	for k in ring.size()-1: c.stroke(ring[k],ring[k+1],1.5,1.5,C.kimono)
+	# Ribs run from the tip to the rim; the side away from the light is darker.
+	for k in range(1,RIBS):
+		var x: float=lerpf(-half,half,float(k)/RIBS)
+		c.line(top+Vector2(0,1).rotated(tilt),top+Vector2(x,deep-1.0-absf(x)*.02).rotated(tilt),C.scarf_dark)
+	c.stroke(top+Vector2(0,-1).rotated(tilt),top+Vector2(0,1.5).rotated(tilt),1.3,1.6,C.lacquer)
+	if p.umbrella<.95: return
+	var hook: Vector2=top+Vector2(half-3.0,deep).rotated(tilt)
+	var swing: Vector2=Vector2(p.sway*.5,7.5)
+	c.line(hook,hook+swing*.5,C.lacquer)
+	c.disc(hook+swing,2.9,Color("ffcf6b"))
+	c.disc(hook+swing+Vector2(-.4,-.3),1.5,Color("fff3c4"))
+	c.line(hook+swing+Vector2(-1.5,-3),hook+swing+Vector2(1.5,-3),C.lacquer)
+
+## A throwing blade held in the far hand, point forward.
+func kunai(c,at: Vector2) -> void:
+	c.stroke(at+Vector2(1,-.5),at+Vector2(4,-1.5),.7,.7,C.brown_dark)
+	c.poly([at+Vector2(4,-3),at+Vector2(11,-2.6),at+Vector2(4,.2)],C.steel)
 
 func arm(c,sh: Vector2,el: Vector2,ha: Vector2,back: bool,p: Dictionary) -> void:
 	var fill: Color=C.kimono_shade if back else C.kimono
@@ -812,6 +863,95 @@ func pose_death(i: int,_t: float) -> Dictionary:
 		[8.4,{"crouch":14.4,"lean":.74,"f_foot":Vector2(8,0),"b_foot":Vector2(-14,-1),"b_pitch":1.0,"f_hand":Vector2(14,-14),"sword_angle":1.3,"b_hand":Vector2(8,-11),"blink":true,"sway":2.0}],
 		[10.2,{"crouch":18.0,"lean":1.18,"f_foot":Vector2(2,0),"b_foot":Vector2(-13,0),"b_pitch":.8,"f_hand":Vector2(20,-6),"b_hand":Vector2(14,-5),"sword":"ground","ground_grip":Vector2(26,-2),"sword_angle":.25,"blink":true,"sway":2.5,"lift":-2.0}],
 		[12.0,{"crouch":21.0,"lean":1.42,"f_foot":Vector2(-4,0),"b_foot":Vector2(-13,0),"f_hand":Vector2(25,-3),"b_hand":Vector2(19,-2),"sword":"ground","ground_grip":Vector2(33,-2),"sword_angle":.05,"blink":true,"sway":3.0,"lift":-3.0}]],float(i))
+
+# The skills --------------------------------------------------------------------------------------
+func pose_rising_cut(i: int,_t: float) -> Dictionary:
+	# Coiled low with the blade behind him, then the whole body goes up with one cut.
+	return _strike([
+		{"hand":Vector2(-6,-21),"angle":2.78,"crouch":8.0,"lean":.32,"hip_x":-1.0,"twist":-2.6,"f_foot":Vector2(9,0),"b_foot":Vector2(-9,0),"b_pitch":.4,"sway":1.0,"b_hand":Vector2(9,-26)},
+		{"hand":Vector2(-3,-18),"angle":2.55,"crouch":8.6,"lean":.3,"hip_x":.6,"twist":-1.2,"f_foot":Vector2(9,0),"b_foot":Vector2(-9,0),"b_pitch":.6,"sway":.4,"b_hand":Vector2(6,-28)},
+		{"hand":Vector2(17,-25),"angle":.42,"smear":true,"crouch":2.0,"lean":.16,"hip_x":2.0,"twist":1.4,"f_foot":Vector2(8,-7),"f_pitch":.3,"b_foot":Vector2(-9,-1),"b_pitch":.9,"sway":-1.6,"lift":-2.6,"b_hand":Vector2(-6,-27),"beard":Vector2(-1.0,1.4),"b_hem":Vector2(-.6,1.4)},
+		{"hand":Vector2(19,-39),"angle":-.5,"smear":true,"crouch":-1.6,"lean":.02,"hip_x":2.4,"twist":2.8,"f_foot":Vector2(9,-14),"f_pitch":.4,"b_foot":Vector2(-7,-2),"b_pitch":1.05,"sway":-1.4,"lift":-3.6,"b_hand":Vector2(-9,-27),"beard":Vector2(-.6,2.0),"b_hem":Vector2(0,1.8),"f_hem":Vector2(-.4,1.0)},
+		{"hand":Vector2(13,-51),"angle":-1.28,"smear":true,"crouch":-3.4,"lean":-.1,"hip_x":1.8,"twist":2.8,"f_foot":Vector2(9.5,-17),"f_pitch":.45,"b_foot":Vector2(-5,-3),"b_pitch":1.1,"f_bend":-1.0,"sway":-.6,"lift":-3.4,"b_hand":Vector2(-11,-28),"beard":Vector2(0,1.8),"b_hem":Vector2(0,1.8),"f_hem":Vector2(0,1.0)},
+		{"hand":Vector2(7,-51.5),"angle":-1.92,"smear":true,"crouch":-3.6,"lean":-.14,"hip_x":1.2,"twist":2.2,"f_foot":Vector2(9.5,-17.5),"f_pitch":.45,"b_foot":Vector2(-4.5,-4),"b_pitch":1.1,"f_bend":-1.0,"sway":.4,"lift":-2.2,"b_hand":Vector2(-12,-30),"beard":Vector2(.4,1.2),"b_hem":Vector2(0,1.2)},
+		{"hand":Vector2(6,-51.5),"angle":-2.04,"crouch":-3.2,"lean":-.13,"hip_x":1.0,"twist":1.8,"f_foot":Vector2(9.2,-16.5),"f_pitch":.4,"b_foot":Vector2(-4.8,-5),"b_pitch":1.0,"f_bend":-1.0,"sway":1.2,"lift":-1.0,"b_hand":Vector2(-12.4,-32),"beard":Vector2(.8,.6)},
+		{"hand":Vector2(7,-51),"angle":-1.86,"crouch":-2.6,"lean":-.08,"hip_x":.6,"twist":1.4,"f_foot":Vector2(9,-15),"f_pitch":.35,"b_foot":Vector2(-5,-7),"b_pitch":.9,"f_bend":-1.0,"sway":1.0,"lift":.2,"b_hand":Vector2(-12.4,-34),"beard":Vector2(.6,0)},
+		{"hand":Vector2(9,-48),"angle":-1.34,"crouch":-1.8,"lean":-.02,"hip_x":.2,"twist":1.0,"f_foot":Vector2(8.6,-13),"f_pitch":.3,"b_foot":Vector2(-5.4,-8.6),"b_pitch":.8,"sway":.2,"lift":1.0,"b_hand":Vector2(-12.2,-36),"beard":Vector2(.4,-.4)},
+		{"hand":Vector2(8,-41),"angle":-.8,"crouch":-1.2,"lean":.03,"twist":.8,"f_foot":Vector2(8.5,-11),"f_pitch":.3,"b_foot":Vector2(-6,-8.4),"b_pitch":.7,"sway":-.4,"lift":1.6,"b_hand":Vector2(-12,-38),"beard":Vector2(.2,-.6)}],i)
+
+func pose_falling_cut(i: int,_t: float) -> Dictionary:
+	# 0-1 the hang: both hands turn the blade straight down. 2-5 the drop. 6-9 the landing.
+	match i:
+		0: return base({"f_hand":Vector2(9,-47),"sword_angle":-.2,"two_hand":true,"crouch":-3.0,"lean":.02,"f_foot":Vector2(8,-15),"f_pitch":.5,"b_foot":Vector2(-3,-13),"b_pitch":.9,"twist":.6,"sway":-.6,"lift":1.6,"beard":Vector2(0,-.4)})
+		1: return base({"f_hand":Vector2(9,-45),"sword_angle":.95,"two_hand":true,"crouch":-3.4,"lean":.08,"f_foot":Vector2(7,-17),"f_pitch":.6,"b_foot":Vector2(-3,-15),"b_pitch":1.0,"twist":.8,"sway":-.2,"lift":3.0,"beard":Vector2(.4,-1.4),"smear":{"hand":Vector2(9,-47),"angle":-.2}})
+		6: return base({"f_hand":Vector2(15,-31),"sword_angle":1.66,"two_hand":true,"crouch":12.0,"lean":.36,"hip_x":-1.0,"f_foot":Vector2(11,0),"b_foot":Vector2(-11,0),"b_pitch":.9,"nod":Vector2(0,1.4),"sway":-1.0,"lift":6.0,"beard":Vector2(.6,-2.6)})
+		7: return base({"f_hand":Vector2(15,-30.6),"sword_angle":1.66,"two_hand":true,"crouch":12.6,"lean":.38,"hip_x":-1.0,"f_foot":Vector2(11,0),"b_foot":Vector2(-11,0),"b_pitch":.9,"nod":Vector2(0,1.6),"sway":.6,"lift":0.0,"beard":Vector2(.4,.4)})
+		8: return base({"f_hand":Vector2(14,-32),"sword_angle":1.3,"two_hand":true,"crouch":8.0,"lean":.26,"hip_x":-.4,"f_foot":Vector2(10,0),"b_foot":Vector2(-10,0),"b_pitch":.5,"nod":Vector2(0,.8),"sway":.8,"lift":-1.0,"beard":Vector2(.4,.4)})
+		9: return base({"f_hand":Vector2(11,-27),"sword_angle":.92,"crouch":4.0,"lean":.13,"f_foot":Vector2(9,0),"b_foot":Vector2(-8,0),"b_pitch":.2,"b_hand":Vector2(-2,-26),"twist":.6,"sway":-.4,"lift":-.4})
+	var a: float=(i-2)*TAU/4.0
+	return base({"f_hand":Vector2(7.5,-33.6),"sword_angle":1.57+.012*sin(a),"two_hand":true,"crouch":-2.6,"lean":.12,"hip_x":-.6,"f_foot":Vector2(8.5,-19+.5*sin(a)),"f_pitch":.75,"b_foot":Vector2(-6,-17+.5*sin(a+2.0)),"b_pitch":1.15,"twist":1.0,"nod":Vector2(.6,1.0),
+		"sway":1.4*sin(a+1.2),"lift":10.0+1.4*sin(a),"beard":Vector2(1.2+.9*sin(a),-4.6+.6*cos(a)),"f_hem":Vector2(.8*sin(a),-3.0),"b_hem":Vector2(.8*sin(a+2.0),-3.0),"saya":.1*sin(a)})
+
+func pose_slam(i: int,_t: float) -> Dictionary:
+	# 0-2 the blade goes up over his head. 3-4 he drops with it. 5-11 it splits the ground.
+	match i:
+		0: return base({"f_hand":Vector2(9,-46),"sword_angle":-.9,"two_hand":true,"crouch":-2.0,"lean":.02,"f_foot":Vector2(8,-12),"f_pitch":.4,"b_foot":Vector2(-5,-9),"b_pitch":.8,"twist":-.2,"sway":-.6,"lift":.6})
+		1: return base({"f_hand":Vector2(3,-54),"sword_angle":-1.9,"two_hand":true,"crouch":-3.2,"lean":-.08,"f_foot":Vector2(9,-15),"f_pitch":.4,"b_foot":Vector2(-5,-13),"b_pitch":1.0,"twist":-1.0,"sway":-.2,"lift":1.0,"smear":{"hand":Vector2(9,-46),"angle":-.9}})
+		2: return base({"f_hand":Vector2(-2,-55),"sword_angle":-2.55,"two_hand":true,"crouch":-3.8,"lean":-.18,"f_foot":Vector2(10,-17),"f_pitch":.4,"b_foot":Vector2(-6,-15),"b_pitch":1.1,"twist":-1.6,"sway":.6,"lift":1.2,"beard":Vector2(.8,.4),"smear":{"hand":Vector2(3,-54),"angle":-1.9}})
+		3,4:
+			var a: float=(i-3)*PI
+			return base({"f_hand":Vector2(1,-55),"sword_angle":-2.35+.03*cos(a),"two_hand":true,"crouch":-3.0,"lean":.1,"f_foot":Vector2(10,-16+.5*cos(a)),"f_pitch":.6,"b_foot":Vector2(-7,-15-.5*cos(a)),"b_pitch":1.2,"twist":-1.0,"nod":Vector2(.8,.8),
+				"sway":1.2*cos(a),"lift":10.5+1.2*cos(a),"beard":Vector2(1.4+.6*cos(a),-4.8),"f_hem":Vector2(.8*cos(a),-3.0),"b_hem":Vector2(-.8*cos(a),-3.0),"saya":.1*cos(a)})
+		5: return _strike([{},{},{},{},{"hand":Vector2(16,-44),"angle":-.7},{"hand":Vector2(19,-14),"angle":.36,"smear":true,"two_hand":true,"crouch":12.0,"lean":.56,"hip_x":3.0,"twist":2.2,"f_foot":Vector2(16,0),"b_foot":Vector2(-13,0),"b_pitch":1.0,"nod":Vector2(0,1.4),"sway":-2.0,"lift":8.0,"beard":Vector2(-1.0,-3.4)}],5)
+	return between([
+		[6.0,{"f_hand":Vector2(18,-11),"sword_angle":.3,"two_hand":true,"crouch":13.6,"lean":.62,"hip_x":3.0,"twist":2.2,"f_foot":Vector2(16,0),"b_foot":Vector2(-13,0),"b_pitch":1.0,"nod":Vector2(0,1.8),"sway":.8,"lift":1.0,"beard":Vector2(1.0,.4)}],
+		[8.0,{"f_hand":Vector2(18,-12),"sword_angle":.32,"two_hand":true,"crouch":13.0,"lean":.58,"hip_x":2.8,"twist":2.0,"f_foot":Vector2(16,0),"b_foot":Vector2(-13,0),"b_pitch":.9,"nod":Vector2(0,1.6),"sway":1.4,"lift":-1.6,"beard":Vector2(1.4,.6)}],
+		[10.0,{"f_hand":Vector2(15,-20),"sword_angle":.56,"two_hand":true,"crouch":7.0,"lean":.32,"hip_x":1.4,"twist":1.2,"f_foot":Vector2(13,0),"b_foot":Vector2(-10,0),"b_pitch":.5,"sway":.2,"lift":-.6}],
+		[11.2,{"f_hand":Vector2(10,-24.4),"sword_angle":.8,"crouch":2.2,"lean":.09,"twist":.7,"f_foot":Vector2(9,0),"b_foot":Vector2(-7.6,0),"sway":-.8,"b_hand":Vector2(-3,-26.4)}]],float(i))
+
+## The far arm whips a kunai forward; `air` puts his legs in a jump instead of on the ground.
+func _throw(i: int,air: bool) -> Dictionary:
+	var keys: Array=[
+		{"b_hand":Vector2(-13,-41),"b_bend":-1.0,"twist":-1.6,"lean":-.06,"hip_x":-1.2,"kunai":true,"sway":-.4},
+		{"b_hand":Vector2(-9,-49),"b_bend":-1.0,"twist":-2.4,"lean":-.1,"hip_x":-1.6,"kunai":true,"sway":-.6,"lift":-.4},
+		{"b_hand":Vector2(23,-43),"twist":-3.2,"lean":.3,"hip_x":3.4,"sway":-2.6,"lift":1.4,"beard":Vector2(-1.4,0)},
+		{"b_hand":Vector2(23.5,-37),"twist":-3.4,"lean":.34,"hip_x":3.8,"sway":-2.0,"lift":1.0,"beard":Vector2(-.8,0)},
+		{"b_hand":Vector2(20,-30),"twist":-2.6,"lean":.28,"hip_x":3.0,"sway":.6,"beard":Vector2(.8,0)},
+		{"b_hand":Vector2(10,-27),"twist":-1.0,"lean":.14,"hip_x":1.2,"sway":1.0,"beard":Vector2(.6,0)},
+		{"b_hand":Vector2(2,-26.4),"twist":.2,"lean":.07,"hip_x":.4,"sway":-.4}]
+	var p: Dictionary=base(keys[i])
+	var weight: float=[.4,.6,1.0,1.0,.8,.5,.2][i]
+	if air:
+		p.crouch=-1.2
+		p.f_foot=Vector2(8.5,-10.0)
+		p.f_pitch=.3
+		p.b_foot=Vector2(-7.0-3.0*weight,-7.5)
+		p.b_pitch=.7+.3*weight
+		p.lift+=1.8
+	else:
+		p.crouch=1.6+2.6*weight
+		p.f_foot=Vector2(8.0+4.0*weight,0)
+		p.b_foot=Vector2(-7.0-2.0*weight,0)
+		p.b_pitch=.6*weight
+	# The sword waits behind him, out of the way of the throw.
+	p.f_hand=Vector2(-3.0-2.0*weight,-24.0)
+	p.sword_angle=2.62
+	return p
+
+func pose_throw(i: int,_t: float) -> Dictionary: return _throw(i,false)
+func pose_throw_air(i: int,_t: float) -> Dictionary: return _throw(i,true)
+
+func pose_heal(_i: int,t: float) -> Dictionary:
+	# Down on one knee with the blade planted before him and both hands on the hilt; he breathes.
+	var breath: float=(1-cos(t*TAU))*.5
+	return base({"f_hand":Vector2(16.5,-35.5-breath*.4),"sword_angle":1.6,"two_hand":true,"crouch":13.6-breath*.9,"lean":.2-breath*.03,"hip_x":-2.4,"f_foot":Vector2(9,0),"b_foot":Vector2(-13,-1),"b_pitch":1.0,
+		"breath":breath*1.6,"nod":Vector2(1.4,2.6-breath*.6),"blink":true,"twist":.6,"sway":sin(t*TAU-.8)*1.0,"lift":-1.0+breath*1.6,"beard":Vector2(.4+sin(t*TAU-1.2)*.5,0)})
+
+func pose_glide(_i: int,t: float) -> Dictionary:
+	# He hangs from the paper umbrella and lets the air carry him, legs trailing.
+	var a: float=t*TAU
+	return base({"umbrella":1.0,"b_hand":Vector2(4,-57+.4*sin(a)),"b_bend":-1.0,"crouch":-3.4+.4*sin(a),"lean":.1+.03*sin(a-.6),"hip_x":-1.6,"f_foot":Vector2(4.5+.6*sin(a-.8),-3.5),"f_pitch":.6,"b_foot":Vector2(-7.5+.8*sin(a-1.2),-5.5),"b_pitch":1.0,
+		"f_hand":Vector2(9.5,-27.5),"sword_angle":.92,"twist":-.8,"sway":1.2*sin(a-.5),"lift":4.4+.9*sin(a-1.0),"beard":Vector2(.6+.6*sin(a-.8),-1.6),"f_hem":Vector2(-.6+.6*sin(a),-1.4),"b_hem":Vector2(-.8+.6*sin(a-.6),-1.4),"saya":.05*sin(a)})
 
 # --- The sheathed stance ----------------------------------------------------------------------
 ## The same pose with the katana in its scabbard and the near hand resting on the hilt, unless the

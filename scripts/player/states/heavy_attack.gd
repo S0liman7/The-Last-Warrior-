@@ -13,6 +13,9 @@ extends PlayerState
 @export var knockback: float=320.0
 @export var stagger: float=45.0
 @export var hit_stop: float=0.08
+## Frozen Cut: seconds an ordinary enemy stays frozen, and what a guardian's stagger gains.
+@export var chill: float=1.8
+@export var chill_stagger: float=15.0
 var phase: String="charge"
 var charge: float=0.0
 var phase_start: float=0.0
@@ -72,10 +75,14 @@ func _release() -> void:
 	hit.stagger=stagger
 	hit.kind="heavy"
 	hit.freeze=hit_stop
+	var cold: bool=p.has_skill("frozen_cut")
+	if cold:
+		hit.chill=chill
+		hit.stagger+=chill_stagger
 	p.katana.activate(Vector2(hitbox_offset.x*p.facing,hitbox_offset.y),hitbox_size,hit)
 	p.invulnerable_left=maxf(p.invulnerable_left,release_time)
 	p.effects.charge(-1)
-	p.effects.iaido(p.global_position,p.facing)
+	p.effects.iaido(p.global_position,p.facing,cold)
 	# The drawing cut is the ronin's fastest move: it leaves afterimages like the dash.
 	p.effects.ghosting=true
 	p.visual.play_anim(&"heavy_attack",true)

@@ -58,9 +58,10 @@ func slash(from: Vector2,to: Vector2,color: Color,seconds: float=.4) -> void:
 func crescent(at: Vector2,facing: int,radius: float,color: Color,seconds: float=.2) -> void:
 	_add({"kind":"crescent","at":at,"velocity":Vector2.ZERO,"life":seconds,"color":color,"radius":radius,"facing":facing})
 
-## A spirit flame that rises from a fallen guardian and flies into the ronin: its reward.
-func orb(from: Vector2,to: Vector2,color: Color,seconds: float=1.4) -> void:
-	_add({"kind":"orb","at":from,"from":from,"to":to,"velocity":Vector2.ZERO,"life":seconds,"color":color})
+## A spirit flame that rises from a fallen guardian (or a stone) and flies into the ronin, wherever
+## he has gone meanwhile if `follow` is given.
+func orb(from: Vector2,to: Vector2,color: Color,seconds: float=1.4,follow: Node2D=null) -> void:
+	_add({"kind":"orb","at":from,"from":from,"to":to,"velocity":Vector2.ZERO,"life":seconds,"color":color,"follow":weakref(follow) if follow!=null else null})
 
 func clear() -> void:
 	bits.clear()
@@ -82,6 +83,8 @@ func _process(delta: float) -> void:
 		elif bit.kind=="orb":
 			# Rises first, then curves down into the ronin.
 			var progress: float=1.0-clampf(bit.life/bit.span,0,1)
+			var ronin=bit.follow.get_ref() if bit.follow!=null else null
+			if ronin!=null: bit.to=ronin.position+Vector2(0,-30)
 			var lift: Vector2=(bit.from+bit.to)*.5+Vector2(0,-160)
 			var a: Vector2=bit.from.lerp(lift,progress)
 			var b: Vector2=lift.lerp(bit.to,progress)

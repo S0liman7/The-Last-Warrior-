@@ -54,9 +54,11 @@ func warning(name: String) -> String:
 		"debris":"The keep is coming down. Watch the burning marks.",
 		"desperation":"ZAN. The demon's final cut crosses the whole summit. Parry it, or fall."}[name]
 
+func guarding() -> bool: return state=="attack" and action=="guard"
+
 func accepts_directional_hit(direction: Vector2) -> bool:
 	# In his guard stance he turns a frontal cut aside, and answers it.
-	if state=="attack" and action=="guard" and direction.x*facing< -.1:
+	if guarding() and direction.x*facing< -.1:
 		if not guard_countered:
 			guard_countered=true
 			counter_left=.12

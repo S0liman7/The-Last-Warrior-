@@ -9,6 +9,8 @@ signal hazard_requested(spec: Dictionary)
 ## Seconds an enemy reels after an Iaido Strike breaks its guard.
 @export var guard_break_stun: float=0.7
 var stun_left: float=0
+## Seconds of ice left on it (a Frozen Cut): it stands stock still until the ice cracks.
+var frozen_left: float=0
 @onready var health: CourierHealth=$Health
 @onready var strike: DeliveryStrike=$Strike
 var kind: String:
@@ -121,9 +123,12 @@ func _physics_process(delta: float) -> void:
 		# room, so is this enemy (a retry or any revive), with its hurtbox switched back on.
 		if is_instance_valid(player) and not player.health.dead and not player.locked and player.get_parent()==get_parent(): resume_encounter()
 		else: return
-	age+=delta
+	if frozen_left<=0: age+=delta
 	clock+=delta
 	block_flash=maxf(0,block_flash-delta)
+	if frozen_left>0:
+		frozen_left-=delta
+		if frozen_left<=0 or health.dead: _thaw()
 	if health.dead:
 		if clock>.6: queue_free()
 		return
@@ -165,7 +170,22 @@ func on_hit(hit: HitData) -> void:
 	# Heavier cuts push further; an Iaido Strike also breaks the guard and staggers.
 	if health.dead: return
 	if hit.knockback>0: velocity.x=hit.direction.x*maxf(100.0,hit.knockback*.7)
-	if hit.guard_break: stun(guard_break_stun,hit.direction.x*maxf(120.0,hit.knockback*.6))
+	if hit.guard_break: stun(maxf(guard_break_stun,hit.chill),hit.direction.x*maxf(120.0,hit.knockback*.6))
+	# Thrown into the air, or held up there by an air cut, it cannot act until it is about to land.
+	var lift: float=hit.launch
+	if lift<=0 and not is_on_floor(): lift=hit.hold_up
+	if lift>0 and not flying():
+		velocity.y=-lift
+		if state=="hurt": hurt_left=maxf(hurt_left,lift/1450.0*2.0)
+	if hit.chill>0:
+		frozen_left=hit.chill
+		Sound.play("freeze",-10,1.2)
+
+func _thaw() -> void:
+	frozen_left=0
+	Sound.play("stone_crack",-14,1.7)
+	var fx=effects()
+	if fx!=null: fx.burst(position+profile.body_center,Color("d8f1ff"),12,170)
 
 func _hurt(_amount: int,direction: Vector2) -> void:
 	if health.dead: return

@@ -16,6 +16,9 @@ signal ki_changed(value: float,maximum: float)
 ## A Ki move was pressed without enough Ki; the HUD flashes the bar.
 signal ki_short
 signal parried(at: Vector2)
+## The Earth Breaker struck the ground here; and a breath gave back a health seal.
+signal slammed(at: Vector2)
+signal healed(at: Vector2)
 
 @export_group("Run")
 @export var move_speed: float=245.0
@@ -64,9 +67,12 @@ signal parried(at: Vector2)
 ## Seconds after letting go of a wall in which a jump still kicks off it.
 @export var wall_coyote_time: float=0.10
 @export_group("Forgiveness")
-## Seconds a dash, cut or parry pressed too early is remembered (mid-swing, mid-freeze, or just
-## before the dash is ready), so a good press is never lost.
+## Seconds a dash, cut, parry, skill or heavy press made too early is remembered (mid-swing,
+## mid-freeze, or just before the dash is ready), so a good press is never lost.
 @export var action_buffer_time: float=0.10
+## Seconds after a cut or a skill button in which up or down still counts. Fingers never press two
+## keys in the same instant.
+@export var aim_grace: float=0.05
 ## A head that clips the corner of a platform slides around it, up to this many pixels.
 @export var corner_nudge: int=8
 ## A jump or dash that only just misses a ledge steps up onto it, up to this many pixels.
@@ -80,6 +86,9 @@ signal parried(at: Vector2)
 @export var ki_per_parry: float=25.0
 @export var heavy_ki_cost: float=25.0
 @export var skill_ki_cost: float=30.0
+@export var kunai_ki_cost: float=8.0
+@export var heal_ki_cost: float=60.0
+@export var slam_ki_cost: float=25.0
 
 @onready var health: CourierHealth=$Health
 @onready var hurtbox: DeliveryHurtbox=$Hurtbox
@@ -96,6 +105,10 @@ var jump_buffer: float=0.0
 var leaping: bool=false
 ## Presses remembered for a moment: action name to seconds left (see wants()).
 var action_buffer: Dictionary={}
+## Where he aimed with each press: up (-1), down (1) or straight ahead (0); and the seconds left in
+## which a direction can still join it.
+var action_aim: Dictionary={}
+var aim_open: Dictionary={}
 ## The wall he has just let go of (-1 left, 1 right) and the seconds left to kick off it.
 var wall_side: float=0.0
 var wall_coyote: float=0.0
@@ -107,6 +120,7 @@ var parry_cooldown_left: float=0.0
 var invulnerable_left: float=0.0
 var air_dashes: int=1
 var air_jumps: int=1
+var air_rises: int=1
 var combo_left: float=0.0
 var combo_next: int=0
 ## Whether the current cut has struck anything yet.
@@ -149,6 +163,14 @@ func input_x() -> float:
 	# Sticks act like keys: any tilt past the dead zone is a full, predictable run.
 	return signf(Input.get_axis("move_left","move_right"))
 
+## Whether he aims a technique up (-1), down (1) or straight ahead (0).
+func aim_y() -> int:
+	return Controls.aim_y()
+
+## The aim that belongs to the last press of a button, even if he has let go of the direction since.
+func aim_of(action: String) -> int:
+	return int(action_aim.get(action,0))
+
 func pressed(action: String) -> bool:
 	# A key held together with the Windows key belongs to Windows: Shift is the dash, and
 	# Win+Shift+S (a screenshot) must not throw him forward.
@@ -166,6 +188,10 @@ func wants(action: String) -> bool:
 ## Uses up a remembered press.
 func take(action: String) -> void:
 	action_buffer.erase(action)
+
+## True while up or down can still join a press.
+func aim_undecided(action: String) -> bool:
+	return aim_open.has(action) and aim_of(action)==0
 
 func wants_dash(cancelling: bool=false) -> bool:
 	return wants("dash") and dash_available(cancelling)
@@ -205,12 +231,23 @@ func consume_jump() -> void:
 func has_skill(id: String) -> bool:
 	return Progress.has_skill(id)
 
+## The second jump, the air dash and the Rising Cut are ready again: he landed, touched a wall, or
+## struck something with a Falling Cut.
+func refresh_air_moves() -> void:
+	air_dashes=1
+	air_jumps=1
+	air_rises=1
+
+## What every Ki move costs, for the HUD and the Skills page.
+func ki_costs() -> Dictionary:
+	return {"iaido":heavy_ki_cost,"spirit_slash":skill_ki_cost,"kunai":kunai_ki_cost,"healing_breath":heal_ki_cost,"earth_breaker":slam_ki_cost}
+
 ## `cancelling` is for the moves that may break into a dash themselves (the Iaido charge and the
 ## riposte after a parry).
 func dash_available(cancelling: bool=false) -> bool:
 	if health.dead or locked or dash_cooldown_left>0: return false
 	if fsm.state_name in ["Dash","Hurt","Dead"]: return false
-	if not cancelling and fsm.state_name in ["HeavyAttack","Parry","Skill"]: return false
+	if not cancelling and fsm.state_name in ["HeavyAttack","Parry","Skill","GroundSlam"]: return false
 	return is_on_floor() or (has_skill("air_dash") and air_dashes>0)
 
 ## False from the moment a dash is spent until it is ready again (the scarf's colour shows it).
@@ -228,13 +265,17 @@ func dash_direction() -> Vector2:
 func parry_ready() -> bool:
 	return parry_cooldown_left<=0 and not health.dead and not locked
 
-func skill_ready() -> bool:
-	return has_skill("spirit_slash") and ki>=skill_ki_cost and not health.dead and not locked
-
 func wall_slide_ready() -> bool:
 	if not has_skill("wall_jump") or is_on_floor() or not is_on_wall() or velocity.y<0: return false
 	var wall_dir: float=-signf(get_wall_normal().x)
-	return input_x()==wall_dir
+	return input_x()==wall_dir and not _sealed_wall()
+
+## The gates of a duel and the borders of a room give no hold (the "sealed" group, see Room).
+func _sealed_wall() -> bool:
+	for index in get_slide_collision_count():
+		var hit:=get_slide_collision(index)
+		if absf(hit.get_normal().x)>.7 and hit.get_collider() is Node and hit.get_collider().is_in_group("sealed"): return true
+	return false
 
 func add_ki(amount: float) -> void:
 	var before: float=ki
@@ -254,6 +295,8 @@ func make_cut_hit(cut: KatanaCut) -> HitData:
 	var hit:=HitData.make(cut.damage,Vector2(facing,0),self,true)
 	hit.knockback=cut.knockback
 	hit.stagger=cut.stagger
+	hit.launch=cut.launch
+	hit.hold_up=cut.hold_up
 	hit.kind="cut"
 	hit.freeze=cut.hit_stop
 	return hit
@@ -280,8 +323,7 @@ func _physics_process(delta: float) -> void:
 	if locked and not health.dead: return
 	if is_on_floor():
 		coyote=coyote_time
-		air_dashes=1
-		air_jumps=1
+		refresh_air_moves()
 		leaping=false
 		peak_y=position.y
 	else:
@@ -293,8 +335,15 @@ func _physics_process(delta: float) -> void:
 	for action: String in action_buffer.keys():
 		action_buffer[action]-=delta
 		if action_buffer[action]<=0: action_buffer.erase(action)
-	for action: String in ["dash","attack","parry"]:
-		if pressed(action): action_buffer[action]=action_buffer_time
+	for action: String in aim_open.keys():
+		if action_aim[action]==0: action_aim[action]=aim_y()
+		aim_open[action]-=delta
+		if aim_open[action]<=0: aim_open.erase(action)
+	for action: String in ["dash","attack","parry","skill","heavy"]:
+		if pressed(action):
+			action_buffer[action]=action_buffer_time
+			action_aim[action]=aim_y()
+			aim_open[action]=aim_grace
 	var room=get_parent()
 	surface_grip=room.surface_grip(position) if is_on_floor() and room.has_method("surface_grip") else 1.0
 	wind=room.wind_at(position+Vector2(0,-20)) if room.has_method("wind_at") else 0.0
@@ -359,7 +408,9 @@ func _on_moving_floor() -> bool:
 # --- Events ----------------------------------------------------------------------------------
 ## True while the ronin recovers from a cut that hit nothing (enemies and guardians punish it).
 func whiffing() -> bool:
-	if fsm==null or fsm.state_name!="Attack": return false
+	if fsm==null: return false
+	if fsm.state_name=="FallingCut": return fsm.current.phase=="land" and not cut_landed
+	if fsm.state_name!="Attack": return false
 	var attack=fsm.get_node_or_null("Attack")
 	return attack!=null and attack.cut!=null and attack.elapsed>=attack.cut.anticipation+attack.cut.active and not cut_landed
 
@@ -423,8 +474,7 @@ func reset_motion() -> void:
 	velocity=Vector2.ZERO
 	dash_cooldown_left=0.0
 	parry_cooldown_left=0.0
-	air_dashes=1
-	air_jumps=1
+	refresh_air_moves()
 	combo_left=0.0
 	airborne=false
 	leaping=false
@@ -470,8 +520,7 @@ func reset_player_state(at: Variant=null) -> void:
 	parry_cooldown_left=0.0
 	combo_left=0.0
 	combo_next=0
-	air_dashes=1
-	air_jumps=1
+	refresh_air_moves()
 	airborne=false
 	leaping=false
 	wind=0.0

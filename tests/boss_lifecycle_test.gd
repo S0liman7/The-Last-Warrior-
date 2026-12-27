@@ -442,7 +442,7 @@ func guardian(room_id: String,identity: String) -> void:
 		check(game.ui.banner.text.contains(banner) and not paused,identity+" reward: "+banner+", announced without pausing play")
 		check(game.player.health.maximum==progress.max_health() and is_equal_approx(game.player.max_ki,progress.max_ki()),identity+" reward raises the ronin's maximum at once")
 	elif not skill.is_empty():
-		check(progress.has_skill(skill) and game.ui.banner.text.contains(str(progress.SKILL_NAMES[skill]).to_upper()) and not paused,identity+" reward: the "+skill+" skill, announced without pausing play")
+		check(progress.has_skill(skill) and game.ui.skill_card.visible and game.ui.skill_card.skill==skill and not paused,identity+" reward: the "+skill+" skill, shown on its card without pausing play")
 	else:
 		await frames(40)
 		check(paused and game.ui.mode=="cutscene" and game.ui.cutscene_stage.panels.size()==4,"Kurogane's defeat plays the ending cutscene")

@@ -12,6 +12,8 @@ func generate() -> void:
 		"katana_1":.17,"katana_2":.18,"katana_3":.24,"katana_hit":.2,"iaido_charge":.55,"ki_ready":.4,
 		"iaido":.42,"parry":.7,"parry_whiff":.13,"parry_stun":.35,"wall_jump":.2,"wall_slide":.32,
 		"ronin_death":1.0,"spirit_slash":.5,"ki_empty":.14,
+		# The Healing Breath (drawn in, then answered) and the paper umbrella.
+		"breath":1.0,"heal":.95,"umbrella":.3,
 		# The guardians: shared cues, then attack sounds.
 		"boss_intro":1.6,"boss_warning":.22,"boss_phase":1.4,"boss_hit":.16,"boss_down":2.2,
 		"kunai":.22,"smoke":.5,"fire_burst":.6,"freeze":.7,"blizzard":1.6,"kanji_slash":.9}
@@ -100,6 +102,26 @@ func _write(id: String,duration: float) -> void:
 				value=(band*1.4+shimmer)*sin(minf(1,f*1.3)*PI)*exp(-t*2)
 			"ki_empty":
 				value=sin(TAU*(180-60*f)*t)*.35*(1-f)*minf(1,t*300)
+			"breath":
+				# One long breath drawn in: soft air that opens and closes over a very low hum.
+				low=lerpf(low,noise,lerpf(.03,.16,sin(f*PI)))
+				value=low*1.5*pow(sin(f*PI),1.4)+sin(TAU*(98+14*f)*t)*.07*sin(f*PI)
+			"heal":
+				# Three warm bowl tones, one opening after another.
+				var bowls: float=0.0
+				for k in 3:
+					var from: float=k*.09
+					if t<from: continue
+					var tone: float=[523.25,659.26,783.99][k]
+					var g: float=t-from
+					bowls+=(sin(TAU*tone*g)+sin(TAU*tone*2.01*g)*.35+sin(TAU*tone*3.03*g)*.12)*exp(-g*4.2)*minf(1,g*90)*.2
+				value=bowls
+			"umbrella":
+				# Oiled paper snapping open: a dry crackle and a soft thump of caught air.
+				low=lerpf(low,noise,.35)
+				band=low-high_prev
+				high_prev=lerpf(high_prev,low,.18)
+				value=band*1.9*exp(-t*20)*(.6+.4*signf(sin(t*420)))+sin(TAU*(150-190*t)*t)*exp(-t*16)*.6
 			"boss_intro":
 				# Two taiko strikes, then a temple gong blooming underneath.
 				var drum: float=0.0

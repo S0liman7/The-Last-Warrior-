@@ -30,6 +30,10 @@ const AMBIENT_LIFE:=preload("res://scripts/world/ambient_life.gd")
 ## The arena's walkable span between its two gates.
 const ARENA_LEFT: float=364.0
 const ARENA_RIGHT: float=1700.0
+## The arena gates: 250 px of lattice, and above it a seal of talismans that nobody can leap over.
+const GATE_TOP: float=390.0
+## Gates and room borders reach this high, and give no hold to climb by (the "sealed" group).
+const SKY: float=-1200.0
 ## Physics layer of the invisible floor only guardians stand on (over collapsed floor).
 const BOSS_FLOOR_LAYER: int=1024
 var id: String = RoninWorld.START_ROOM
@@ -155,10 +159,9 @@ func build(room_id: String) -> void:
 		boss.defeated.connect(_on_boss_defeated)
 		add_child(boss)
 		# The far gate is locked from the start; the near one closes when the duel begins.
-		arena_gates.append(_wall(Rect2(1700,390,24,250)))
+		arena_gates.append(_sealed(1700))
 	# Back and forward boundaries exist beyond the transition strips.
-	_wall(Rect2(-45,-300,30,room_size.y+600))
-	_wall(Rect2(room_size.x+15,-300,30,room_size.y+600))
+	for x in [-45.0,room_size.x+15]: _wall(Rect2(x,SKY,30,room_size.y+300-SKY)).add_to_group("sealed")
 	queue_redraw()
 
 func _spawn_object(spec: Array) -> Node2D:
@@ -190,6 +193,12 @@ func spawn_enemy(kind: String,at: Vector2) -> Node:
 	enemy.shot_requested.connect(spawn_shot)
 	add_child(enemy)
 	return enemy
+
+## An arena gate: a wall from the floor to the sky that cannot be climbed.
+func _sealed(x: float) -> StaticBody2D:
+	var gate:=_wall(Rect2(x,SKY,24,640-SKY))
+	gate.add_to_group("sealed")
+	return gate
 
 func _wall(rect: Rect2) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -291,7 +300,7 @@ func _physics_process(delta: float) -> void:
 		var player = get_tree().get_first_node_in_group("player")
 		if is_instance_valid(player) and not player.locked and not player.health.dead and player.position.x > 470:
 			encounter = true
-			arena_gates.append(_wall(Rect2(340,390,24,250)))
+			arena_gates.append(_sealed(340))
 			# A fall during the duel must return the ronin inside the arena, never behind its gate.
 			if player.safe_position.x<ARENA_LEFT+60: player.safe_position=Vector2(maxf(player.position.x,480.0),player.position.y)
 			boss.awaken()
@@ -388,10 +397,18 @@ func checkpoint_near(at: Vector2,reach: float=74) -> Node2D:
 		if object.kind=="checkpoint" and absf(object.position.x-at.x)<reach and absf(object.position.y-at.y)<60: return object
 	return null
 
+## The stone he is passing, however high he jumps over it (its technique comes back to him).
+func stone_near(at: Vector2,reach: float=36.0) -> Node2D:
+	for object in objects:
+		if object.kind=="stone" and absf(object.position.x-at.x)<reach: return object
+	return null
+
 func nearest_object(at: Vector2) -> Node2D:
 	var nearest: Node2D
 	var distance := 82.0
 	for object in objects:
+		# A stone needs no key: walking past it is enough.
+		if object.kind=="stone": continue
 		# During a duel, nothing beyond the arena gates can be read or used.
 		if encounter and is_instance_valid(boss) and not boss.health.dead and (object.position.x<ARENA_LEFT or object.position.x>ARENA_RIGHT): continue
 		if object.kind=="charm" and (Progress.flags.has(object.id) or _walled_off(at,object.position)): continue
@@ -423,7 +440,19 @@ func _draw() -> void:
 	for wall in arena_gates:
 		var shape_node: CollisionShape2D=wall.get_child(0)
 		var x: float=shape_node.position.x
-		_draw_lattice(x-12,390,640)
+		_draw_lattice(x-12,GATE_TOP,640)
+		_draw_seal(x)
+
+## Above the gate: a thread of light with paper talismans, fading into the sky.
+func _draw_seal(x: float) -> void:
+	for k in 13:
+		var y: float=GATE_TOP-26-k*44
+		var fade: float=1.0-k/13.0
+		draw_line(Vector2(x,y+22),Vector2(x,y-22),Color(palette.accent,.34*fade),2.0)
+		if k%2: continue
+		draw_rect(Rect2(x-5,y-10,10,20),Color(.95,.91,.81,.75*fade))
+		draw_rect(Rect2(x-3,y-6,6,3),Color(.72,.22,.17,.8*fade))
+		draw_rect(Rect2(x-1,y-2,2,8),Color(.72,.22,.17,.8*fade))
 
 func _draw_lattice(x: float,top: float,bottom: float) -> void:
 	# A wooden arena gate bound with rope and paper talismans.
