@@ -498,3 +498,40 @@ The Old Ronin moves like a body with weight, the controls forgive near misses, a
 - The three title pictures in `docs/samurai/` and `docs/identity/` were taken again.
 - Release folder: `Game-Last-Warrior-2.3` (2.2.1 stays in `Game-Last-Warrior`). The Play shortcuts now open it.
 - Backup before the change: `Backups/Before-Version-2.3-20261226-224731.zip`.
+
+## Version 2.3.1: nothing floats (27 December 2026)
+
+Six screenshots showed scenery hanging in the air. The mistakes were in the room layouts and drawings of versions 2.0 and 2.1; version 2.3 had not changed them. Every room was then looked at as one long picture, and a new test now checks all of them.
+
+### In the screenshots
+
+- **Forest Edge:** the Iaido sign stood over the pit. It stands before the pit now. A see-through bamboo trunk ran across the whole screen, even over the soil. It is gone.
+- **Bell Courtyard:** the bell hung from a loose beam and a platform cut through it. Both bells now hang in a frame with posts and a roof. The stone lantern over the pit stands beside it.
+- **Snowbound Trail:** the jizo statue floated over the pit, snow hares ran on thin air, and the crowns of the pines were not joined to their trunks.
+- **Glacier Cliffs:** icicles and prayer flags hung from nothing, a sign covered a gate post, the pines in the distance had no ground, and the white mountain tops had no mountains. The frozen falls now come down from the cliff's edge.
+- **Everywhere:** the plate behind the room's name was a long, almost empty bar. It fits the name now.
+
+### Found in the other rooms
+
+- Over a pit: two groups of bamboo, a banner and the end of a wall at the Burning Gate, a lantern post in the Reed Marsh, frozen falls in the Howling Gorge.
+- Hanging from nothing: lantern strings, webs, cocoons, two more rows of icicles, the bell in the ogre's hall, the rope of the offering box, glowing planks and a loose rafter in the burning halls.
+- Standing in a gate: ten signs, lanterns, racks and second gates.
+- Drawn with gaps: anvil, cart, hanging lanterns, prayer boards, the steps and posts of the mountain path, the icicles of the cave mouth, the wounded retainer, the dojo's name board.
+- The stilt walls of the Lantern Village and the pillar of the ice chimney ended in the air. They stand on stilts and on a waist of clear ice, which are only drawn: the ronin still walks underneath. The boardwalks of the swamp got real legs.
+- Shafts of light ended in the air over every pit; moss and snow stuck out over the ends of blocks.
+
+### Also fixed
+
+- **Win+Shift+S made him dash.** Shift is the dash key, so taking a screenshot threw him forward. A key held together with the Windows key now belongs to Windows (`pressed()` in `scripts/player.gd`).
+- **The sword went through the ground** when he braked, turned, set off, walked and finished a cut, and it was cut off flat at the edge of its frame. `tools/generate_ronin.gd` now turns his wrist so that the blade rests on the ground. In the air it is drawn a little shorter where it would be cut off. Sixteen strips in each look were drawn again; hitboxes and timing are unchanged.
+- **His knee sank into the ground** after a long fall.
+- **The scarf flew ahead of him** for a moment after every dash. Air now brakes fast cloth much harder than slow cloth (`Fast Drag` on the `Scarf` node), so it stays behind him, and no joint can stretch.
+
+### How it stays fixed
+
+- `scripts/world/scenery.gd` (new) knows how wide the feet of each piece are and finds the ground, ledge or cliff around a point. The drawing code uses it to give bells, flags and lantern strings posts of the right length, so they follow when a platform moves.
+- `tests/scenery_test.gd` (new) checks every piece in all 27 rooms. It names the room and the piece. On version 2.3 it finds 28 misplaced pieces in 16 rooms.
+
+No platform, enemy, skill, damage value or save field was changed.
+
+**Tests:** 21 entry points, **2,198 assertions**, all passing.

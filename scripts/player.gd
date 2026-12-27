@@ -150,7 +150,9 @@ func input_x() -> float:
 	return signf(Input.get_axis("move_left","move_right"))
 
 func pressed(action: String) -> bool:
-	return action_block<=0.0 and not locked and Input.is_action_just_pressed(action)
+	# A key held together with the Windows key belongs to Windows: Shift is the dash, and
+	# Win+Shift+S (a screenshot) must not throw him forward.
+	return action_block<=0.0 and not locked and Input.is_action_just_pressed(action) and not Input.is_key_pressed(KEY_META)
 
 func chill(seconds: float) -> void:
 	if health.dead: return

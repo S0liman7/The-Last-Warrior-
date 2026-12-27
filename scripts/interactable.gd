@@ -91,7 +91,7 @@ func _traveller() -> void:
 		"kaede":Color("b8566a"),"ichiro":Color("e9e4d8"),"taro":Color("4a6b8a"),"hana":Color("6a5a8a"),"genzo":Color("4a3a30")}.get(id,Color("6e6a5a"))
 	if id=="kaede" and not Progress.flags.has("jorogumo_defeated"):
 		# Bound in a web cocoon against the bamboo, only her head free.
-		draw_line(Vector2(0,-130),Vector2(0,-60),Color(1,1,1,.4),1)
+		draw_line(Vector2(0,-position.y-80),Vector2(0,-60),Color(1,1,1,.4),1)
 		draw_colored_polygon(PackedVector2Array([Vector2(-12,-60),Vector2(12,-60),Vector2(14,-14),Vector2(0,-2),Vector2(-14,-14)]),Color("e6e2d6"))
 		for k in 5: draw_line(Vector2(-13,-54+k*10),Vector2(13,-50+k*10),Color("b8b2a2"),1)
 		draw_circle(Vector2(0,-66),7,skin)
@@ -101,6 +101,7 @@ func _traveller() -> void:
 	if id=="retainer":
 		# Wounded, sitting against a post.
 		draw_rect(Rect2(-30,-60,6,60),Color("3a2a22"))
+		draw_set_transform(Vector2(0,6))
 		draw_colored_polygon(PackedVector2Array([Vector2(-22,-6),Vector2(16,-6),Vector2(14,-30),Vector2(-20,-34)]),robe)
 		draw_rect(Rect2(-6,-16,26,8),Color("2b2226"))
 		draw_circle(Vector2(-12,-40),7,skin)
@@ -174,10 +175,13 @@ func _door(look: String) -> void:
 			draw_rect(Rect2(-4,-100,8,14),Color("f1e7cf"))
 			draw_circle(Vector2(0,-56),3,Color(.9,1,.6,.5+.4*sin(age*2)))
 		"mountain_path":
-			for k in 5: draw_rect(Rect2(-30+k*3,-k*14-10,60-k*6,10),Color("7d7a82").darkened(.08*k))
+			for k in 5:
+				var stone: Color=Color("7d7a82").darkened(.08*k)
+				draw_rect(Rect2(-30+k*3,-k*14-14,60-k*6,14),stone.darkened(.22))
+				draw_rect(Rect2(-30+k*3,-k*14-14,60-k*6,9),stone)
 			var red:=Color("b8392c")
-			draw_rect(Rect2(-34,-120,6,90),red)
-			draw_rect(Rect2(28,-120,6,90),red)
+			draw_rect(Rect2(-36,-120,6,120),red)
+			draw_rect(Rect2(30,-120,6,120),red)
 			draw_rect(Rect2(-42,-126,84,7),Color("2a1f2a"))
 			draw_rect(Rect2(-36,-110,72,5),red)
 		"reed_path":
@@ -191,7 +195,11 @@ func _door(look: String) -> void:
 		"ice_cave":
 			draw_colored_polygon(PackedVector2Array([Vector2(-40,0),Vector2(-36,-80),Vector2(-14,-108),Vector2(14,-108),Vector2(36,-80),Vector2(40,0)]),Color("1a2433"))
 			draw_polyline(PackedVector2Array([Vector2(-40,0),Vector2(-36,-80),Vector2(-14,-108),Vector2(14,-108),Vector2(36,-80),Vector2(40,0)]),Color("cfe9fb"),3)
-			for k in 7: draw_colored_polygon(PackedVector2Array([Vector2(-30+k*10,-96+absf(k-3)*6),Vector2(-24+k*10,-96+absf(k-3)*6),Vector2(-27+k*10,-80+absf(k-3)*6)]),Color("cfe9fb"))
+			for k in 7:
+				# Icicles along the arch itself, which slopes down on both sides.
+				var x: float=-30+k*10
+				var top: float=-108+maxf(absf(x)-14,0)*28.0/22.0
+				draw_colored_polygon(PackedVector2Array([Vector2(x-3,top),Vector2(x+3,top),Vector2(x,top+16+k%2*5)]),Color("cfe9fb"))
 		"store_door":
 			draw_rect(Rect2(-40,-110,80,110),Color("2a1a14"))
 			draw_rect(Rect2(-36,-104,34,104),Color("4a3424"))
@@ -218,11 +226,11 @@ func _gate() -> void:
 	draw_rect(Rect2(-40,-96,8,96),wood)
 	draw_rect(Rect2(32,-96,8,96),wood)
 	draw_rect(Rect2(-50,-104,100,10),wood.darkened(.2))
-	draw_rect(Rect2(-32,-86,64,86),Color("e9dfc6"))
+	draw_rect(Rect2(-32,-94,64,94),Color("e9dfc6"))
 	for k in 3: draw_rect(Rect2(-32,-80+k*26,64,2),Color("8a6a3c"))
-	draw_rect(Rect2(-1,-86,2,86),Color("8a6a3c"))
-	draw_rect(Rect2(-20,-122,40,16),Color("2b2420"))
-	draw_rect(Rect2(-16,-118,32,8),Color("e0b44a"))
+	draw_rect(Rect2(-1,-94,2,94),Color("8a6a3c"))
+	draw_rect(Rect2(-20,-119,40,16),Color("2b2420"))
+	draw_rect(Rect2(-16,-115,32,8),Color("e0b44a"))
 
 func _scroll() -> void:
 	if Progress.keepsakes.has(id): return

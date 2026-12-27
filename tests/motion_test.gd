@@ -456,6 +456,11 @@ func scarf_checks() -> void:
 	await frames(2)
 	check(not p.dash_ready() and scarf.spent==1.0 and scarf.shown_colour().s<bright*.7,"It fades the moment the dash is spent")
 	Input.action_release("dash")
+	var ahead: float=-99.0
+	for i in 24:
+		await frames(1)
+		ahead=maxf(ahead,(tail.at[tail.at.size()-1]-tail.at[0]).x)
+	check(ahead<0,"It stays behind him when the dash ends, and never flies ahead of him")
 	await until(func() -> bool: return p.dash_ready(),60)
 	await frames(2)
 	check(scarf.flash_left>0,"...and flashes when the dash is back")

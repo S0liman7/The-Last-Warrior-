@@ -1,4 +1,4 @@
-# Testing report (version 2.3, 26 December 2026)
+# Testing report (version 2.3.1, 27 December 2026)
 
 ## Automated checks: all passing
 
@@ -16,7 +16,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `samurai_enemy_test` | 47 / 47 (each of the ten enemy types beaten by input, with the new enemy tactics) |
 | `ronin_adventure_test` | 220 / 220 |
 | `boss_lifecycle_test` | 910 / 910 (five guardians and five mini-bosses) |
-| `boss_input_test` | all ten bosses beaten by input at normal health: nine on the first attempt, Chōchin on the third |
+| `boss_input_test` | all ten bosses beaten by input at normal health: eight or nine on the first attempt, Chōchin on the third (the bosses use chance, so one run in a few also needs a second attempt at another boss) |
 | `polish_update_test` | 90 / 90 (controller checks on the PlayStation layout) |
 | `menus_test` | 31 / 31 |
 | `expansion_test` | 95 / 95 |
@@ -25,8 +25,9 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `controls_test` | 87 / 87 |
 | `feel_test` | 17 / 17 |
 | `tactics_test` | 29 / 29 |
-| `motion_test` | 57 / 57 (new: how moving feels, the scarf, the wind, the comfort settings) |
-| **Total** | **2,108 assertions, 0 failures** |
+| `motion_test` | 58 / 58 (how moving feels, the scarf, the wind, the comfort settings) |
+| `scenery_test` | 89 / 89 (new: nothing floats in any of the 27 rooms, small animals, the sword's tip, Windows shortcuts) |
+| **Total** | **2,198 assertions, 0 failures** |
 
 **Are the bosses as hard as before?** The game is deterministic, so one won fight says little. For version 2.3 the same bot fought every boss twelve times with slightly different timing, in version 2.2 and in version 2.3:
 
@@ -63,6 +64,7 @@ The bosses are as hard as they were; the small differences from boss to boss are
 - **Controllers:** the PS4 layout, PlayStation prompts, rebinding, the dead zone, vibration, controls.cfg, "Map your controller" and the mapping it saves, hot-plugging, and menus driven by pad events. All sent as engine-level joypad events and simulated connect signals.
 - **Moving (version 2.3):** the jump's height and reach against the ones the levels were built for; every kindness to near misses, each with a check that it does not go too far; feet that match the ground; every new pose, and that none holds up a press; the scarf; the wind; the shake and flash settings; the F3 panel.
 - **Feel and tactics:** squash, stretch and the camera kick; guardians' choices (distance, habits, rhythm, chains, gaps, seeding), and enemy turn-taking, whiff punishes, leading archers, evading wolves, feints and ripostes.
+- **Scenery (version 2.3.1):** every sign, shrine, door, traveller, lantern, tree and wall stands on ground over its whole width; everything that hangs has posts, a ledge, a cliff or a hall to hang from; no platform cuts through a bell; signs and gates keep clear of each other; hares and frogs never land on air; no standing pose draws the sword below the ground; a key pressed with the Windows key is not a move.
 - **Side areas:** passages in and out, both hidden entrances, cracked walls (a standing wall blocks the charm), charms adding Ki per hit, characters before and after their mini-boss, the living scenery and the map.
 - **Menus:** the death screen, key rebinding (swaps, cancelling and reset), and the boss rush from start to results, with the story progress restored afterwards.
 

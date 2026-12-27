@@ -12,6 +12,9 @@ extends Node2D
 @export var gravity: float=430.0
 ## How strongly the air carries it along.
 @export var drag: float=5.2
+## Air brakes fast cloth much harder than slow cloth: this share of the speed is added to the drag, so
+## the scarf of a dash stays behind him instead of shooting ahead when he slows down.
+@export var fast_drag: float=.03
 ## A light breeze that is always there, from the way he faces (px/s).
 @export var breeze: float=36.0
 ## How much of the room's wind the cloth feels.
@@ -94,7 +97,7 @@ func _step(tail: Dictionary,delta: float) -> void:
 	for i in range(1,last+1):
 		var flow: Vector2=air-speed[i]
 		var beat: float=sin(time*(8.0+minf(flow.length(),700.0)*.022)-i*1.05+float(tail.spec.beat))
-		var pull: Vector2=Vector2(0,gravity)+flow*drag+flow.orthogonal()*beat*ripple*(float(i)/last)
+		var pull: Vector2=Vector2(0,gravity)+flow*minf(drag+flow.length()*fast_drag,28.0)+flow.orthogonal()*beat*ripple*(float(i)/last)
 		speed[i]=(speed[i]+pull*delta).limit_length(1100.0)
 		at[i]+=speed[i]*delta
 	# Cloth does not stretch: pull the joints back to their distance, starting from the knot.
@@ -110,6 +113,10 @@ func _step(tail: Dictionary,delta: float) -> void:
 				at[i]-=fix*.5
 				at[i-1]+=fix*.5
 	at[0]=_knot
+	# Whatever pull is left over at dash speed: no joint is ever further from the last than its gap.
+	for i in range(1,last+1):
+		var reach: Vector2=at[i]-at[i-1]
+		if reach.length()>gap: at[i]=at[i-1]+reach.normalized()*gap
 	# It lies on the ground instead of sinking into it.
 	if ronin.is_on_floor():
 		for i in range(1,last+1): at[i].y=minf(at[i].y,ronin.position.y-2.0)

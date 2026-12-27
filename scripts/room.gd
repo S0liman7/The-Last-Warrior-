@@ -410,11 +410,12 @@ func _draw() -> void:
 	var light: Color=palette.edge
 	for rect in data.spikes:
 		_draw_hazard_strip(rect)
-	# Each exit is framed by a pair of weathered posts with a hanging paper charm.
+	# Each exit is framed by a pair of weathered posts with a hanging paper charm, or by a torii.
 	for side in [0,1]:
-		if str(data.left if side==0 else data.right).is_empty(): continue
-		var x: float=82.0 if side==0 else room_size.x-82
-		var floor_y: float=float(data.get("exit_left_y" if side==0 else "exit_right_y",640.0))
+		var gate: Rect2=Scenery.exit_gate(data,side)
+		if not gate.has_area() or Scenery.torii_in(data,gate): continue
+		var x: float=gate.get_center().x
+		var floor_y: float=gate.end.y
 		draw_rect(Rect2(x-46,floor_y-128,10,128),dark)
 		draw_rect(Rect2(x+36,floor_y-128,10,128),dark)
 		draw_rect(Rect2(x-56,floor_y-136,112,10),Color(palette.trim,.9))

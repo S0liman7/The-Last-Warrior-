@@ -70,6 +70,13 @@ func _ridge(base_y: float,height: float,factor: float,colour: Color,frequency: f
 		line.append(Vector2(x,round(y/2)*2))
 	batch.under(line,720,colour)
 
+## The ground a far row of houses or trees stands on, filled down to the bottom of the screen, so
+## that they never hang in the air where a pit or a tall cliff opens the view below them.
+func _bank(base_y: float,factor: float,colour: Color) -> void:
+	var line:=PackedVector2Array()
+	for x in range(0,1300,20): line.append(Vector2(x,round((base_y+4.0*sin((x+scroll.x*factor)*.013+seed_value))/2)*2))
+	batch.under(line,720,colour)
+
 func _bamboo_stalk(x: float,top: float,width: float,colour: Color,node: Color) -> void:
 	batch.rect(Rect2(x,top,width,720-top),colour)
 	batch.rect(Rect2(x,top,max(1.0,width*.25),720-top),colour.lightened(.12))
@@ -160,11 +167,12 @@ func _temple(p: Dictionary) -> void:
 		_roof(Vector2(x,base-60),190,p.mid.darkened(.15))
 		for k in 3: batch.rect(Rect2(x-50+k*36,base-40,18,24),Color(p.accent,.35))
 		if i%3==1: _torii(Vector2(x+170,base+30),1.3,p.trim.darkened(.35))
+	_bank(586+_py(.12),.16,p.mid.darkened(.14))
 	# Near pines.
 	for i in 6:
 		var x: float=_px(i*290+_hash(i+5)*90,.34,1740,120)
 		var base: float=620+_py(.25)
-		batch.rect(Rect2(x-5,base-150,10,200),p.near)
+		batch.rect(Rect2(x-5,base-174,10,894-base),p.near)
 		for tier in 4:
 			var w: float=90-tier*16
 			var y: float=base-60-tier*34
@@ -219,12 +227,16 @@ func _snow(p: Dictionary) -> void:
 	var sun:=Vector2(900-scroll.x*.02,130+_py(.02))
 	batch.circle(sun,46,Color(1,1,1,.25))
 	batch.circle(sun,30,Color(1,1,1,.35))
-	# Snow-capped ranges.
-	_ridge(440,230,.03,p.far,.0035,seed_value)
+	# Snow-capped peaks, lit from the left, with their feet behind the first ridge.
 	for i in 8:
-		var x: float=_px(i*230+_hash(i)*60,.03,1840,100)
-		var y: float=230+_hash(i+5)*80+_py(.015)
-		batch.poly(PackedVector2Array([Vector2(x-40,y+40),Vector2(x,y),Vector2(x+40,y+40),Vector2(x+20,y+30),Vector2(x,y+40),Vector2(x-20,y+30)]),Color("ffffff"))
+		var x: float=_px(i*230+_hash(i)*60,.03,1840,240)
+		var y: float=170+_hash(i+5)*90+_py(.015)
+		var foot: float=250.0
+		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x,y+foot),Vector2(x-foot,y+foot)]),p.far.darkened(.05))
+		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x+foot,y+foot),Vector2(x,y+foot)]),p.far.darkened(.14))
+		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x,y+46),Vector2(x-14,y+32),Vector2(x-26,y+44),Vector2(x-42,y+42)]),Color("ffffff"))
+		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x+42,y+42),Vector2(x+28,y+36),Vector2(x+14,y+50),Vector2(x,y+46)]),Color("e3ebf3"))
+	_ridge(440,230,.03,p.far,.0035,seed_value)
 	_ridge(520,130,.07,p.mid,.006,seed_value+5)
 	# Snowy pine forest.
 	for i in 22:
@@ -234,6 +246,7 @@ func _snow(p: Dictionary) -> void:
 		batch.poly(PackedVector2Array([Vector2(x-26,base),Vector2(x+26,base),Vector2(x,base-h)]),p.near.lightened(.1))
 		batch.poly(PackedVector2Array([Vector2(x-12,base-h*.55),Vector2(x+12,base-h*.55),Vector2(x,base-h)]),Color("f3f7fb"))
 		batch.rect(Rect2(x-2,base,4,30),p.near)
+	_bank(614+_py(.13),.17,p.mid.lerp(p.fog,.42))
 	# Distant snowfall.
 	for i in 60:
 		var x: float=fposmod(i*53-time*20-scroll.x*.2,1300)-10
@@ -274,6 +287,7 @@ func _castle(p: Dictionary) -> void:
 			for k in 3:
 				var h: float=24+14*sin(time*6+i+k)
 				batch.poly(PackedVector2Array([Vector2(x-40+k*30,b-78),Vector2(x-30+k*30,b-78-h),Vector2(x-20+k*30,b-78)]),Color(p.accent,.85))
+	_bank(640+_py(.12),.15,p.mid.darkened(.3))
 	# Rising embers far off.
 	for i in 40:
 		var x: float=fposmod(i*71+sin(time+i)*20-scroll.x*.2,1300)-10

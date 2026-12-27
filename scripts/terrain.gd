@@ -93,11 +93,11 @@ func _draw_block(p: Dictionary) -> void:
 				var shift: int=32 if row%2 else 0
 				for x in range(-shift,int(w),64):
 					if x>0: draw_rect(Rect2(x,y,1,minf(30,h-y)),deep)
-					if _hash(x+row*17)>.82 and x>=0: draw_rect(Rect2(x+3,y+3,minf(56,w-x-6),minf(22,h-y-6)),ground.lightened(.06))
+					if _hash(x+row*17)>.82 and x>=0 and w-x>16: draw_rect(Rect2(x+3,y+3,minf(56,w-x-6),minf(22,h-y-6)),ground.lightened(.06))
 			draw_rect(Rect2(0,0,w,8),p.top)
 			draw_rect(Rect2(0,0,w,2),p.edge)
 			for x in range(0,int(w),46):
-				if _hash(x)>.55: draw_rect(Rect2(x,6,10+_hash(x+1)*16,3),Color("5f7a4a"))
+				if _hash(x)>.55: draw_rect(Rect2(x,6,minf(10+_hash(x+1)*16,w-x),3),Color("5f7a4a"))
 		2:
 			for i in int(w*h/2200.0):
 				var at:=Vector2(_hash(i)*w,12+_hash(i+11)*maxf(8,minf(h,200)-14))
@@ -111,7 +111,7 @@ func _draw_block(p: Dictionary) -> void:
 			# Snow cap with a scalloped lower edge and icicles off the sides.
 			draw_rect(Rect2(0,0,w,10),p.top)
 			for x in range(0,int(w),12):
-				draw_rect(Rect2(x,10,8,2+int(_hash(x)*4)),p.top)
+				draw_rect(Rect2(x,10,minf(8,w-x),2+int(_hash(x)*4)),p.top)
 			draw_rect(Rect2(0,0,w,2),Color("ffffff"))
 			draw_rect(Rect2(0,9,w,1),Color("c8d8e8"))
 			for side in [0.0,w-6]:

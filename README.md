@@ -16,6 +16,12 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 - guardians and enemies step with the ground and move between their poses instead of jumping;
 - the jump still reaches as high and as far as the levels need, and the guardians are as hard as before (see the changelog).
 
+**Version 2.3.1, nothing floats (27 December 2026):**
+- signs, lanterns, statues and trees that hung over a pit now stand on the ground, in all 27 rooms, and a new test keeps them there;
+- bells, flags, lantern strings, icicles and webs hang from something, and the far mountains, houses and trees stand on their own ground;
+- the sword rests on the ground instead of going through it;
+- taking a screenshot with Win+Shift+S no longer makes the ronin dash (Shift is the dash key).
+
 **Version 2.2.1, the new name (9 December 2026):** the title screen, the end screen, the window title and the exported files are now called *The Last Warrior*.
 
 **Version 2.2, identities, controllers and livelier characters (21 November 2026):**
@@ -129,7 +135,7 @@ Saves are written to a temporary file first, then swapped in. Courier-era saves 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **20 entry points with 2,108 assertions**, all passing. It includes a bot that beats all ten bosses (five guardians and five mini-bosses) by real input at normal health. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **21 entry points with 2,198 assertions**, all passing. It includes a bot that beats all ten bosses (five guardians and five mini-bosses) by real input at normal health. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;

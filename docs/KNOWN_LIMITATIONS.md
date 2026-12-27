@@ -1,4 +1,4 @@
-﻿# Known limitations (version 2.3)
+﻿# Known limitations (version 2.3.1)
 
 **Not yet tried by a person.** Everything below has automated checks, but none has had a human first-time playthrough yet:
 - the full journey (its length is not measured);

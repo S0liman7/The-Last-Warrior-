@@ -15,6 +15,8 @@ var hud: Control
 var mode: String = "title"
 var health_label: Label
 var status_panel: Panel
+## The plate behind the room's name, as wide as the name needs.
+var room_panel: Panel
 ## Health seals, Ki bar, dash readiness and skill icons (ui/ronin_hud.gd).
 var stamp_art: Node2D
 var tint: Control
@@ -70,7 +72,6 @@ func _ready() -> void:
 	tint.set_script(preload("res://ui/screen_tint.gd"))
 	hud.add_child(tint)
 	status_panel=panel(hud,Rect2(22,14,300,108),Color(.05,.06,.09,.9))
-	panel(hud,Rect2(816,20,432,40),Color(.025,.045,.07,.66))
 	stamp_art=Node2D.new()
 	stamp_art.set_script(preload("res://ui/ronin_hud.gd"))
 	stamp_art.position=Vector2(36,26)
@@ -78,6 +79,7 @@ func _ready() -> void:
 	health_label = label(hud,Rect2(196,27,110,26),"",16,AMBER)
 	room_label = label(hud,Rect2(830,27,410,24),"",15,MUTED)
 	room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_fit_room_panel()
 	prompt_label = Control.new()
 	prompt_label.set_script(preload("res://ui/prompt_bar.gd"))
 	prompt_label.position = Vector2(190,634)
@@ -905,7 +907,20 @@ func update_hud(hp: int, max_hp: int, ki: float, max_ki: float, dash_ready: bool
 	# Extra seals sit closer together; the count follows the last seal.
 	health_label.position.x=36.0+max_hp*stamp_art.pitch()+10.0
 	tint.low=hp==1
-	room_label.text = room_name
+	if room_label.text!=room_name:
+		room_label.text = room_name
+		_fit_room_panel()
+
+## Makes the plate behind the room's name as wide as the name (in steps, so that the running clock
+## of the Boss Rush does not rebuild it all the time).
+func _fit_room_panel() -> void:
+	var font: Font=room_label.get_theme_font("font")
+	var width: float=font.get_string_size(room_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,room_label.get_theme_font_size("font_size")).x
+	width=clampf(ceilf((width+32.0)/20.0)*20.0,120.0,432.0)
+	if room_panel!=null and room_panel.size.x==width: return
+	if room_panel!=null: room_panel.queue_free()
+	room_panel=panel(hud,Rect2(1256.0-width,20,width,40),Color(.025,.045,.07,.66))
+	hud.move_child(room_panel,status_panel.get_index()+1)
 
 func set_ki_costs(heavy: float, skill: float) -> void:
 	stamp_art.heavy_cost=heavy

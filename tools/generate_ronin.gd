@@ -168,8 +168,26 @@ func base(over: Dictionary={}) -> Dictionary:
 	return p
 
 func pose_for(name: String,i: int,t: float) -> Dictionary:
-	if has_method("pose_"+name): return call("pose_"+name,i,t)
+	if has_method("pose_"+name): return _blade_clear(call("pose_"+name,i,t),name)
 	return _sheathed(call("pose_"+name.trim_suffix("_sheathed"),i,t))
+
+## Animations with nothing under his feet.
+const AIRBORNE: Array[String]=["jump","fall","attack_air","wall_slide"]
+## Length from the hand to the tip of the drawn blade.
+const BLADE_REACH: float=37.5
+
+## Keeps the tip of the blade out of the ground: on his feet he turns his wrist, so the blade lies
+## along the ground instead of going through it. In the air the blade may hang below his feet, but
+## it is drawn shorter where it would be cut off by the edge of the frame.
+func _blade_clear(p: Dictionary,name: String) -> Dictionary:
+	if p.sword!="hand" or p.blade<1.0 or sin(p.sword_angle)<=0.0: return p
+	var hand: float=p.f_hand.y
+	if name in AIRBORNE:
+		if hand+BLADE_REACH*sin(p.sword_angle)>3.0: p.blade=clampf(((3.0-hand)/sin(p.sword_angle)-3.5)/34.0,.4,1.0)
+		return p
+	var limit: float=clampf((.6-hand)/BLADE_REACH,0.0,1.0)
+	if sin(p.sword_angle)>limit: p.sword_angle=asin(limit) if cos(p.sword_angle)>=0.0 else PI-asin(limit)
+	return p
 
 func ik(root: Vector2,target: Vector2,l1: float,l2: float,bend: float) -> Vector2:
 	var d: Vector2=target-root
@@ -203,6 +221,10 @@ func rig(p: Dictionary) -> Dictionary:
 	r.b_an=ankle_of(p.b_foot,p.b_pitch)
 	r.f_kn=ik(r.f_hip,r.f_an,12.5,12.5,-1)
 	r.b_kn=ik(r.b_hip,r.b_an,12.5,12.5,-1)
+	if p.roll==0.0:
+		# A knee comes down on the ground, never into it.
+		r.f_kn.y=minf(r.f_kn.y,-5.4)
+		r.b_kn.y=minf(r.b_kn.y,-5.4)
 	r.f_sh=r.chest+Vector2(2+p.twist,1.5).rotated(lean)
 	r.b_sh=r.chest+Vector2(-2-p.twist*.8,1.5).rotated(lean)
 	r.f_ha=p.f_hand

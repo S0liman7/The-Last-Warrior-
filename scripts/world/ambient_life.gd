@@ -1,7 +1,8 @@
 extends Node2D
 ## Small life in the scenery, by region: sparrows and crows that take off when the ronin comes
 ## near, fireflies, butterflies, frogs that hop away into the water, foxfire drifting over the
-## swamp, snow hares, rising embers and dust motes. Decoration only: no collision, no damage.
+## swamp, snow hares that leap the gaps, rising embers and dust motes. Decoration only: no
+## collision, no damage. Nothing here ever lands on air: hops look for ground first.
 ## Placement is seeded by the room, so every visit looks the same.
 var data: Dictionary
 var seed_value: int=0
@@ -55,7 +56,7 @@ func _spawn_on_ground(kind: String,count: int) -> void:
 	for i in count:
 		var rect: Rect2=floors[rng.randi()%floors.size()]
 		var at:=Vector2(rng.randf_range(rect.position.x+24,rect.end.x-24),rect.position.y)
-		critters.append({"kind":kind,"at":at,"home":at,"state":"idle","vel":Vector2.ZERO,"phase":rng.randf()*TAU,"facing":1.0 if rng.randf()<.5 else -1.0,"gone":false})
+		critters.append({"kind":kind,"at":at,"home":at,"start":at,"state":"idle","vel":Vector2.ZERO,"phase":rng.randf()*TAU,"facing":1.0 if rng.randf()<.5 else -1.0,"gone":false})
 
 func _spawn_in_air(kind: String,count: int,band: float) -> void:
 	var floors: Array=_floors()
@@ -96,25 +97,11 @@ func _process(delta: float) -> void:
 					if c.at.y<-120 or c.at.x<-100 or c.at.x>data.size.x+100: c.gone=true
 			"frog","hare":
 				if c.state=="idle":
-					if near.distance_to(c.at)<SHY_DISTANCE*.8:
-						c.state="hop"
-						var away: float=signf(c.at.x-near.x) if c.at.x!=near.x else c.facing
-						c.facing=away
-						c.vel=Vector2(away*(260 if c.kind=="hare" else 150),-(260 if c.kind=="hare" else 210))
-				else:
-					c.at+=c.vel*delta
-					c.vel.y+=900*delta
-					if c.at.y>=c.home.y and c.vel.y>0:
-						c.at.y=c.home.y
-						if c.kind=="frog" and data.has("water_y"):
-							# Plop: into the water it goes.
-							c.gone=true
-						elif near.distance_to(c.at)<SHY_DISTANCE*.8:
-							c.vel=Vector2(c.facing*(260 if c.kind=="hare" else 150),-(260 if c.kind=="hare" else 210))
-						else:
-							c.state="idle"
-							c.home=c.at
-					if c.at.x<-60 or c.at.x>data.size.x+60: c.gone=true
+					if near.distance_to(c.at)<SHY_DISTANCE*.8: hop(c,signf(c.at.x-near.x) if c.at.x!=near.x else c.facing)
+				elif move_hopper(c,delta):
+					# Down again: on it goes while the ronin is close.
+					if near.distance_to(c.at)<SHY_DISTANCE*.8: hop(c,c.facing)
+					else: c.state="idle"
 			"firefly","mote","butterfly":
 				var speed: float=3.0 if c.kind=="butterfly" else 1.0
 				c.at=c.home+Vector2(sin(age*c.sx*speed+c.phase)*c.rx,cos(age*c.sy*speed+c.phase*1.3)*c.ry)
@@ -124,6 +111,48 @@ func _process(delta: float) -> void:
 				var t: float=fposmod(age*.35+c.phase,3.0)
 				c.at=c.home+Vector2(sin(t*2+c.phase)*8+c.drift*t,-t*70)
 	queue_redraw()
+
+## True when an animal comes down on ground here: at this height, or up to `deeper` pixels below.
+func _lands(x: float,y: float,deeper: float=0.0) -> bool:
+	return data.platforms.any(func(r: Rect2) -> bool: return r.position.y>y-2.0 and r.position.y<y+deeper+2.0 and x>r.position.x+6 and x<r.end.x-6)
+
+## Sends a hare or a frog off with a hop. A hare looks first: over a gap it takes a longer leap to
+## the far side, off a ledge it jumps down to the ground, and when neither will do it turns back
+## past the ronin. A frog jumps right in.
+func hop(c: Dictionary,away: float) -> void:
+	var hare: bool=c.kind=="hare"
+	c.state="hop"
+	c.facing=away
+	c.vel=Vector2(away*(260 if hare else 150),-(260 if hare else 210))
+	if not hare or c.at.x<20 or c.at.x>data.size.x-20 or _lands(c.at.x+c.vel.x*.578,c.home.y): return
+	for reach: float in [190.0,230.0,270.0,310.0]:
+		if _lands(c.at.x+away*reach,c.home.y):
+			c.vel=Vector2(away*reach/.756,-340)
+			return
+	for reach: float in [150.0,230.0,310.0]:
+		if _lands(c.at.x+away*reach,c.home.y,170.0):
+			c.vel.x=away*reach/.72
+			return
+	c.facing=-away
+	c.vel.x=-c.vel.x
+	# Cornered on a small ledge: it hops on the spot.
+	if not _lands(c.at.x+c.vel.x*.578,c.home.y): c.vel.x=0
+
+## Carries a hop on. True at the moment the animal lands; one that finds no ground falls on, and a
+## frog is gone with a plop when it meets the water.
+func move_hopper(c: Dictionary,delta: float) -> bool:
+	var before: float=c.at.y
+	c.at+=c.vel*delta
+	c.vel.y+=900*delta
+	if c.vel.y>0:
+		# The first ground it comes down on, whether that is where it started from or lower.
+		for r: Rect2 in data.platforms:
+			if before<=r.position.y and c.at.y>=r.position.y and c.at.x>r.position.x+2 and c.at.x<r.end.x-2:
+				c.at.y=r.position.y
+				c.home=c.at
+				return true
+	if c.at.y>float(data.get("water_y",data.size.y)) or c.at.x<-60 or c.at.x>data.size.x+60: c.gone=true
+	return false
 
 func _draw() -> void:
 	for c in critters:

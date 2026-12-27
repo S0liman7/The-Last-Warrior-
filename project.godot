@@ -12,7 +12,7 @@ config_version=5
 
 config/name="The Last Warrior"
 config/description="An old ronin carries his master's last letter through five lands of feudal Japan and its folklore."
-config/version="2.3.0"
+config/version="2.3.1"
 run/main_scene="res://scenes/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="The Last Delivery Adventure"

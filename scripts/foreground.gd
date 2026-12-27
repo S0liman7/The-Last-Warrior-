@@ -65,11 +65,6 @@ func _leaves(colour: Color,light: Color,count: int) -> void:
 		var tilt: float=sin(time*3+i)*.8
 		var tip: Vector2=at+Vector2.from_angle(tilt)*7
 		batch.poly(PackedVector2Array([at,tip+Vector2(0,-2),tip+Vector2(1,2)]),colour if i%3 else light)
-	# Two near bamboo trunks passing in front of the camera, dark and narrow.
-	for k in 2:
-		var x: float=fposmod(k*900+300-scroll*1.3,2000)-160
-		batch.rect(Rect2(x,0,9,720),Color("0f2219",.5))
-		for y in range(40,720,58): batch.rect(Rect2(x-1,y,11,3),Color("08130e",.55))
 
 func _maple() -> void:
 	var colours: Array[Color]=[Color("d8452f"),Color("f08a3a"),Color("b8392c")]
