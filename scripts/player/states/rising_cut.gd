@@ -50,3 +50,9 @@ func _rise() -> void:
 
 func exit() -> void:
 	player.katana.deactivate()
+
+## The three parts of the cut, for the test room.
+func part() -> String:
+	if elapsed<cut.anticipation: return "startup"
+	return "active" if elapsed<cut.anticipation+cut.active else "recovery"
+func times() -> Array[float]: return [cut.anticipation,cut.active,cut.recovery]

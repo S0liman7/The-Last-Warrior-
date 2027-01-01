@@ -163,3 +163,7 @@ func _hold(strip: StringName,frame: int) -> void:
 func exit() -> void:
 	if is_instance_valid(effect) and art=="full_moon": player.facing=effect.facing
 	player.visual.play()
+
+func part() -> String:
+	if not released: return "startup"
+	return "active" if is_instance_valid(effect) and effect.holds() else "recovery"

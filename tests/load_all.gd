@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize() -> void:
 	run.call_deferred()
 func run() -> void:
-	for folder in ["scripts","scripts/bosses","scripts/components","scripts/player","scripts/player/states","scripts/world","ui","tools"]:
+	for folder in ["scripts","scripts/bosses","scripts/components","scripts/player","scripts/player/states","scripts/arts","scripts/lab","scripts/world","scripts/world/traps","ui","tools"]:
 		for file in DirAccess.get_files_at("res://"+folder):
 			if file.ends_with(".gd"):
 				var resource=load("res://"+folder+"/"+file)

@@ -203,6 +203,7 @@ func _on_command(action: String) -> void:
 			if playing and ui.mode=="pad_lost": resume()
 		"retry": retry_from_shrine()
 		"boss_rush": await begin_boss_rush()
+		"combat_lab": CombatLab.open(self)
 		"rush_quit": show_title()
 		"dialog_next": ui.advance_dialog()
 		"cutscene_next": ui.advance_cutscene()
@@ -1088,11 +1089,15 @@ func _rush_finished() -> void:
 func end_boss_rush() -> void:
 	if not rush_active and not Progress.rush: return
 	rush_active=false
-	Progress.rush=false
+	# The journey comes back while nothing may be written yet: apply() saves when it finds a skill that
+	# is missing, and the journey in the file may never have been read.
 	if not rush_backup.is_empty(): Progress.apply(rush_backup)
+	Progress.rush=false
 	rush_backup={}
 
+## What the pause menu says instead of the next step of the journey ("" on the road).
 func rush_status() -> String:
+	if has_node("CombatLab"): return CombatLab.TITLE
 	if not rush_active: return ""
 	return "BOSS RUSH  ·  %d / %d  ·  %s" % [mini(rush_index+1,RUSH_ARENAS.size()),RUSH_ARENAS.size(),ui.rush_clock(rush_time)]
 

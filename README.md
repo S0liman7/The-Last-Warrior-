@@ -8,6 +8,8 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
 
+**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Stage 1 is a test room: press F5 and choose *Combat Test Room* on the title. Plan, keys and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
+
 **Version 2.8, every stone and every leaf (1 January 2027):** nothing was added to what the ronin can do, and nothing is easier or harder. What changed is everything one sees.
 - **425 painted pictures** have taken the place of plain shapes: the ground of every land and what lies buried in it, the mountains, forests and villages behind the road, houses, gates and trees (many of them once more under snow, or charred), the travellers, all that is thrown, called down or let rise in a fight, and the story itself: the title, the letter before the journey and the endings;
 - **the road answers him:** small plants bend when he walks through them and fall under his blade, footprints stay in the snow, his breath shows in the cold, and deer, monkeys, cats, a heron and many others take fright in their own way;
@@ -268,6 +270,7 @@ Ki (the gold bar) fills with every cut that lands, a little when two blades cros
 - `scripts/player/combat_feel.gd`: how blows feel (recoil, crossed blades, wounds). `scripts/player_effects.gd` and `scripts/player/blade_art.gd`: how they look (the crescents, the slash marks, the ink).
 - `scripts/ronin_visual.gd`: which frame he shows, chosen from the ground he covers and the speed of his fall. `scripts/player/scarf.gd`: the cloth.
 - `scripts/components/`: shared `Hitbox`, `DeliveryHurtbox`, `HitData`, `CourierHealth`, `DeliveryStrike`.
+- `scripts/lab/`: the combat test room, with the boxes of the hit detection and his state on the screen ([docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md)).
 - `scripts/bosses/`: the shared boss framework, the five guardians, the five mini-bosses and their attacks. `bosses/*.tres` holds their numbers. The yokai of the night parade share `night_yokai.gd` (how they move), `night_attack.gd` (what they throw) and `night_figure.gd` (how they are drawn); each has one script and one `_visual.gd` of its own. `scripts/world/night_sky.gd`: their arenas.
 - `scripts/world/breakable_wall.gd`: cracked walls and hidden covers. `scripts/world/ambient_life.gd`: the animals and embers.
 - `scripts/samurai_enemy.gd`, `enemies/*.tres`: the ten enemy types.
@@ -299,7 +302,7 @@ Saves are written to a temporary file first, then swapped in. Saves of versions 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **37 entry points with 5,760 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **38 entry points with 5,814 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;

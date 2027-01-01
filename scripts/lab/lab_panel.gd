@@ -1,0 +1,102 @@
+class_name LabPanel
+extends Control
+## The panel of the test room: his state and the part of the move that is running, his Spirit, his last
+## moves, what the dummy has taken, and the keys. It only reads the game.
+const WIDE: float=296.0
+const TALL: float=430.0
+const AT:=Vector2(962,74)
+const EDGE: float=14.0
+const INK:=Color("f4eee0")
+const DIM:=Color("93a5ae")
+const TEAL:=Color("79d6c6")
+const GOLD:=Color("ffd98a")
+const SPIRIT:=Color("6fc7f2")
+const PART_NAMES: Dictionary[String,String]={"startup":"START-UP","active":"ACTIVE","recovery":"RECOVERY"}
+var lab: CombatLab
+var font: Font=ThemeDB.fallback_font
+var _y: float=0.0
+
+func _ready() -> void:
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	position=AT
+	size=Vector2(WIDE,TALL)
+
+func _process(_delta: float) -> void: queue_redraw()
+
+func _text(x: float,y: float,text: String,colour: Color,pixels: int=14,align: HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	draw_string(font,Vector2(x,y),text,align,WIDE-EDGE-x if align!=HORIZONTAL_ALIGNMENT_LEFT else -1.0,pixels,colour)
+
+## A line of the panel: a name on the left, and its value.
+func _row(title: String,value: String,colour: Color=INK) -> void:
+	_y+=21.0
+	_text(EDGE,_y,title,DIM,13)
+	_text(104,_y,value,colour)
+
+func _line() -> void:
+	_y+=12.0
+	draw_line(Vector2(EDGE,_y),Vector2(WIDE-EDGE,_y),Color(1,1,1,.14),1.0)
+
+func _bar(share: float,colour: Color) -> void:
+	_y+=8.0
+	draw_rect(Rect2(EDGE,_y,WIDE-EDGE*2.0,9),Color(1,1,1,.10))
+	draw_rect(Rect2(EDGE,_y,(WIDE-EDGE*2.0)*clampf(share,0.0,1.0),9),colour)
+	_y+=9.0
+
+func _draw() -> void:
+	var p=lab.game.player
+	if not is_instance_valid(p) or p.fsm==null or p.fsm.current==null: return
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.03,.045,.065,.86))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("344d5c"),false,1.0)
+	_y=22.0
+	_text(EDGE,_y,CombatLab.TITLE.to_upper(),TEAL,13)
+	_text(EDGE,_y,"%d FPS" % Engine.get_frames_per_second(),DIM,13,HORIZONTAL_ALIGNMENT_RIGHT)
+	_y+=8.0
+	_row("State",p.fsm.state_name)
+	_row("Move",CombatLab.move_name(p),BoxView.PARTS[p.fsm.current.part()])
+	_parts(p.fsm.current)
+	_row("Spirit (Ki)","%d / %d" % [p.ki,p.max_ki],SPIRIT)
+	_bar(p.ki/p.max_ki,SPIRIT)
+	_row("Speed","%d, %d" % [p.velocity.x,p.velocity.y])
+	_row("In the air","no" if p.is_on_floor() else "yes, %d px up" % maxf(0.0,lab.dummy_at.y-p.position.y))
+	_line()
+	_row("Last blow","%s   %d%%" % [lab.last_blow,roundi(lab.last_share*100.0)] if lab.combo>0 else "none yet",GOLD)
+	var running: bool=lab.combo_left>0.0
+	_row("Combo","%d %s   %d%%   (best %d)" % [lab.combo if running else 0,"hit" if running and lab.combo==1 else "hits",roundi(lab.combo_share*100.0) if running else 0,lab.best_combo])
+	_line()
+	_y+=19.0
+	_text(EDGE,_y,"Last moves",DIM,13)
+	_y+=4.0
+	_moves()
+	_line()
+	for hint: Array in [["1","Boxes: "+("on" if lab.boxes.visible else "off")],["2","Dummy back to its place"],["3","Spirit full / empty"],["4","Slow motion: "+("on" if lab.slow else "off")],["Esc","Pause, and leave"]]:
+		_y+=19.0
+		_text(EDGE,_y,hint[0],GOLD,13)
+		_text(50,_y,hint[1],INK,13)
+
+## The three parts of a move; the one that is running is lit.
+func _parts(state: PlayerState) -> void:
+	var running: String=state.part()
+	var seconds: Array[float]=state.times()
+	var wide: float=(WIDE-EDGE*2.0-8.0)/3.0
+	_y+=9.0
+	for index in 3:
+		var part: String=PART_NAMES.keys()[index]
+		var at:=Rect2(EDGE+index*(wide+4.0),_y,wide,30)
+		var lit: bool=part==running
+		draw_rect(at,BoxView.PARTS[part] if lit else Color(BoxView.PARTS[part],.13))
+		draw_string(font,at.position+Vector2(0,13),PART_NAMES[part],HORIZONTAL_ALIGNMENT_CENTER,wide,11,Color("10161c") if lit else DIM)
+		if not seconds.is_empty(): draw_string(font,at.position+Vector2(0,26),"%.2f s" % seconds[index],HORIZONTAL_ALIGNMENT_CENTER,wide,11,Color("10161c") if lit else DIM)
+	_y+=32.0
+
+## His last moves in a row, over two lines if they need it. The newest is the brightest.
+func _moves() -> void:
+	var x: float=EDGE
+	_y+=17.0
+	for index in lab.moves.size():
+		var text: String=lab.moves[index]+("" if index==lab.moves.size()-1 else "  ›  ")
+		var wide: float=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		if x+wide>WIDE-EDGE+12.0:
+			x=EDGE
+			_y+=17.0
+		_text(x,_y,text,INK if index==lab.moves.size()-1 else Color(INK,.62),13)
+		x+=wide

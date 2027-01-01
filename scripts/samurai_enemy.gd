@@ -42,6 +42,8 @@ func _ready() -> void:
 		collision_mask=0
 		motion_mode=CharacterBody2D.MOTION_MODE_FLOATING
 	if kind=="komainu": state="dormant"
+	# (A straw target has 999 points: no row of dots can show them.)
+	if kind=="dummy": pips.visible=false
 	strike.damage=RoninPath.blow(profile.heavy_blow,Progress.path())
 	fade_clock=fmod(float(get_instance_id()%997)*.37,3.6)
 

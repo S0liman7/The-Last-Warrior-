@@ -330,6 +330,8 @@ func title() -> void:
 	button(card,Rect2(20,352,220,40),"Quit","quit")
 	if saved.is_empty(): new_button.grab_focus()
 	else: continue_button.grab_focus()
+	# Only while the game runs from its project: the released game has no test room.
+	if CombatLab.available(): button(overlay,Rect2(83,626,230,36),CombatLab.TITLE,"combat_lab")
 	label(overlay,Rect2(83,670,800,22),"THE OLD RONIN  /  A DELIVERY IS A PROMISE",12,Color("c6d2ca"))
 	var version := label(overlay,Rect2(948,670,260,22),"VERSION "+str(ProjectSettings.get_setting("application/config/version","1.1.0")),12,Color("c6d2ca"))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -406,10 +408,11 @@ func pause_menu(rush_status: String="",focus: String="resume") -> void:
 	label(card,Rect2(30,28,340,40),"A moment of stillness",27,IVORY)
 	label(card,Rect2(30,74,340,30),"The light can wait for you.",16,MUTED)
 	# One sentence of direction, so a returning player never has to guess the road.
-	label(card,Rect2(30,116,340,20),"BOSS RUSH" if not rush_status.is_empty() else "NEXT ON THE ROAD",12,TEAL)
+	var in_lab: bool=rush_status==CombatLab.TITLE
+	label(card,Rect2(30,116,340,20),"NEXT ON THE ROAD" if rush_status.is_empty() else "COMBAT" if in_lab else "BOSS RUSH",12,TEAL)
 	var next := label(card,Rect2(30,138,340,62),rush_status if not rush_status.is_empty() else RoninWorld.objective(Progress),15,IVORY)
 	next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var carried := label(card,Rect2(30,202,340,36),"Nothing is saved during the rush." if not rush_status.is_empty() else RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress),12,AMBER)
+	var carried := label(card,Rect2(30,202,340,36),("Nothing is saved here. Your journey is waiting." if in_lab else "Nothing is saved during the rush.") if not rush_status.is_empty() else RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress),12,AMBER)
 	carried.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var targets: Dictionary={}
 	targets["resume"]=button(card,Rect2(30,242,340,36),"Resume","resume")
@@ -439,7 +442,7 @@ func pause_menu(rush_status: String="",focus: String="resume") -> void:
 	var hint := label(card,Rect2(30,562,340,34),hint_text,11,MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if rush_status.is_empty(): targets["leave"]=button(card,Rect2(30,600,340,42),"Save & Return to Title","return_title")
-	else: targets["leave"]=button(card,Rect2(30,600,340,42),"Leave the Boss Rush","rush_quit")
+	else: targets["leave"]=button(card,Rect2(30,600,340,42),"Leave the test room" if in_lab else "Leave the Boss Rush","rush_quit")
 	var wanted: Control=targets.get(focus,targets["resume"])
 	if wanted is BaseButton and wanted.disabled: wanted=targets["resume"]
 	wanted.grab_focus()

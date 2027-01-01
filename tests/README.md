@@ -4,7 +4,7 @@ Run `tools/check.ps1 -Godot <Godot-4.7.2-console.exe>` from the project folder. 
 
 | Script | What it checks |
 | --- | --- |
-| `load_all.gd` | Loads every script in `scripts/`, `scripts/bosses/`, `scripts/components/`, `scripts/player/`, `scripts/player/states/`, `scripts/world/`, `ui/` and `tools/`, then opens the title. |
+| `load_all.gd` | Loads every script in `scripts/`, `scripts/bosses/`, `scripts/components/`, `scripts/player/`, `scripts/player/states/`, `scripts/arts/`, `scripts/lab/`, `scripts/world/`, `scripts/world/traps/`, `ui/` and `tools/`, then opens the title. |
 | `vertical_slice.gd` | First room and dojo: movement, damage, shrine, katana hits, retry. |
 | `walk_test.gd` | Walks every room of the road from one edge to the other, and out to every secret, with real key presses (the ways are in `walks.gd`). He knows only what he can know by then; a secret that asks for more says which technique he has to come back with. |
 | `traversal_test.gd` | Every room's exits, links and scrolls are reachable with the skills its region allows, stepping the ronin's own jump arc frame by frame. Includes real jumps over the skill gaps and the widest gap that needs none, plus ice, wind, crumbling floors and lantern platforms. |
@@ -33,6 +33,7 @@ Run `tools/check.ps1 -Godot <Godot-4.7.2-console.exe>` from the project folder. 
 
 | `night_parade_test.gd` | The night parade (version 2.7): the new button on both devices and for older bindings; each of the ten arts by real input (what it costs, does, and leaves undone when a blow breaks it), and that none cuts deeper for its Ki than the older techniques; the page and the small panel; what is saved, older and damaged saves; the night gates: which burn, which wait and for whom, their marks on the map, and the music behind them. Its parts: `gates`, `arts`, `page`, `saves`. |
 | `detail_test.gd` | Every stone and every leaf (version 2.8): strips without an empty step, pictures that fit their own other side, every piece of every room painted; plants, prints, breath and animals that answer him and give him nothing; pieces that guardians, thieves and the ronin lose with their health; a picture for every blow the scripts send, never smaller than what it does; the scroll "Faces of the road", its records, and older or damaged saves. Its parts: `pictures`, `blows`, `land`, `wear1`, `wear2`, `faces`. |
+| `lab_test.gd` | The combat test room (branch `combat-upgrade`): the dummy never dies, every drawn box is the real one and is there only while it counts, the parts of every move, his Spirit, the four keys, a fall and a retry, both ways in, and a journey that is exactly as it was when he leaves. |
 
 **The combat of version 2.5**, one short test for each step. They share `combat_case.gd` (not a test itself): the game in the empty dojo, real key presses, and a few ways to wait and to measure.
 

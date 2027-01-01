@@ -73,3 +73,5 @@ func _strike_ground() -> void:
 
 func exit() -> void:
 	player.effects.ghosting=false
+
+func part() -> String: return {"raise":"startup","drop":"active","land":"recovery"}[phase]

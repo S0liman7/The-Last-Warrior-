@@ -28,7 +28,7 @@ static func all() -> Dictionary:
 	return rooms
 
 static func room(id: String) -> Dictionary:
-	for region: Callable in [_forest,_temple,_swamp,_snow,_castle,_trials,_night]:
+	for region: Callable in [_forest,_temple,_swamp,_snow,_castle,_trials,_night,_lab]:
 		var group: Dictionary=region.call()
 		if group.has(id): return _finished(group[id])
 	return {}
@@ -399,6 +399,15 @@ static func _trials() -> Dictionary: return {
 		"enemies":[],
 		"objects":[["door",Vector2(150,2240),"trial_ember_return"],["checkpoint",Vector2(330,2240),"trial_ember"],["sign",Vector2(480,2240),"trial_ember_rule"],["seal",Vector2(1480,590),"ember"],["door",Vector2(1660,590),"trial_ember_return"]],
 		"decor":[["banner",Vector2(240,2240)],["barrels",Vector2(560,2240)],["banner",Vector2(1390,590)]]}}
+
+# --- The combat test room --------------------------------------------------------------------------
+# It is on no road and on no map: all() leaves it out. CombatLab puts a dummy into it. Two ledges to
+# jump from, and a real wall at the far end.
+static func _lab() -> Dictionary: return {
+	"combat_lab":{"name":"Combat Test Room","region":0,"size":Vector2(2000,900),"map":Vector2i(5,0),"unmapped":true,"left":"","right":"","view":"interior",
+		"purpose":"Try every blow on a dummy that never dies.",
+		"platforms":[Rect2(0,640,2000,260),Rect2(1860,400,140,240)],"ledges":[shelf(200,380,550),shelf(1540,1720,550)],"spikes":[],"enemies":[],"objects":[],
+		"decor":[["banner",Vector2(480,640)],["banner",Vector2(1460,640)]]}}
 
 # --- The night parade -----------------------------------------------------------------------------
 # Ten arenas, two for every land, each behind a night gate (RoninArts.YOKAI). They are laid out like

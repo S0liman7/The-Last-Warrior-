@@ -102,3 +102,5 @@ func exit() -> void:
 	player.katana.deactivate()
 	player.effects.charge(-1)
 	player.effects.ghosting=false
+
+func part() -> String: return {"charge":"startup","release":"active","recover":"recovery"}[phase]

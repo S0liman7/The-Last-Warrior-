@@ -306,9 +306,9 @@ func _breakable(rect: Rect2,wall_id: String,style: String,solid: bool) -> Node:
 func spawn_enemy(kind: String,at: Vector2) -> Node:
 	var enemy=SAMURAI_ENEMY.instantiate()
 	enemy.profile=load("res://enemies/"+kind+".tres")
-	return _place_enemy(enemy,at)
+	return place_enemy(enemy,at)
 
-func _place_enemy(enemy: Node,at: Vector2) -> Node:
+func place_enemy(enemy: Node,at: Vector2) -> Node:
 	enemy.position = at
 	enemy.projectile_requested.connect(spawn_projectile)
 	enemy.hazard_requested.connect(spawn_enemy_hazard)
@@ -330,7 +330,7 @@ func spawn_champion(who: String,at: Vector2) -> Node:
 		Progress.set_flag("bounty_"+foe.who)
 		Sound.music(palette.music)
 		champion_fallen.emit(foe.who,foe.position))
-	return _place_enemy(champion,at)
+	return place_enemy(champion,at)
 
 ## An arena gate: a wall from the floor to the sky that cannot be climbed.
 func _sealed(x: float) -> StaticBody2D:

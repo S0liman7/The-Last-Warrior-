@@ -73,3 +73,5 @@ func aim_from(from: Vector2) -> Vector2:
 		nearest=way.length()
 		best=way.normalized()
 	return best
+
+func part() -> String: return "recovery" if thrown else "startup"

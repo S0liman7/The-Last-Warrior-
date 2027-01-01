@@ -1094,3 +1094,19 @@ The painted road is faster to draw than the plain one, but figures with so many 
 **Tests:** 37 entry points (the import and 36 tests) with **5,760 assertions**, all passing. The bot beats all twenty-one guardians, mini-bosses and yokai and the five thieves by real input, as before. A fresh pack of the project (8.7 MB) passes its own 93 checks. Two of them are new: the painted road is in the pack, and the scroll shows all twenty-six faces.
 
 **Frame rate** on the GeForce GTX 1650 (versions 2.7 and 2.8 measured twice each, in turn): the first road at 243 fps instead of 177, fourteen enemies at 98 instead of 85, ten foes and a blade that never rests at 70 and 75 (2.7: 81 and 75). The slowest place of all 43 rooms runs at 107 fps, the busiest fight of the ten at 142. The title appears 1.4 s later, because all pictures are loaded at the start. The table is in `docs/TESTING.md`.
+
+## The combat upgrade, stage 1: the test room (1 January 2027, branch `combat-upgrade`)
+
+One combo from the ground into the air and back down, built in six stages. The plan, the keys and the state of the work are in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md). This stage changes nothing in how the ronin fights or moves.
+
+**What is new**
+- **Combat Test Room:** one dummy that never dies, every box of the hit detection drawn where it really is, and a panel with his state, the running part of the move, his Spirit, his last moves and what the dummy has taken. Four keys: boxes, dummy, Spirit, slow motion. From the title, or with F6 from `scenes/combat_lab.tscn`. Nothing is saved there, and the released game does not offer it.
+- Every move can say which of its parts is running (`part()` and `times()` in `scripts/player/player_state.gd`).
+
+**What was put right on the way**
+- The way back to the title (`end_boss_rush()` in `scripts/main.gd`) puts the journey back before anything may be written again. The Boss Rush always reads the journey first, so it never needed this. The test room can be opened before the journey has been read, and would have written an older one on leaving.
+- A straw target showed a row of 999 dots over its head, one for each point of its health.
+
+**Files**
+- Created: `scripts/lab/` (`combat_lab.gd`, `box_view.gd`, `lab_panel.gd`, `lab_dummy.gd`), `scenes/combat_lab.tscn`, `scenes/lab_dummy.tscn`, `tests/lab_test.gd`, `docs/COMBAT_UPGRADE.md`.
+- Edited: `scripts/main.gd`, `scripts/room.gd`, `scripts/earth_wave.gd`, `scripts/samurai_enemy.gd`, `scripts/world/ronin_rooms.gd`, `scripts/player/player_state.gd` and ten of the states, `ui/interface.gd`, `tests/load_all.gd`, `tools/check.ps1`.

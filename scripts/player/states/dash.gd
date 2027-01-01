@@ -75,3 +75,5 @@ func exit() -> void:
 	player.katana.deactivate()
 	player.effects.end_dash()
 	player.visual.dash_tilt=0.0
+
+func part() -> String: return "active"

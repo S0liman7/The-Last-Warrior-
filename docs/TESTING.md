@@ -1,4 +1,4 @@
-# Testing report (version 2.8, 1 January 2027)
+# Testing report (version 2.8 and stage 1 of the combat upgrade, 1 January 2027)
 
 ## Automated checks: all passing
 
@@ -42,8 +42,9 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `omamori_test` | 97 / 97 (the twelve omamori, their cords and their page) |
 | `rhythm_test` | 267 / 267 (strings, openings and parries of all twenty-one guardians) |
 | `night_parade_test` | 132 / 132 (the night gates, the ten secret arts by real input, their button, their page and what is saved) |
-| `detail_test` | 149 / 149 (new: the painted pictures, the plants, prints and animals, the marks of a fight, the painted blows, the scroll with its records, and the painted title and endings) |
-| **Total** | **5,760 assertions, 0 failures** |
+| `detail_test` | 149 / 149 (the painted pictures, the plants, prints and animals, the marks of a fight, the painted blows, the scroll with its records, and the painted title and endings) |
+| `lab_test` | 54 / 54 (new: the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
+| **Total** | **5,814 assertions, 0 failures** |
 
 ## The ten yokai: how hard are they?
 

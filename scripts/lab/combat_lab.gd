@@ -1,0 +1,174 @@
+class_name CombatLab
+extends Node
+## The test room of the combat: one dummy that never dies, every box of the hit detection drawn where
+## it really is (BoxView), and what the ronin is doing written on the screen (LabPanel).
+##
+## It runs inside the real game, so what works here works on the road. Two ways in: press F5 and choose
+## "Combat Test Room" on the title, or open scenes/combat_lab.tscn in Godot and press F6. Nothing that
+## happens here is saved: his journey comes back when he leaves (pause menu).
+const TITLE: String="Combat Test Room"
+const ROOM: String="combat_lab"
+const START:=Vector2(760,639)
+const DUMMY: PackedScene=preload("res://scenes/lab_dummy.tscn")
+## The keys of the test room. They join the Input Map when it opens and leave it when it closes.
+const KEYS: Dictionary[String,Key]={"lab_boxes":KEY_1,"lab_dummy":KEY_2,"lab_spirit":KEY_3,"lab_slow":KEY_4}
+## What the moves are called on the screen; the others go by the name of their state.
+const MOVES: Dictionary[String,String]={"RisingCut":"Rising Cut","FallingCut":"Falling Cut","HeavyAttack":"Iaido Strike","Skill":"Spirit Slash",
+	"Throw":"Kunai","GroundSlam":"Earth Breaker","Heal":"Healing Breath","Art":"Secret Art","WallSlide":"Wall slide","Glide":"Lantern Drift"}
+## States that are no move of a fight: they do not stand in the list of his last moves.
+const QUIET: Array[String]=["Idle","Run","Fall","WallSlide","Glide"]
+@export var dummy_at:=Vector2(900,640)
+## How fast time runs in slow motion.
+@export_range(0.05,1.0) var slow_speed: float=0.25
+## Blows that follow each other within this many seconds are one combo.
+@export var combo_pause: float=1.2
+## How many of his last moves are listed.
+@export var moves_listed: int=6
+
+var dummy: Node2D
+var boxes: BoxView
+var panel: LabPanel
+var open_now: bool=false
+var slow: bool=false
+## His last moves, the newest at the end.
+var moves: Array[String]=[]
+## The last blow the dummy took: its name, and its damage against his first cut (1 is 100%).
+var last_blow: String=""
+var last_share: float=0.0
+## The combo on the dummy: blows, damage, and the seconds left in which the next blow joins it.
+var combo: int=0
+var combo_share: float=0.0
+var combo_left: float=0.0
+var best_combo: int=0
+## The move and the clock of the frame before: a move that starts again starts its clock again.
+var _seen: String=""
+var _seen_at: float=0.0
+@onready var game: Node2D=get_parent()
+
+## The released game has no test room: it is offered only while the game runs from its project.
+static func available() -> bool:
+	return FileAccess.file_exists("res://project.godot")
+
+static func open(main: Node) -> void:
+	if main.has_node("CombatLab"): return
+	var lab:=CombatLab.new()
+	lab.name="CombatLab"
+	main.add_child(lab)
+
+func _ready() -> void:
+	# (It goes on while the game is paused, only to let the menus run at full speed.)
+	process_mode=Node.PROCESS_MODE_ALWAYS
+	# It looks at a frame when everybody has finished with it.
+	process_physics_priority=100
+	# (Started with F6, the game around it is not ready yet.)
+	if not game.is_node_ready(): await game.ready
+	for action: String in KEYS:
+		if not InputMap.has_action(action): InputMap.add_action(action)
+		var event:=InputEventKey.new()
+		event.physical_keycode=KEYS[action]
+		InputMap.action_add_event(action,event)
+	_put_the_journey_aside()
+	boxes=BoxView.new()
+	boxes.lab=self
+	game.add_child(boxes)
+	panel=LabPanel.new()
+	panel.lab=self
+	game.ui.hud.add_child(panel)
+	await game.begin_session(ROOM,START)
+	open_now=true
+
+## Like the boss rush: while Progress.rush is true nothing is written, and Main puts the journey back
+## when the title returns (end_boss_rush()). Here he knows every skill and wears nothing.
+func _put_the_journey_aside() -> void:
+	game.end_boss_rush()
+	game.rush_backup=Progress.payload().duplicate(true)
+	Progress.rush=true
+	Progress.new_adventure()
+	Progress.skills.assign(Progress.SKILL_IDS)
+	Progress.checkpoint_room=ROOM
+	Progress.checkpoint_position=START
+
+func _process(_delta: float) -> void:
+	# A hit-stop sets the speed of time itself, and back to 1 when it is over.
+	if slow and game.stop_left<=0.0: Engine.time_scale=1.0 if get_tree().paused else slow_speed
+
+func _physics_process(delta: float) -> void:
+	if not open_now or get_tree().paused: return
+	if not game.playing:
+		_close()
+		return
+	if game.busy or not is_instance_valid(game.room) or not is_instance_valid(game.player): return
+	# (A room that is built again, after a fall, has no dummy yet.)
+	if not is_instance_valid(dummy): place_dummy()
+	combo_left=maxf(0.0,combo_left-delta)
+	_watch_moves()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not open_now or get_tree().paused or game.busy or not is_instance_valid(game.player): return
+	if event.is_action_pressed("lab_boxes"): boxes.visible=not boxes.visible
+	elif event.is_action_pressed("lab_dummy"): place_dummy()
+	elif event.is_action_pressed("lab_spirit"): fill_spirit(game.player.ki<game.player.max_ki)
+	elif event.is_action_pressed("lab_slow"): run_slowly(not slow)
+
+## The dummy stands at its place again, whole.
+func place_dummy() -> void:
+	if is_instance_valid(dummy): dummy.queue_free()
+	dummy=DUMMY.instantiate()
+	game.room.place_enemy(dummy,dummy_at)
+	dummy.struck.connect(_on_dummy_struck)
+	combo=0
+	combo_left=0.0
+
+func fill_spirit(full: bool) -> void:
+	var p=game.player
+	p.add_ki(p.max_ki if full else -p.max_ki)
+
+func run_slowly(on: bool) -> void:
+	slow=on
+	if not on and game.stop_left<=0.0: Engine.time_scale=1.0
+
+# --- What he is doing -----------------------------------------------------------------------------
+## His move by name: "Cut 2", "Air cut", "Rising Cut", or the state he is in.
+static func move_name(p: Node) -> String:
+	var state: String=p.fsm.state_name
+	if state=="Attack": return "Air cut" if p.fsm.current.airborne else "Cut %d" % (p.fsm.current.index+1)
+	return MOVES.get(state,state)
+
+## Keeps the list of his last moves.
+func _watch_moves() -> void:
+	var p=game.player
+	var name_now: String=move_name(p)
+	var clock: float=p.fsm.current.elapsed
+	if (name_now!=_seen or clock<_seen_at) and not QUIET.has(p.fsm.state_name):
+		moves.append(name_now)
+		if moves.size()>moves_listed: moves.pop_front()
+	_seen=name_now
+	_seen_at=clock
+
+func _on_dummy_struck(hit: HitData) -> void:
+	var p=game.player
+	last_blow=move_name(p)
+	# What has left his hand is known by its own name: he may already be doing something else.
+	if hit.kind=="skill": last_blow="Kunai" if hit.thrown else "Spirit Slash"
+	elif hit.kind=="slam": last_blow="Earth Breaker"
+	elif QUIET.has(p.fsm.state_name): last_blow=hit.kind.capitalize()
+	last_share=float(hit.damage)/maxf(1.0,float(p.fsm.get_state("Attack").cuts[0].damage))
+	if combo_left<=0.0:
+		combo=0
+		combo_share=0.0
+	combo+=1
+	combo_share+=last_share
+	combo_left=combo_pause
+	best_combo=maxi(best_combo,combo)
+	# Side by side, so that quick blows do not cover each other.
+	game.room.fx.note(dummy.position+Vector2((combo%3-1)*36,-112-combo%2*14),"%d%%" % roundi(last_share*100.0),Color("ffd98a"))
+
+# --- The way out ----------------------------------------------------------------------------------
+## The title is back (Main has put the journey back already).
+func _close() -> void:
+	open_now=false
+	run_slowly(false)
+	for action: String in KEYS: InputMap.erase_action(action)
+	boxes.queue_free()
+	panel.queue_free()
+	queue_free()

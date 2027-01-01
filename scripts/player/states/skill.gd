@@ -40,3 +40,5 @@ func physics_update(delta: float) -> void:
 		elif elapsed>=p.aim_grace: _throw()
 		return
 	if elapsed>=recovery: settle()
+
+func part() -> String: return "recovery" if thrown else "startup"

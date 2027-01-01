@@ -13,6 +13,12 @@ func enter(_previous: String,_data: Dictionary) -> void: pass
 func exit() -> void: pass
 func physics_update(_delta: float) -> void: pass
 
+## Which part of a move is running: "startup", "active" (now it can strike) or "recovery". Empty for
+## states that are no move. The test room shows it.
+func part() -> String: return ""
+## How long the three parts last (seconds); empty if that depends on the fall or on the button.
+func times() -> Array[float]: return []
+
 ## Shared action checks, in priority order. Returns true when it changed state.
 func try_actions(airborne: bool) -> bool:
 	var p=player

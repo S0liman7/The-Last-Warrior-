@@ -65,3 +65,5 @@ func physics_update(delta: float) -> void:
 
 func exit() -> void:
 	if not succeeded: player.parry_cooldown_left=cooldown
+
+func part() -> String: return "active" if parrying() else "recovery"

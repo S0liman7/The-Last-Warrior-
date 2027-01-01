@@ -52,14 +52,20 @@ func _physics_process(delta: float) -> void:
 func front() -> float:
 	return reach*clampf(age/run_time,0.0,1.0)
 
-func _strike() -> void:
+## The ground it has run over: everybody in this box is struck. Empty when it has run out.
+func danger_box() -> Rect2:
+	if age>run_time+.05: return Rect2()
 	# From the middle out to where the front is on each side.
 	var from: float=-minf(front(),left)-14.0
 	var to: float=minf(front(),right)+14.0
-	shape.size=Vector2(to-from,height)
+	return Rect2(global_position+Vector2(from,-height),Vector2(to-from,height))
+
+func _strike() -> void:
+	var area_struck:=danger_box()
+	shape.size=area_struck.size
 	var query:=PhysicsShapeQueryParameters2D.new()
 	query.shape=shape
-	query.transform=Transform2D(0.0,global_position+Vector2((from+to)*.5,-height*.5))
+	query.transform=Transform2D(0.0,area_struck.get_center())
 	query.collision_mask=16
 	query.collide_with_areas=true
 	query.collide_with_bodies=false

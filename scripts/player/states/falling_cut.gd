@@ -99,3 +99,5 @@ func _land() -> void:
 func exit() -> void:
 	player.katana.deactivate()
 	player.effects.ghosting=false
+
+func part() -> String: return {"hang":"startup","drop":"active","land":"recovery"}[phase]
