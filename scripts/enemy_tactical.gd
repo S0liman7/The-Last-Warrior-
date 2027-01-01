@@ -16,6 +16,8 @@ signal hazard_requested(spec: Dictionary)
 @export_range(0.0,1.0) var hop: float=0.5
 ## Share of a throw that reaches an enemy already in the air, so that an air combo can go on.
 @export_range(0.0,1.0) var air_share: float=0.4
+## A slam drives it into the ground: how fast it bounces up again (px/s, for weight 1).
+@export var crash_bounce: float=150.0
 @export_group("When it falls")
 ## Its last blow throws it this many times as far as the same blow throws a living one.
 @export var fall_share: float=1.5
@@ -74,6 +76,11 @@ var lying: float=0.0
 var pressed_in: int=0
 var last_cut: float=-9.0
 var braced_left: float=0.0
+## In the air: thrown up by a launcher and not on its feet again yet (until then nothing throws it up once
+## more), the seconds left in which a cut keeps it from falling, and the speed at which a slam drives it down.
+var launched: bool=false
+var held_up: float=0.0
+var driven: float=0.0
 func effects():
 	# The room's decorative effect layer; absent in bare fixtures.
 	var room=get_parent()
@@ -129,7 +136,7 @@ func safe_ground(point: Vector2) -> bool:
 	return checkpoint_clear(point) and get_parent().is_safe_floor(point)
 func walk(speed: float,delta: float) -> void:
 	if state=="approach" and ronin_kneels(profile.awareness): speed=clampf(speed*1.7,-300.0,300.0)
-	velocity.y=minf(700,velocity.y+1450*delta)
+	_sink(delta)
 	var ray:=PhysicsRayQueryParameters2D.create(global_position+Vector2(signf(speed)*32,-6),global_position+Vector2(signf(speed)*32,25),1)
 	var hit:=get_world_2d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty() or is_on_wall(): velocity.x=0
@@ -183,6 +190,7 @@ func _physics_process(delta: float) -> void:
 	clock+=delta
 	braced_left=maxf(0.0,braced_left-delta)
 	block_flash=maxf(0,block_flash-delta)
+	held_up=maxf(0.0,held_up-delta)
 	if frozen_left>0:
 		frozen_left-=delta
 		if frozen_left<=0 or health.dead: _thaw()
@@ -194,7 +202,7 @@ func _physics_process(delta: float) -> void:
 	if state=="hurt":
 		hurt_left=maxf(0,hurt_left-delta)
 		_brake(delta)
-		if not flying(): velocity.y=minf(700,velocity.y+1450*delta)
+		if not flying(): _sink(delta)
 		# Thrown, it does nothing until it has landed and slid to a stop.
 		if hurt_left<=0 and (flying() or (is_on_floor() and absf(velocity.x)<60.0)):
 			change(after_hurt)
@@ -205,13 +213,35 @@ func _physics_process(delta: float) -> void:
 		stun_left=maxf(0,stun_left-delta)
 		_brake(delta)
 		if flying(): velocity.y=move_toward(velocity.y,0,700*delta)
-		else: velocity.y=minf(700,velocity.y+1450*delta)
-		if stun_left<=0: change("recover")
+		else: _sink(delta)
+		if stun_left<=0 and (flying() or is_on_floor()): change("recover")
 	else:
 		if state in ["rest","approach","guard","recover"] and ronin_kneels(profile.awareness): clock+=delta
 		step(delta,sees_player())
 	move_and_slide()
+	if is_on_floor() and velocity.y>=0.0: _touch_down()
 	if position.y>get_parent().room_size.y+70: health.damage(health.maximum)
+
+## Its weight. A cut of the air combo keeps it from falling for a moment; a slam drives it down.
+func _sink(delta: float) -> void:
+	if held_up>0.0 and velocity.y>=0.0: velocity.y=0.0
+	elif driven>0.0: velocity.y=driven
+	else: velocity.y=minf(700,velocity.y+1450*delta)
+
+## It has the ground under its feet.
+func _touch_down() -> void:
+	held_up=0.0
+	if driven>0.0: _crash()
+	elif launched and hurt_left<=0.0 and absf(velocity.x)<60.0: launched=false
+
+## Slammed into the ground: dust, and it bounces once.
+func _crash() -> void:
+	driven=0.0
+	velocity.y=-crash_bounce/maxf(1.0,profile.weight)
+	$Visual.feel_kick(Vector2(.16,-.14))
+	Sound.play("body_fall",-9,.9)
+	var fx=effects()
+	if fx!=null: for side: float in [-1.0,1.0]: fx.dust(position,side,6,1.4)
 
 ## A thrown enemy: its feet brake it on the ground, through the air it flies on.
 func _brake(delta: float) -> void:
@@ -250,30 +280,50 @@ func on_clash(by: Node2D) -> void:
 
 func on_hit(hit: HitData) -> void:
 	if health.dead: _throw_body(hit); return
-	# Thrown the way it was cut: a light one flies, a heavy one hardly moves.
-	var grounded: bool=is_on_floor() or flying()
-	var thrown: float=hit.knockback/profile.weight*(1.0 if grounded else air_share)
-	if braced_left>0:
-		if hit.launch>0 and not flying():
-			# Lifted off his feet, he cannot stand his ground.
-			braced_left=0.0
-			change("hurt")
-			hurt_left=.18
-			after_hurt="recover"
-		else: thrown*=brace_share
-	if thrown>0: velocity.x=hit.direction.x*thrown
+	if braced_left>0 and hit.launch>0 and not flying():
+		# Lifted off his feet, he cannot stand his ground.
+		braced_left=0.0
+		change("hurt")
+		hurt_left=.18
+		after_hurt="recover"
+	var thrown: float=_push(hit)
 	# An Iaido Strike or an Earth Breaker also breaks the guard, and throws even the heaviest.
 	if hit.guard_break: stun(maxf(guard_break_stun,hit.chill),hit.direction.x*maxf(180.0,hit.knockback*.9))
-	# Off its feet, or held up in the air by an air cut, it cannot act until it is about to land.
-	var lift: float=hit.launch
-	if lift<=0 and not grounded: lift=hit.hold_up
-	if lift<=0 and grounded and profile.weight<=1.0 and frozen_left<=0 and braced_left<=0: lift=thrown*hop
-	if lift>0 and not flying():
-		velocity.y=-lift
-		if state=="hurt": hurt_left=maxf(hurt_left,lift/1450.0*2.0)
+	if not flying(): _lift(hit,thrown)
 	if hit.chill>0:
 		frozen_left=hit.chill
 		Sound.play("freeze",-10,1.2)
+
+## Thrown the way it was cut: a light one flies, a heavy one hardly moves. Gives back how fast (px/s).
+func _push(hit: HitData) -> float:
+	var grounded: bool=is_on_floor() or flying()
+	var thrown: float=hit.knockback/profile.weight*(1.0 if grounded else air_share)
+	if braced_left>0: thrown*=brace_share
+	if thrown>0: velocity.x=hit.direction.x*thrown
+	return thrown
+
+## Off its feet it cannot act until it has landed (see "hurt"). A launcher throws it up, once until it stands
+## again; in the air a cut of the air combo holds it where it is, and a slam drives it down.
+func _lift(hit: HitData,thrown: float) -> void:
+	var lift: float=0.0
+	if hit.launch>0.0:
+		if not launched: lift=hit.launch
+		launched=true
+	elif is_on_floor() and profile.weight<=1.0 and frozen_left<=0 and braced_left<=0: lift=thrown*hop
+	if lift>0.0:
+		held_up=0.0
+		driven=0.0
+		velocity.y=-lift
+		if state=="hurt": hurt_left=maxf(hurt_left,lift/1450.0*2.0)
+	elif is_on_floor(): return
+	elif hit.drive>0.0:
+		held_up=0.0
+		driven=hit.drive
+		velocity.y=driven
+	elif hit.hang>0.0:
+		driven=0.0
+		held_up=hit.hang
+		velocity.y=minf(velocity.y,0.0)
 
 func _thaw() -> void:
 	frozen_left=0
@@ -298,7 +348,8 @@ func _hurt(_amount: int,direction: Vector2) -> void:
 	change("hurt")
 	hurt_left=.18
 	after_hurt="recover"
-	velocity=Vector2(direction.x*100/profile.weight,0)
+	# (On the way up it goes on rising; on the way down the blow stops its fall.)
+	velocity=Vector2(direction.x*100/profile.weight,0.0 if flying() or is_on_floor() else minf(velocity.y,0.0))
 	hurt_started()
 	Sound.play("impact",-16)
 	pips.flash()
@@ -359,6 +410,8 @@ func _throw_body(hit: HitData) -> void:
 	var slant: float=sin(deg_to_rad(hit.mark_angle))
 	velocity.x=fall_way*maxf(maxf(hit.knockback,hit.fling),60.0)*fall_share/profile.weight
 	velocity.y=-maxf(fall_lift*(1.0-slant*.6),hit.launch)/profile.weight
+	# A slam nails the body to the ground.
+	if hit.drive>0.0 and not is_on_floor(): velocity=Vector2(velocity.x*air_share,hit.drive)
 
 ## The body flies, strikes the ground, lies still and fades.
 func _fall(delta: float) -> void:
@@ -410,6 +463,9 @@ func resume_encounter() -> void:
 	if health.dead: return
 	aborted=false
 	active=true
+	launched=false
+	held_up=0.0
+	driven=0.0
 	velocity=Vector2.ZERO
 	change(resume_state)
 	set_vulnerable(true)

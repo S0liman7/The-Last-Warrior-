@@ -13,7 +13,6 @@ var b
 
 func checks() -> void:
 	label="RHYTHM"
-	var only: PackedStringArray=OS.get_environment("BOT_ONLY").split(",",false)
 	for pair in ALL:
 		if not only.is_empty() and not only.has(pair[1]): continue
 		await meet(pair[0],pair[1])
@@ -148,7 +147,10 @@ func strings(id: String,wanted: int,where: String) -> void:
 	check(open and clean,"...then it stands open for %.1f s, and nothing can hurt him" % b.profile.opening_seconds)
 	check(last,"...and the last attack is a blow, never a move that prepares one")
 
-## The pose of the opening, and whether a cut from the ground reaches it.
+## All that it has felt so far: whole points, parts of a point, and what its ice has kept off.
+func felt() -> float: return taken(b)+(float(b.get("chip")) if b.get("chip")!=null else 0.0)
+
+## The pose of the opening, and whether his cut reaches it. (Over the kappa's pool it is a cut in the air.)
 func opening_of(id: String) -> void:
 	hold()
 	b.position.x=900.0
@@ -159,12 +161,11 @@ func opening_of(id: String) -> void:
 	p.facing=1
 	p.health.immune_left=100000
 	await frames(3)
-	var health: float=b.health.current+b.get("chip") if b.get("chip")!=null else b.health.current
+	var before: float=felt()
 	press("attack")
 	await frames(24)
 	release("attack")
-	var after: float=b.health.current+b.get("chip") if b.get("chip")!=null else b.health.current
-	check(after!=health,"...and a cut from the ground reaches it")
+	check(felt()>before,"...and his cut reaches it")
 	await frames(20)
 	hold()
 

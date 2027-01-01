@@ -45,6 +45,9 @@ func _ready() -> void:
 
 func is_on_floor() -> bool: return true
 
+## The lightest blow is enough, also a cut in the air, which is worth less than a whole point.
+func adjust_damage(_hit: HitData) -> float: return 1.0
+
 func _physics_process(delta: float) -> void:
 	age+=delta
 	clock+=delta

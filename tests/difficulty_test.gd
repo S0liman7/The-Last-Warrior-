@@ -89,7 +89,7 @@ func run() -> void:
 	await heavy_checks()
 	await aside_checks()
 	await breath_checks()
-	await bounce_checks()
+	await slam_checks()
 	await overhead_checks()
 	await shout_checks()
 	await guardian_checks()
@@ -377,36 +377,34 @@ func breath_checks() -> void:
 	check(p.breaths==3,"So does rising again after a fall")
 	p.max_ki=progress.max_ki()
 
-func bounce_checks() -> void:
+func slam_checks() -> void:
 	await ground()
 	progress.skills.assign(progress.SKILL_IDS)
-	var straw=await foe("dummy",Vector2(3420,640))
-	straw.health.configure(100)
+	# One under the blade, and one a few steps away, whom only the shaking ground reaches.
+	var under=await foe("dummy",Vector2(3420,640))
+	var beside=await foe("dummy",Vector2(3350,640))
 	for mastered in [false,true]:
 		if mastered: progress.set_flag("trial_leaf")
-		p.reset_at(Vector2(3420,440))
-		straw.health.current=100
-		var before: int=100
-		var worth: Array=[]
-		for strike in 3:
-			on("ui_down")
-			on("attack")
-			await frames(2)
-			off("attack")
-			await until(func() -> bool: return straw.health.current<before,60)
-			worth.append(before-straw.health.current)
-			before=straw.health.current
+		for straw in [under,beside]:
+			straw.health.configure(100)
 			straw.regen_clock=0
-			await until(func() -> bool: return p.fsm.state_name!="FallingCut",10)
-			off("ui_down")
-			await frames(10)
-		if mastered: check(worth==[2,2,2],"Once the Trial of the Falling Leaf is won, every strike of a flight is worth two")
-		else: check(worth==[2,1,1],"The first strike of a flight is worth two, the ones after a bounce one")
+		p.reset_at(Vector2(3420,440))
+		p.facing=1
+		on("ui_down")
+		on("attack")
+		await frames(2)
+		off("attack")
+		off("ui_down")
+		await until(func() -> bool: return p.is_on_floor(),60)
+		await frames(14)
+		var worth: Array=[100-under.health.current,100-beside.health.current]
+		if mastered: check(worth==[2,2],"Once the Trial of the Falling Leaf is won, the shockwave cuts as deep as the blade: %s" % str(worth))
+		else: check(worth==[2,1],"A Falling Cut is worth two, its shockwave one, and nobody is struck by both: %s" % str(worth))
 	progress.flags.erase("trial_leaf")
 	p.reset_at(Vector2(3420,639))
 	await frames(4)
-	check(not p.bounced,"The ground makes the next one heavy again")
-	straw.free()
+	under.free()
+	beside.free()
 
 ## A blow on the head, as the Falling Cut deals it (past a raised guard).
 func from_above(target) -> void:

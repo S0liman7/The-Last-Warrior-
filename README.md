@@ -8,7 +8,7 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
 
-**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Two are built: a test room (press F5 and choose *Combat Test Room* on the title), and the ground combo, with one state for every cut, a step forward with each hit and no press that is lost. Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
+**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Three are built: a test room (press F5 and choose *Combat Test Room* on the title); the ground combo, with one state for every cut, a step forward with each hit and no press that is lost; and the launcher, the air combo and the slam. Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
 
 **Version 2.8, every stone and every leaf (1 January 2027):** nothing was added to what the ronin can do, and nothing is easier or harder. What changed is everything one sees.
 - **425 painted pictures** have taken the place of plain shapes: the ground of every land and what lies buried in it, the mountains, forests and villages behind the road, houses, gates and trees (many of them once more under snow, or charred), the travellers, all that is thrown, called down or let rise in a fight, and the story itself: the title, the letter before the journey and the endings;
@@ -122,9 +122,9 @@ Shrines keep your place as you walk past them. Press **E** at one to rest: your 
 | --- | --- | --- | ---: | --- |
 | Double Jump | Space in the air | A second jump; it returns on the ground or a wall | | stone, Forest Edge |
 | Air Dash | Shift in the air | One dash in the air, through any blow | | stone, Forest Edge |
-| Falling Cut | S + J in the air | Drops blade first; striking a foe, or even spikes, throws him back up with his air moves ready again. The first strike of a flight cuts deepest | | stone, Forest Edge |
+| Falling Cut | S + J in the air | Drops blade first and drives a foe into the ground; the earth shakes where he lands. Spikes, lanterns and bells throw him back up with his air moves ready again | | stone, Forest Edge |
 | Healing Breath | hold S + U | Kneels and breathes until a health seal returns; a blow breaks it. Three from one shrine to the next | 60 | stone, Forest Edge |
-| Rising Cut | W + J | Leaps behind the blade and throws a foe into the air, where his cuts hold it up; once in each jump, too | | stone, Forest Edge |
+| Rising Cut | W + J | Throws a foe into the air. With J held he rises with it, and three cuts up there keep both from falling. In the air it lifts him once in each jump | | stone, Forest Edge |
 | Kunai | W + U | A quick blade at the nearest foe ahead | 8 | stone, Whispering Grove |
 | Spirit Slash | U | A crescent of Ki that passes through every foe | 30 | stone, Whispering Grove |
 | Wall Jump | toward a wall, Space | Slides down a wall and kicks away; climbs between two walls | | stone, Whispering Grove |
@@ -214,7 +214,7 @@ He wears three of them: one for the button alone (**I**, or **L2** on a controll
 
 | Trial | Gate in | Masters |
 | --- | --- | --- |
-| Falling Leaf | Whispering Grove | **Falling Cut:** every strike of a flight cuts for two |
+| Falling Leaf | Whispering Grove | **Falling Cut:** the earth he shakes cuts as deep as the blade |
 | Silent Bell | Bell Courtyard | **Kunai:** cuts for two, and no guard stops it |
 | Drowned Lights | Lantern Village | **Healing Breath:** little more than half the time |
 | Howling Wind | Glacier Cliffs | **Air Dash:** ready again much sooner |
@@ -302,7 +302,7 @@ Saves are written to a temporary file first, then swapped in. Saves of versions 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **40 entry points with 5,904 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **41 entry points with 5,956 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;

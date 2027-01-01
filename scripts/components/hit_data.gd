@@ -41,8 +41,12 @@ var thrown: bool=false
 var from_above: bool=false
 ## Throws an ordinary enemy into the air at this speed (px/s); guardians stay on their feet.
 var launch: float=0.0
-## Lifts an ordinary enemy only when it is in the air already (px/s).
-var hold_up: float=0.0
+## An ordinary enemy that is in the air already does not fall for this long (s).
+var hang: float=0.0
+## Drives an ordinary enemy that is in the air down at this speed (px/s).
+var drive: float=0.0
+## Strikes only living foes: the things on the road (a lantern, a bell) let it pass.
+var foes_only: bool=false
 ## Seconds an ordinary enemy stays frozen; a guardian staggers sooner instead.
 var chill: float=0.0
 

@@ -71,7 +71,7 @@ func ring(at: Vector2) -> void:
 	p.effects.clang(at,p.facing)
 	Sound.play("blade_ring",-8)
 	if ring_stop>0.0: p.hit_stop.emit(ring_stop,.05)
-	# A Falling Cut springs up from what it strikes instead.
+	# Nothing stops a slam on its way down.
 	if not p.fsm.is_in("FallingCut"): recoil(bounce_speed)
 	if p.is_on_floor() and recoil_left>0.0: p.scuffed.emit(-p.facing,.5)
 	p.rang.emit(at)

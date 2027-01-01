@@ -1134,3 +1134,32 @@ One combo from the ground into the air and back down, built in six stages. The p
 - Edited: `scripts/player.gd`, `scripts/player/player_state.gd`, `katana_cut.gd`, `combat_feel.gd`, ten of the states, `scenes/player.tscn`, `data/katana/`, `scripts/components/`, `scripts/enemy_tactical.gd`, `scripts/ronin_visual.gd`, what the blows leave in the world (`kunai.gd`, `spirit_slash.gd`, `earth_wave.gd`, `arts/art_effect.gd`), `scripts/bosses/samurai_boss.gd`, `kage.gd` and `yukiko.gd`, `scripts/lab/`, `scripts/build_verifier.gd`, `tools/generate_ronin.gd`, `tools/check.ps1`, and the tests that named the old state.
 
 **By hand:** ten minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).
+
+## The combat upgrade, stage 3: launcher, air combo and slam (1 January 2027, branch `combat-upgrade`)
+
+**What is new**
+- **The launcher** (up + attack on the ground, the skill *Rising Cut*): 120%. It throws an ordinary foe as high as the ronin jumps. With a tap he stays on the ground; while the button is held he rises together with the foe.
+- **The air combo:** `AirCut1`, `AirCut2`, `AirCut3` with 80%, 80% and 120%. A cut that lands keeps both from falling for 0.2 s; a miss slows his fall a little. One air combo for each time he leaves the ground.
+- **The slam** (down + attack in the air, the skill *Falling Cut*): a pause of 0.1 s, a drop with the blade for 200% that takes a foe down with him, and a shockwave for 100% where he lands.
+- **Foes** (`enemy_tactical.gd`) can be launched, held in the air and driven down. Launched, they cannot attack, and they are not launched again until they stand.
+- **Presses** keep their order even while the next cut is not ready yet, as many plain cuts may wait as the combo still has, and a press knows how long its button was held.
+- **The test room** tells the launcher from the Rising Cut in the air, counts the air cuts he has left, and lists eight moves: the whole way up and back down.
+
+**What is different from before**
+- The Falling Cut does not bounce off foes any more. The plan says that nobody may stay in the air for ever, and a slam that throws him up again would. Spikes, lanterns and bells still throw him up, as high as before.
+- The Rising Cut was worth 200% and always carried him along. In the air there was one cut without an end; it was worth 100%.
+- The Trial of the Falling Leaf masters the shockwave now: it cuts as deep as the blade. Before, it was every further bounce of one flight.
+- The straw targets of the dojo can be launched, held and slammed.
+- Running, jumping and dashing are the same as before (`same_moves_test`).
+
+**What was put right on the way**
+- A press in the very frame in which he landed started a cut of the air combo on the ground.
+- Kagemaru's shadow clones have a single point of health, and a cut in the air is worth 0.8: it would have left them standing. Any blow dispels them, however light.
+- Three texts of the Skills page were longer than their two lines. One of them, the Healing Breath, had been cut off since version 2.6.
+
+**Files**
+- Created: `data/katana/air_1.tres`, `air_2.tres`, `air_3.tres`, `tests/air_combo_test.gd`.
+- Removed: `data/katana/air_cut.tres`.
+- Edited: `scripts/player.gd`, `scripts/player/player_state.gd`, `press_memory.gd`, `katana_cut.gd`, `combat_feel.gd`, `states/cut_state.gd`, `ground_cut.gd`, `air_cut.gd`, `rising_cut.gd`, `falling_cut.gd`, `scenes/player.tscn`, `data/katana/rising_cut.tres` and `falling_cut.tres`, `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/components/hit_data.gd` and `hurtbox.gd`, `scripts/bosses/samurai_boss.gd` and `kage.gd`, `scripts/lab/`, `scripts/skills.gd`, `scripts/world/ronin_quests.gd` and `ronin_world.gd`, `tools/check.ps1`, and the tests that knew the old cuts. What the tests of this branch share has moved to `tests/combat_case.gd`.
+
+**By hand:** ten minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).

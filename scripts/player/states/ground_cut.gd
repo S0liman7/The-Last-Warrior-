@@ -23,6 +23,8 @@ func begin(previous: String) -> void:
 	var in_a_row: bool=before is CutState
 	if not in_a_row and previous!="Run": p.visual.set_off()
 	chasing=p.cut_landed and (in_a_row or p.combo_left>0.0)
+	# (A cut that gave way to this one before its blade was out: what it was after still counts.)
+	if in_a_row and not before.drawn: chasing=before.get("chasing")==true
 	held=false
 	step_speed=0.0
 	# From a stand, or following another cut from a stand; the planted cut always moves him itself.
@@ -54,30 +56,22 @@ func move(delta: float) -> void:
 	elif elapsed>=cut.startup:
 		p.velocity.x=clampf(p.velocity.x,-cut.lunge_speed,cut.lunge_speed)
 		p.velocity.x=move_toward(p.velocity.x,0,(p.feel.plant_braking if cut.run_share<=0.0 else p.deceleration)*delta)
-	_stop_at_the_foe(delta)
+	if stop_at_the_foe(delta): held=not stepping
 
 ## How far this cut carries him (px): as far as its own numbers say, or up to the foe he has just struck.
 func _step() -> float:
 	var usual: float=cut.lunge_speed*cut.lunge_time
 	if not chasing: return usual
-	var room: float=player.feel.room_ahead(_reach())
+	var room: float=player.feel.room_ahead(reach())
 	return usual if is_inf(room) else clampf(room,usual,maxf(usual,player.feel.longest_step))
 
-## As far as the blade can strike at the end of the longest step (px).
-func _reach() -> float: return cut.hitbox_offset.x+cut.hitbox_size.x*.5+player.feel.longest_step
-
-## He never runs or steps into the one he is cutting.
-func _stop_at_the_foe(delta: float) -> void:
-	var p=player
-	var pace: float=p.velocity.x*p.facing
-	if pace<=0.0: return
-	var room: float=p.feel.room_ahead(_reach())
-	if pace*delta<=room: return
-	p.velocity.x=p.facing*room/delta
-	held=not stepping
-
 # --- What comes next ------------------------------------------------------------------------------
-func next_cut(airborne: bool) -> String: return "AirCut" if airborne else follow_up
+func next_cut(airborne: bool) -> String: return player.next_air_cut() if airborne else follow_up
+
+## The cuts of this combo after this one; after the last, the first of the next combo.
+func cuts_ahead() -> int:
+	var after: PlayerState=machine.get_state(follow_up)
+	return 1 if follow_up=="Cut1" else 1+(0 if after.follow_up=="Cut1" else after.cuts_ahead())
 
 func leave() -> bool:
 	var p=player

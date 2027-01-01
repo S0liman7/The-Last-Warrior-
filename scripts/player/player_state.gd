@@ -25,6 +25,9 @@ func keeps(action: String) -> bool:
 	var now: String=part()
 	return not now.is_empty() and not (now=="recovery" and action=="dash")
 
+## How many plain cuts can still follow one another from here: so many presses may wait at once.
+func cuts_ahead() -> int: return 1
+
 ## Shared action checks. Returns true when it changed state.
 func try_actions(airborne: bool) -> bool:
 	return try_escapes() or try_attacks(airborne)
@@ -45,6 +48,8 @@ func try_escapes() -> bool:
 func try_attacks(airborne: bool,cut_ready: bool=true) -> bool:
 	var p=player
 	if not p.listens(): return false
+	# (In the frame in which he lands, his feet are on the ground already.)
+	airborne=airborne and not p.is_on_floor()
 	for press: PressMemory.Press in p.presses.waiting.duplicate():
 		match press.action:
 			"skill":
@@ -55,6 +60,8 @@ func try_attacks(airborne: bool,cut_ready: bool=true) -> bool:
 				if _ki_move(press,_heavy_move(press.aim,airborne)): return true
 			"attack":
 				if start_cut(press,airborne,cut_ready): return true
+				# Its cut comes in a moment: nothing that he pressed after it may overtake it.
+				if not cut_ready and not (aimed_cut(press.aim,airborne)+next_cut(airborne)).is_empty(): return false
 	return false
 
 ## Starts the cut that this press of the attack button means now.
@@ -112,17 +119,18 @@ func _secret_art(press: PressMemory.Press,airborne: bool) -> bool:
 	machine.change("Art",{"art":art})
 	return true
 
-## The attack button: up leaps into a Rising Cut (once per jump), down in the air drops into a Falling
-## Cut. Empty if he aims at neither, or does not know it.
+## The attack button: up is the launcher (in the air a Rising Cut, once per jump), down in the air is the slam.
+## Empty if he aims at neither, or does not know it.
 func aimed_cut(aim: int,airborne: bool) -> String:
 	var p=player
 	if aim<0 and p.has_skill("rising_cut") and (not airborne or p.air_rises>0): return "RisingCut"
 	if aim>0 and airborne and p.has_skill("falling_cut"): return "FallingCut"
 	return ""
 
-## The state of the plain cut a press starts now. (A cut of the combo answers with the one after it.)
+## The state of the plain cut a press starts now. (A cut of the combo answers with the one after it.) Empty
+## if he has made all the cuts of his air combo.
 func next_cut(airborne: bool) -> String:
-	if airborne: return "AirCut"
+	if airborne: return player.next_air_cut()
 	return player.combo_next if player.combo_left>0.0 else "Cut1"
 
 ## Grounded states share this: fall off a ledge, jump, or act.

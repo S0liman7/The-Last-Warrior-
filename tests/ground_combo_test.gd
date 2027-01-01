@@ -4,18 +4,11 @@ extends "res://tests/combat_case.gd"
 ## of every state when he is struck, falls, talks to somebody or changes rooms.
 ## (Parts of it can run on their own: BOT_ONLY=combo,presses,exits.)
 const PLAIN: Array[String]=["Cut1","Cut2","Cut3"]
-## Presses of which nothing came, by button.
-var lost: Array[String]=[]
-## Named parts to run; empty runs everything.
-var only: PackedStringArray=[]
-
-func wanted(part: String) -> bool: return only.is_empty() or only.has(part)
 
 func checks() -> void:
 	label="GROUND COMBO"
-	if not OS.get_environment("BOT_ONLY").is_empty(): only=OS.get_environment("BOT_ONLY").split(",")
 	know_all()
-	p.presses.lost.connect(func(action: String) -> void: lost.append(action))
+	count_lost_presses()
 	if wanted("combo"):
 		await the_states()
 		await the_numbers()
@@ -34,50 +27,9 @@ func checks() -> void:
 		await dash_out()
 		await clean_exits()
 
-## Somebody who can be thrown about but does nothing himself: no guard, no answer, no step of his own. He
-## lives through many cuts.
-func target(kind: String,x: float) -> Node:
-	var foe=spawn(kind,x,true)
-	foe.profile=foe.profile.duplicate()
-	foe.profile.awareness=0.0
-	foe.profile.patrol_speed=0.0
-	foe.profile.recovery_seconds=INF
-	foe.profile.patience=99
-	foe.health.configure(90)
-	foe.set_vulnerable(true)
-	foe.change("recover")
-	await frames(4)
-	return foe
-
-## Everything it has lost so far, half points too.
-func taken(foe: Node) -> float: return foe.health.maximum-foe.health.current+foe.health.wounds
-
-## Presses buttons at set frames ([frame, button] or [frame, button, direction]) and gives back the states
-## he went through in `limit` frames.
-func play(keys: Array,limit: int) -> Array[String]:
-	var seen: Array[String]=[p.fsm.state_name]
-	var clock: float=0.0
-	for tick in limit:
-		for key: Array in keys:
-			if key[0]==tick-2:
-				release(key[1])
-				if key.size()>2: release(key[2])
-		for key: Array in keys:
-			if key[0]==tick:
-				if key.size()>2: press(key[2])
-				press(key[1])
-		await physics_frame
-		# (A state that begins again starts its clock again.)
-		if p.fsm.state_name!=seen[-1] or (p.fsm.current.elapsed<clock and p.fsm.state_name!="Dash"): seen.append(p.fsm.state_name)
-		clock=p.fsm.current.elapsed
-	release_all()
-	return seen
-
-func only_moves(seen: Array[String]) -> Array: return seen.filter(func(name: String) -> bool: return name not in ["Idle","Run","Fall"])
-
 # --- One state for every cut ----------------------------------------------------------------------
 func the_states() -> void:
-	check(p.fsm.get_state("Attack")==null and (PLAIN+["AirCut"]).all(func(name: String) -> bool: return p.fsm.get_state(name)!=null and p.fsm.get_state(name).cut is KatanaCut),"Every cut is a state of its own, with a resource of its own")
+	check(p.fsm.get_state("Attack")==null and (PLAIN+["RisingCut","AirCut1","AirCut2","AirCut3","FallingCut"]).all(func(name: String) -> bool: return p.fsm.get_state(name)!=null and p.fsm.get_state(name).cut is KatanaCut),"Every cut is a state of its own, with a resource of its own")
 	await stand(300)
 	var seen: Array[String]=await play([[0,"attack"],[10,"attack"],[20,"attack"]],80)
 	check(Array(seen,TYPE_NIL,"",null)==["Idle","Cut1","Cut2","Cut3","Idle"],"Three presses: %s" % " > ".join(seen))
@@ -86,7 +38,7 @@ func the_states() -> void:
 	# In the air he has a cut of his own, and on the way back to the ground nothing is left over.
 	await stand(300)
 	seen=await play([[0,"jump"],[6,"attack"]],80)
-	check(only_moves(seen)==["Jump","AirCut"] and seen[-1]=="Idle","In the air: %s" % " > ".join(seen))
+	check(only_moves(seen)==["Jump","AirCut1"] and seen[-1]=="Idle","In the air: %s" % " > ".join(seen))
 
 # --- The numbers of an attack ---------------------------------------------------------------------
 func the_numbers() -> void:
@@ -338,7 +290,7 @@ func in_order() -> void:
 	check(seen==["Cut1","Dash","Cut1"],"...and a cut pressed after the dash follows it: %s" % ", ".join(seen))
 	await stand(300)
 	seen=only_moves(await play([[0,"attack"],[3,"jump"],[7,"attack"]],60))
-	check(seen==["Cut1","Jump","AirCut"],"Cut, jump, cut: %s" % ", ".join(seen))
+	check(seen==["Cut1","Jump","AirCut1"],"Cut, jump, cut: %s" % ", ".join(seen))
 	check(lost.is_empty(),"Nothing of all this was lost%s" % ("" if lost.is_empty() else ": "+", ".join(lost)))
 
 ## The same with real keys and with the buttons of a controller, as the system reports them.
@@ -359,18 +311,6 @@ func both_devices() -> void:
 			if p.fsm.state_name!=seen[-1]: seen.append(p.fsm.state_name)
 		check(only_moves(seen)==["Cut1","Cut2","Cut3","RisingCut"] and lost.is_empty(),"%s: three cuts and a rising slash: %s" % ["□ □ □, up and □ on the controller" if pad else "J J J, W and J on the keyboard",", ".join(only_moves(seen))])
 		await until(func() -> bool: return p.is_on_floor(),90)
-
-func device(code: int,down: bool,pad: bool) -> void:
-	var event: InputEvent
-	if pad:
-		event=InputEventJoypadButton.new()
-		event.button_index=code
-	else:
-		event=InputEventKey.new()
-		event.physical_keycode=code
-		event.keycode=code
-	event.pressed=down
-	Input.parse_input_event(event)
 
 func memory() -> void:
 	# He is struck: a press in the last 0.15 s of it still counts, an older one does not.
@@ -423,7 +363,7 @@ func off_the_edge() -> void:
 	press("move_right")
 	await frames(14)
 	var seen: Array[String]=await play([[0,"attack"],[14,"attack"]],40)
-	check(only_moves(seen).slice(0,2)==["Cut1","AirCut"],"Over the edge in the middle of a cut, the next one is the cut in the air: %s" % ", ".join(only_moves(seen)))
+	check(only_moves(seen).slice(0,2)==["Cut1","AirCut1"],"Over the edge in the middle of a cut, the next one is the cut in the air: %s" % ", ".join(only_moves(seen)))
 	await stand(300)
 
 # --- A dash out of the end of every attack --------------------------------------------------------
@@ -444,8 +384,16 @@ func attacks() -> Dictionary:
 			p.combo_next="Cut3"
 			p.combo_left=1.0
 			await tap("attack",1),
-		"AirCut":func() -> void:
+		"AirCut1":func() -> void:
 			await high.call()
+			await tap("attack",1),
+		"AirCut2":func() -> void:
+			await high.call()
+			p.air_cuts_made=1
+			await tap("attack",1),
+		"AirCut3":func() -> void:
+			await high.call()
+			p.air_cuts_made=2
 			await tap("attack",1),
 		"RisingCut":func() -> void: await aimed("ui_up","attack"),
 		"FallingCut":func() -> void:
@@ -489,17 +437,6 @@ func dash_out() -> void:
 	await frames(40)
 
 # --- Out of every state, cleanly ------------------------------------------------------------------
-## What may be left over when a move has been broken off: nothing.
-func left_over() -> Array[String]:
-	var found: Array[String]=[]
-	if p.katana.active: found.append("the blade is still out")
-	if p.effects.ghosting: found.append("afterimages")
-	if p.effects.charge_ratio>0.0: found.append("the glow of a charge")
-	if p.visual.dash_tilt!=0.0: found.append("a tilted picture")
-	if not p.presses.waiting.is_empty(): found.append("a press that waits")
-	if p.collision_layer!=2 or p.collision_mask!=513: found.append("another collision layer")
-	return found
-
 ## The states that are no blow, and what brings him into them. (They have no parts: any moment will do.)
 func others() -> Dictionary:
 	return {

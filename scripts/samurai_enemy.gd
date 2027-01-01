@@ -569,7 +569,9 @@ func _hurt(amount: int,direction: Vector2) -> void:
 	super(amount,direction)
 
 func on_hit(hit: HitData) -> void:
-	if kind=="dummy": return
+	if kind=="dummy":
+		_lift(hit,straw_push(hit))
+		return
 	if super_armor() and not hit.guard_break and not health.dead:
 		# Nothing drives the oni guard back, but every second blow on the head makes him look up.
 		if hit.from_above and can_brace():
@@ -577,6 +579,9 @@ func on_hit(hit: HitData) -> void:
 			if head_blows%2==0 and state not in STRIKE_STATES: answer()
 		return
 	super(hit)
+
+## How far a blow drives a straw target (px/s). Those of the dojo stand fast; only a launcher lifts them.
+func straw_push(_hit: HitData) -> float: return 0.0
 
 func on_parried(by: Node) -> void:
 	if kind=="dummy": return

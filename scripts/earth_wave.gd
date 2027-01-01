@@ -1,9 +1,13 @@
 extends Node2D
-## The Earth Breaker's shockwave. It runs along the ground to both sides of the blow, as far as the
-## ground goes, strikes every enemy it reaches once, breaks guards and throws them outward.
+## A shockwave: the great one of the Earth Breaker, and the small one of the slam (falling_cut.gd). It runs
+## along the ground to both sides of the blow, as far as the ground goes, strikes every enemy it reaches once
+## and throws them outward. The great one also breaks guards.
 var source: Node
+## What the blow is called (HitData.kind), and whether it breaks a raised guard.
+var kind: String="slam"
+var guard_break: bool=true
 var damage: float=3.0
-var outer_damage: int=3
+var outer_damage: float=3.0
 var core: float=170.0
 var stagger: float=40.0
 var knockback: float=280.0
@@ -77,8 +81,8 @@ func _strike() -> void:
 		# Its full strength is under the blade; further out it has spent some of it.
 		var near: bool=absf(area.get_parent().global_position.x-global_position.x)<=core
 		var hit:=HitData.make(damage if near else outer_damage,Vector2(away if away!=0 else 1.0,0),source,false)
-		hit.kind="slam"
-		hit.guard_break=true
+		hit.kind=kind
+		hit.guard_break=guard_break
 		hit.knockback=knockback
 		hit.launch=launch
 		hit.stagger=stagger
@@ -88,6 +92,8 @@ func _draw() -> void:
 	# Slabs of the ground tip up one after another as the front passes, then sink again. They take a
 	# little of the colour of the land they break out of.
 	const SLABS: int=9
+	# A low wave lifts small slabs.
+	var share: float=height/62.0
 	var tint: Color=Color.WHITE.lerp(edge.lightened(.25),.55)
 	for side in [-1.0,1.0]:
 		var limit: float=left if side<0 else right
@@ -96,10 +102,10 @@ func _draw() -> void:
 			if x>limit: break
 			var up: float=age-run_time*x/reach
 			if up<=0: continue
-			var tall: float=(38.0-k*2.2)*sin(clampf(up/linger,0.0,1.0)*PI)*(1.0 if k%2==0 else .74)
+			var tall: float=(38.0-k*2.2)*share*sin(clampf(up/linger,0.0,1.0)*PI)*(1.0 if k%2==0 else .74)
 			if tall>=2.0: BlowArt.rise(self,"slab",k,Vector2(side*x,2),tall,side,tint)
 	# The light of the blow under the blade.
 	var flash: float=clampf(1.0-age/.16,0.0,1.0)
 	if flash>0:
 		draw_rect(Rect2(-front(),-3,front()*2.0,3),Color(1,.95,.8,flash))
-		draw_circle(Vector2(0,-6),26*flash,Color(1,.9,.7,flash*.5))
+		draw_circle(Vector2(0,-6),26*flash*share,Color(1,.9,.7,flash*.5))

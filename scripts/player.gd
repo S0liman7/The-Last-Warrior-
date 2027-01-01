@@ -143,8 +143,11 @@ var combo_left: float=0.0
 var combo_next: String="Cut1"
 ## Whether the current cut has struck anything yet.
 var cut_landed: bool=false
-## Whether a Falling Cut has already thrown him back up since he last stood on the ground.
-var bounced: bool=false
+## The air combo: one each time he leaves the ground. How many of its cuts he has made since.
+const AIR_COMBO: Array[String]=["AirCut1","AirCut2","AirCut3"]
+var air_cuts_made: int=0
+## Seconds left in which a cut that landed in the air keeps him from falling.
+var hang_left: float=0.0
 var ki: float=0.0
 ## Healing Breaths left until he rests at a shrine again (Progress.max_breaths() fills them).
 var breaths: int=3
@@ -186,8 +189,7 @@ func _ready() -> void:
 	katana.landed.connect(_on_katana_landed)
 	katana.crossed.connect(feel.cross)
 	fsm.setup(self)
-	# A push belongs to the cut that made it: a dash, a jump or a parry ends it.
-	fsm.changed.connect(func(_from: String,_to: String) -> void: feel.recoil_left=0.0)
+	fsm.changed.connect(_on_state_changed)
 	fsm.change("Idle")
 	refill_breaths()
 	safe_position=position
@@ -256,6 +258,9 @@ func run(delta: float,speed_scale: float=1.0,turn: bool=true) -> void:
 	if direction!=0 and turn: facing=int(direction)
 
 func fall(delta: float,cap: float=-1.0) -> void:
+	if hang_left>0.0 and velocity.y>=0.0:
+		velocity.y=0.0
+		return
 	velocity.y=minf(terminal_speed if cap<0 else cap,velocity.y+pull()*delta)
 
 ## Gravity right now: lighter at the top of a jump, heavier on the way down. Stepping off a ledge
@@ -277,11 +282,15 @@ func has_skill(id: String) -> bool:
 	return Progress.has_skill(id)
 
 ## The second jump, the air dash and the Rising Cut are ready again: he landed, touched a wall, or
-## struck something with a Falling Cut.
+## was thrown up by a spring, by thorns or by a lantern.
 func refresh_air_moves() -> void:
 	air_dashes=1
 	air_jumps=1
 	air_rises=1
+
+## The cut of the air combo that comes next; empty when all of them are made. Only the ground gives them back.
+func next_air_cut() -> String:
+	return AIR_COMBO[air_cuts_made] if air_cuts_made<AIR_COMBO.size() else ""
 
 ## What every Ki move costs him now: the numbers above, or less with the right omamori.
 func ki_costs() -> Dictionary:
@@ -369,7 +378,8 @@ func make_cut_hit(cut: KatanaCut) -> HitData:
 	hit.fling=cut.fling
 	hit.stagger=cut.stagger
 	hit.launch=cut.launch
-	hit.hold_up=cut.hold_up
+	hit.hang=cut.hang_time
+	hit.drive=cut.drive
 	hit.recoil=cut.recoil
 	hit.kind="cut"
 	hit.freeze=cut.freeze_time
@@ -408,6 +418,7 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown_left=maxf(0.0,dash_cooldown_left-delta)
 	parry_cooldown_left=maxf(0.0,parry_cooldown_left-delta)
 	invulnerable_left=maxf(0.0,invulnerable_left-delta)
+	hang_left=maxf(0.0,hang_left-delta)
 	combo_left=maxf(0.0,combo_left-delta)
 	chill_left=maxf(0.0,chill_left-delta)
 	sticky_left=maxf(0.0,sticky_left-delta)
@@ -416,8 +427,8 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		coyote=coyote_time
 		refresh_air_moves()
+		air_cuts_made=0
 		leaping=false
-		bounced=false
 		peak_y=position.y
 	else:
 		coyote=maxf(0.0,coyote-delta)
@@ -522,11 +533,17 @@ func _on_moving_floor() -> bool:
 	return false
 
 # --- Events ----------------------------------------------------------------------------------
+func _on_state_changed(_from: String,to: String) -> void:
+	# A push belongs to the cut that made it: a dash, a jump or a parry ends it.
+	feel.recoil_left=0.0
+	# A blow that reaches him ends his hold in the air.
+	if to in ["Hurt","Dead"]: hang_left=0.0
+
 ## True while he kneels for a Healing Breath: every foe near enough comes for him.
 func kneeling() -> bool:
 	return fsm!=null and fsm.state_name=="Heal"
 
-## True while one of the plain cuts is running: Cut1, Cut2, Cut3 or AirCut.
+## True while a cut is running: one of the two combos, or the launcher.
 func cutting() -> bool:
 	return fsm!=null and fsm.current is CutState
 
@@ -548,6 +565,7 @@ func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
 		if not hurtbox_area.get_parent().is_in_group("road_traps"):
 			add_ki(ki_per_hit+Progress.charms()+omamori.ki_per_cut)
 			feel.bleed(at,hit.mark_angle)
+			hang_left=hit.hang
 		# The blow that finishes an opponent holds a moment longer.
 		var target=hurtbox_area.get_parent()
 		var finishing: bool=target!=null and target.get("health")!=null and target.health.dead
@@ -580,6 +598,7 @@ func cancel_actions(clear_visuals: bool=false) -> void:
 	# frozen ronin stands or falls instead of running or swinging in place.
 	if is_instance_valid(katana): katana.deactivate()
 	presses.clear()
+	hang_left=0.0
 	if fsm!=null and not health.dead and fsm.state_name!="Hurt":
 		var wanted: String="Idle" if is_on_floor() else "Fall"
 		if fsm.state_name!=wanted: fsm.change(wanted)
@@ -596,9 +615,10 @@ func reset_motion() -> void:
 	refresh_air_moves()
 	combo_left=0.0
 	feel.recoil_left=0.0
+	air_cuts_made=0
+	hang_left=0.0
 	airborne=false
 	leaping=false
-	bounced=false
 	presses.clear()
 	wall_coyote=0.0
 	peak_y=position.y
@@ -645,6 +665,8 @@ func reset_player_state(at: Variant=null) -> void:
 	combo_left=0.0
 	combo_next="Cut1"
 	refresh_air_moves()
+	air_cuts_made=0
+	hang_left=0.0
 	airborne=false
 	leaping=false
 	wind=0.0

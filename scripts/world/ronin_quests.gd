@@ -50,7 +50,7 @@ const LETTER_ORDER: Array[String]=["woodcutter","monk","ferrywoman","pilgrim","r
 ## technique: what it can do more from then on.
 const TRIALS: Dictionary={
 	"leaf":{"name":"Trial of the Falling Leaf","kanji":"竹","room":"trial_leaf","skill":"falling_cut","seal":"SEAL OF THE LEAF",
-		"gain":"Falling Cut mastered: every strike of one flight now cuts for two."},
+		"gain":"Falling Cut mastered: the earth you shake now cuts for two, as deep as the blade."},
 	"bell":{"name":"Trial of the Silent Bell","kanji":"寺","room":"trial_bell","skill":"kunai","seal":"SEAL OF THE BELL",
 		"gain":"Kunai mastered: it cuts for two, and no guard turns it aside."},
 	"lantern":{"name":"Trial of the Drowned Lights","kanji":"灯","room":"trial_lantern","skill":"healing_breath","seal":"SEAL OF THE LANTERN",

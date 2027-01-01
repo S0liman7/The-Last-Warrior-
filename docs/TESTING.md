@@ -1,4 +1,4 @@
-# Testing report (version 2.8 and stages 1 and 2 of the combat upgrade, 1 January 2027)
+# Testing report (version 2.8 and stages 1 to 3 of the combat upgrade, 1 January 2027)
 
 ## Automated checks: all passing
 
@@ -15,7 +15,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `ronin_combat_test` | 46 / 46 |
 | `ronin_slice` | 30 / 30 (bandit duel won by input at full health) |
 | `samurai_enemy_test` | 47 / 47 (each of the ten enemy types beaten by input, with the new enemy tactics) |
-| `difficulty_test` | 93 / 93 (the three paths, foes who answer, heavy blows, the limited breath, the last stand, the shout, the view in duels) |
+| `difficulty_test` | 92 / 92 (the three paths, foes who answer, heavy blows, the limited breath, the last stand, the shout, the view in duels) |
 | `traps_test` | 56 / 56 (the twelve moving things of the road) |
 | `ronin_adventure_test` | 291 / 291 |
 | `adventure_test` | 394 / 394 (thieves, letters, trials, Jizō, travel, journal, map and the black mirror) |
@@ -31,7 +31,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `feel_test` | 17 / 17 |
 | `tactics_test` | 29 / 29 |
 | `motion_test` | 58 / 58 (how moving feels, the scarf, the wind, the comfort settings) |
-| `skills_test` | 153 / 153 (the twelve skills, by real input) |
+| `skills_test` | 155 / 155 (the twelve skills, by real input) |
 | `scenery_test` | 137 / 137 (nothing floats in any room, small animals, the sword's tip, Windows shortcuts) |
 | `run_cut_test` | 22 / 22 (cutting on the run, feet that never slide) |
 | `recoil_test` | 25 / 25 (the step with a cut that lands, arm's length, weight, the ring on guards and walls) |
@@ -43,10 +43,11 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `rhythm_test` | 267 / 267 (strings, openings and parries of all twenty-one guardians) |
 | `night_parade_test` | 132 / 132 (the night gates, the ten secret arts by real input, their button, their page and what is saved) |
 | `detail_test` | 149 / 149 (the painted pictures, the plants, prints and animals, the marks of a fight, the painted blows, the scroll with its records, and the painted title and endings) |
-| `lab_test` | 60 / 60 (the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
-| `ground_combo_test` | 60 / 60 (new: the three cuts, their numbers and their reach, no lost press in any rhythm on both devices, a dash out of every attack, a clean way out of every state) |
-| `same_moves_test` | 22 / 22 (new: running, jumping and dashing as in version 2.8, frame by frame, 21 ways) |
-| **Total** | **5,904 assertions, 0 failures** |
+| `lab_test` | 61 / 61 (the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
+| `ground_combo_test` | 62 / 62 (the three cuts, their numbers and their reach, no lost press in any rhythm on both devices, a dash out of every attack, a clean way out of every state) |
+| `air_combo_test` | 48 / 48 (new: the launcher, the air combo and the slam, the whole way up and back down in every rhythm on both devices, corners and ceilings, and that nobody stays in the air for ever) |
+| `same_moves_test` | 22 / 22 (running, jumping and dashing as in version 2.8, frame by frame, 21 ways) |
+| **Total** | **5,956 assertions, 0 failures** |
 
 ## The ten yokai: how hard are they?
 
@@ -119,7 +120,8 @@ A bot fought everybody 24 times on the Ronin's path, each fight with its own dic
 - **The road gets steeper from land to land:** the bot wins 90 % of its fights in the bamboo, 76 % at the temple, 68 % in the swamp, 69 % in the snow, 46 % in the castle, and 38 % behind the mirror.
 - **The other two paths:** against five of them, six fights each, it wins 30 of 30 on the Traveller's path and 6 of 30 on the Master's.
 - The numbers were set with the first twelve fights (137 of 192 won). The other twelve were fought afterwards, to test them: 124 of 192.
-- **No single technique wins by itself.** Another bot knows only the Falling Cut: it jumps onto the guardian and stays above it. Before the guardians learned to shout it won 35 of 40 fights, against nine of the ten it was tried on. Now it wins 2 of 44 against all eleven (`one_trick_test` keeps watch over that). A bot that knows only the Rising Cut beats Kagemaru, but wins only 1 of 12 fights against Tetsu-Oni, Yukiko and Lord Kurogane. One that does nothing but dash through them with the Shadow Step wins 0 of 36.
+- **No single technique wins by itself.** Another bot knows only the Falling Cut: it jumps onto the guardian and stays above it. Before the guardians learned to shout it won 35 of 40 fights, against nine of the ten it was tried on. Now it wins 2 of 44 against all eleven (`one_trick_test` keeps watch over that; since the combat upgrade the Falling Cut throws him up from a foe no more, and the bot wins 0 of 10). A bot that knows only the Rising Cut beats Kagemaru, but wins only 1 of 12 fights against Tetsu-Oni, Yukiko and Lord Kurogane. One that does nothing but dash through them with the Shadow Step wins 0 of 36.
+- **Nor does the new combo** (stage 3 of the combat upgrade). A bot that plays three cuts, launcher, air combo and slam again and again, and never looks at what the guardian does, wins 4 of 16 fights against Kagemaru, Tetsu-Oni, Yukiko and Lord Kurogane. The same trick with the moves of version 2.8 won 8 of 16. Jorōgumo is the exception: she hangs in the air, and whoever leaps at her without a pause beats her (10 of 10, in version 2.8 it was 9 of 10). Stage 5, the guardians, will look at her again.
 - The White Wolf fights on a cliff. When the bot falls off it, he lets it go, and the fight counts as lost.
 - The bot reacts faster than a person, but a person has twelve techniques, omamori and three breaths. How hard an opponent is for a person, only a person can say. If one is too hard or too easy: `Health Points`, `Strings` and `Opening Seconds` in `bosses/*.tres`; for all of them at once, the table in `scripts/world/ronin_path.gd`.
 
@@ -187,6 +189,7 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 - **The ten yokai,** eight seconds of fighting each, in their second phase: from 142 fps (Nurarihyon) and 180 (Gashadokuro) up to 242 (Oroku). Against Nurarihyon the ronin calls his own Night Parade again and again. One frame in a hundred takes 7 to 13 ms.
 - In the two scenes with a crowd, one frame in a hundred takes 15 to 24 ms, in both versions: such a frame is late at 60 fps.
 - **Starting the game** takes 1.4 s longer (6.3 s until the title, from the project folder), because all pictures are loaded at the beginning. Entering a room takes as long as before, 0.3 s.
+- **The combo of the combat upgrade** (stage 3), the whole way from the ground into the air and back down, seven times in the test room, the hitboxes drawn: 6.8 ms for a picture on average, 14.8 ms for the slowest one. None of them was late at 60 fps (16.7 ms), not even in the first chain.
 - The raw results are in `docs/performance/` (`benchmark-2.8-gtx1650.json`, `-rooms-` and `-yokai-`). Slower PCs have not been measured.
 
 **Packed build:** a pack made from version 2.8 (8.7 MB) passes its own 93 checks (`--main-pack ... -- --qa-smoke`, run by the signed Godot program). It was made for this check only: the exported game on the Desktop is still version 2.4.
@@ -251,7 +254,7 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 4. **Three Healing Breaths** (the small flames under the Ki bar). Too few, too many? (`breaths` in `scripts/world/ronin_path.gd`)
 5. **Gonta of the Red Fang** in the Whispering Grove. Run from him until he lets go, then beat him, and take the letter to the old woodcutter in Forest Edge.
 6. **Kagemaru.** How many tries? He strings three or four attacks together before he pants, and makes a last stand near the end. Too hard or too easy: `Health Points`, `Strings` and `Opening Seconds` in `bosses/kagemaru.tres`; for everybody at once, the table in `scripts/world/ronin_path.gd`.
-7. **Dance on its head.** Jump onto Kagemaru and use the Falling Cut (S and J in the air) again and again. At the third strike he draws breath, a sign is painted over him, and he shouts. Can you get away in time, or dash through it? Does it feel fair? (`Shout` on the guardian's scene; `head` in `scripts/world/ronin_path.gd`)
+7. **Dance on its head.** Jump over Kagemaru and use the Falling Cut (S and J in the air), again and again. At the third strike he draws breath, a sign is painted over him, and he shouts. Can you get away in time, or dash through it? Does it feel fair? (`Shout` on the guardian's scene; `head` in `scripts/world/ronin_path.gd`)
 8. **The moving things.** Swinging logs in the grove, bells and gates at the temple, lanterns over the swamp, icicles and rising air in the pass, fire in the castle. Does each one look dangerous before it is?
 9. **A trial.** Look for the black gate in the Whispering Grove, and try the Falling Cut before and after it.
 10. **A shrine.** Rest, press E (D-pad up) again, and travel to another shrine with the second button. Then open the journal and the map from the pause menu.

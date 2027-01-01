@@ -108,6 +108,8 @@ func _the_dummy() -> void:
 	await frames(30)
 	check(lab.combo==3 and lab.last_blow=="Cut 3","Three cuts are a combo of three (%d, the last one: %s)" % [lab.combo,lab.last_blow])
 	check(lab.moves.slice(-3)==["Cut 1","Cut 2","Cut 3"],"and stand in the list of his last moves: %s" % str(lab.moves))
+	var chain: Array[String]=["Cut 1","Cut 2","Cut 3","Launcher","Air cut 1","Air cut 2","Air cut 3","Slam"]
+	check(lab.moves_listed>=chain.size() and lab.panel.places_of(chain)[-1].y<lab.panel.MOVE_LINES*lab.panel.MOVE_LINE,"The list has room for the whole way up and back down")
 	check(is_equal_approx(lab.combo_share,3.5),"They are worth 100, 100 and 150 per cent together (%d%%)" % roundi(lab.combo_share*100.0))
 	var gap: float=lab.dummy.position.x-p.position.x
 	check(lab.dummy.position.x>lab.dummy_at.x+20.0 and gap>26.0 and gap<84.0,"They throw the dummy back (%.0f px), and he stays close enough to strike it again (%.0f px)" % [lab.dummy.position.x-lab.dummy_at.x,gap])

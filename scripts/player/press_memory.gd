@@ -18,6 +18,10 @@ class Press:
 	var joins: float=0.0
 	## Seconds until it is forgotten.
 	var left: float=0.0
+	## How long the button has been down (the finger's own seconds: no freeze stops them), and whether it is
+	## up again. A launcher that had to wait its turn still knows that it was held.
+	var held: float=0.0
+	var released: bool=false
 	## He pressed jump after it: once he has jumped, it is out of date.
 	var before_jump: bool=false
 
@@ -28,6 +32,9 @@ var waiting: Array[Press]=[]
 var answered: Dictionary[String,Press]={}
 
 func add(action: String,aim: int,seconds: float,joins: float) -> void:
+	# (A new press of the button: the one before it is over.)
+	for before: Press in waiting+answered.values():
+		if before.action==action: before.released=true
 	var press:=Press.new()
 	press.action=action
 	press.aim=aim
@@ -38,6 +45,9 @@ func add(action: String,aim: int,seconds: float,joins: float) -> void:
 ## Called once in every frame, with the way he aims now and the state he is in.
 func grow_older(delta: float,aim: int,state: PlayerState) -> void:
 	for press: Press in waiting+answered.values():
+		if not press.released:
+			if Input.is_action_pressed(press.action): press.held+=1.0/Engine.physics_ticks_per_second
+			else: press.released=true
 		if press.joins<=0.0: continue
 		if press.aim==0: press.aim=aim
 		press.joins-=delta
@@ -47,19 +57,21 @@ func grow_older(delta: float,aim: int,state: PlayerState) -> void:
 		if press.left>0.0: continue
 		waiting.erase(press)
 		lost.emit(press.action)
-	_join_repeats()
+	_join_repeats(state.cuts_ahead())
 
-## Tapping quickly asks for one move more, not for three: a press that means the same as one already
-## waiting only gives it new time.
-func _join_repeats() -> void:
+## Hammering a button asks for one move more, not for ten: a press that means the same as one already waiting
+## only gives it new time. Plain cuts may wait one behind the other, as many as the combo still has (`cuts`):
+## so three quick presses are three cuts.
+func _join_repeats(cuts: int) -> void:
 	for press: Press in waiting.duplicate():
 		if press.joins>0.0: continue
+		var same: Array[Press]=[]
 		for other: Press in waiting:
 			if other==press: break
-			if other.action!=press.action or other.aim!=press.aim: continue
-			other.left=maxf(other.left,press.left)
-			waiting.erase(press)
-			break
+			if other.action==press.action and other.aim==press.aim: same.append(other)
+		if same.size()<(cuts if press.action=="attack" and press.aim==0 else 1): continue
+		same[-1].left=maxf(same[-1].left,press.left)
+		waiting.erase(press)
 
 ## The oldest press of this button that waits, or null.
 func first(action: String) -> Press:

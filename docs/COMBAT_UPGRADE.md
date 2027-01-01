@@ -7,8 +7,8 @@ It is built in six stages on the Git branch `combat-upgrade`. Each stage is play
 | Stage | What | State |
 | --- | --- | --- |
 | 1 | A test room: a dummy that never dies, visible hitboxes, the ronin's state and Spirit on the screen | done |
-| 2 | State machine, attack data and the ground combo | built, to be tried by hand |
-| 3 | Launcher, air combo and slam, tried on the dummy | |
+| 2 | State machine, attack data and the ground combo | done |
+| 3 | Launcher, air combo and slam, tried on the dummy | built, to be tried by hand |
 | 4 | The Spirit bar and the three skills | |
 | 5 | Normal enemies, then bosses | |
 | 6 | Hit feel, sounds and controllers | |
@@ -46,7 +46,7 @@ A blade is out for a few hundredths of a second, so its box leaves a thin outlin
 1. F5, then *Combat Test Room* on the title.
 2. Walk to the dummy with D and press J (Square) three times. Three red boxes, three numbers, and Spirit rises by 8 each time.
 3. Press 3: the Spirit bar is full. Press U (L1): the Spirit Slash, whose box flies.
-4. W + J (up + Square): the Rising Cut. Press J again in the air. Then jump with Space (Cross) and press S + J (down + Square): the Falling Cut.
+4. W + J (up + Square): the launcher. Hold J, and he rises with the dummy; press J again in the air. Then jump with Space (Cross) and press S + J (down + Square): the slam.
 5. Hold K (Triangle) and let go: the Iaido Strike. L (R1): the parry. Shift (Circle): during the dash he is grey, because nothing can strike him.
 6. Press 4 and cut again: in slow motion the name over his head is yellow, then red, then blue.
 7. Press 1 to hide the boxes, 2 to put the dummy back.
@@ -84,16 +84,16 @@ A blade is out for a few hundredths of a second, so its box leaves a thin outlin
 | `Cut1` | `states/ground_cut.gd` | `data/katana/cut_1.tres` | `Cut2` |
 | `Cut2` | `states/ground_cut.gd` | `data/katana/cut_2.tres` | `Cut3` |
 | `Cut3` | `states/ground_cut.gd` | `data/katana/cut_3.tres` | `Cut1`, a new combo |
-| `AirCut` | `states/air_cut.gd` | `data/katana/air_cut.tres` | `AirCut` (until stage 3) |
 
-What all cuts share is in `states/cut_state.gd`: start-up, active part, recovery. The blade is switched on in one place, and `exit()` switches it off whatever ends the cut: a wound, a conversation, a fall, another room.
+(The launcher, the air combo and the slam: stage 3.) What all cuts share is in `states/cut_state.gd`: start-up, active part, recovery. The blade is switched on in one place, and `exit()` switches it off whatever ends the cut: a wound, a conversation, a fall, another room.
 
 **How presses are remembered** (`scripts/player/press_memory.gd`)
 
 1. Every press of attack, heavy, skill, art, parry and dash goes into a list, in the order in which it came, with the direction he aimed at.
 2. The state he is in answers the oldest press it can answer. Dash and parry go before all others.
 3. A press is forgotten after 0.15 s (dash 0.10 s and jump 0.12 s, as before). While a move runs that cannot be broken off, the time stands still: so a press is never too early.
-4. Tapping quickly asks for one cut more, not for ten.
+4. Three quick presses are three cuts: as many of them may wait as the combo still has cuts. Hammering never asks for more than that.
+5. Nothing overtakes what he pressed before it. Attack and then up + attack, both pressed too early, come out in that order. A press also remembers how long the button was down, so a launcher that had to wait still knows that he wants to rise. (Since stage 3.)
 
 The panel of the test room counts the presses of which nothing came (*Lost presses*).
 
@@ -108,7 +108,7 @@ The panel of the test room counts the presses of which nothing came (*Lost press
 | Freeze (s) | 0.05 | 0.05 | 0.10 |
 | Step forward (px/s for 0.08 s) | 190 | 210 | 330 |
 
-The Iaido Strike, the Rising Cut and the Falling Cut have their files there too. In the scene `player.tscn`: *Arm Length* and *Longest Step* are on the node `CombatFeel`, the times of the memory on `Player`, group *Forgiveness*, and the 0.4 s in which a combo may go on in the group *Blade*. The step is painted into his feet: with another step forward, paint the strips again (`tools/generate_ronin.gd`), or his feet slide.
+The Iaido Strike, the launcher, the air combo and the slam have their files there too. In the scene `player.tscn`: *Arm Length* and *Longest Step* are on the node `CombatFeel`, the times of the memory on `Player`, group *Forgiveness*, and the 0.4 s in which a combo may go on in the group *Blade*. The step is painted into his feet: with another step forward, paint the strips again (`tools/generate_ronin.gd`), or his feet slide.
 
 Half points of damage are kept: a foe with four points left that takes 1.5 has three left, and the half waits for the next blow (`scripts/components/health.gd`).
 
@@ -116,9 +116,9 @@ Half points of damage are kept: a foe with four points left that takes 1.5 has t
 
 1. F5, *Combat Test Room*. Walk to the dummy with D and press J (Square) three times, slowly, then fast. The panel says: *3 hits, 350%*.
 2. Press 2: the dummy is back. Hold D and press J three times as you reach it. He runs on under the first two cuts and stops at arm's length.
-3. J, J, J, and right after it W + J (up + Square): the Rising Cut follows the third cut. Then the same after one cut, and after two.
+3. J, J, J, and right after it W + J (up + Square): the launcher follows the third cut. Then the same after one cut, and after two.
 4. J and at once Shift (Circle): the dash comes as soon as the blade has passed. Then W + J and Shift; K (Triangle) held, let go, and Shift; U (L1) and Shift.
-5. Hammer J as fast as you can, then stop. At most one more cut follows. *Lost presses* says *none*.
+5. Hammer J as fast as you can, then stop. He finishes the combo he is in, and no more. *Lost presses* says *none*.
 6. Jump, and press K in the air. There is no Iaido Strike in the air, so the panel counts one lost press. Key 2 sets it back to none.
 7. Press 4 and cut in slow motion: does each cut begin when you expect it?
 8. Esc, *Leave the test room*, *Continue*. Cut a bandit, a wolf and an archer. Then only run, jump and dash for a minute: is everything as you know it?
@@ -128,6 +128,64 @@ Half points of damage are kept: a foe with four points left that takes 1.5 has t
 - Created: `scripts/player/press_memory.gd`, `scripts/player/states/cut_state.gd`, `ground_cut.gd` and `air_cut.gd`, `data/katana/iaido_strike.tres`, `enemies/lab_dummy.tres`, `tests/ground_combo_test.gd`, `tests/same_moves_test.gd` with `tests/data/moves_2_8.json`.
 - Removed: `scripts/player/states/attack.gd`.
 - Edited: `scripts/player.gd`, `player_state.gd`, `katana_cut.gd`, `combat_feel.gd`, the other states, `data/katana/`, `scripts/components/` (damage may have a half), and everything that deals damage.
+
+## Stage 3: launcher, air combo and slam
+
+**What is different when you play**
+
+- **The launcher** (up + attack on the ground) is one cut straight up, worth 120%. It throws an ordinary foe as high as he can jump. **Tap** the button, and he stays on the ground. **Hold** it, and he rises with the foe. It follows any cut of the ground combo, and it can also begin a fight.
+- **The air combo** (attack in the air) has three cuts: 80%, 80% and 120%. A cut that lands keeps both of them from falling for 0.2 s. A cut that misses only slows his fall a little. He has one air combo each time he leaves the ground, and only the ground gives it back: no wall, no second jump, no dash.
+- **The slam** (down + attack in the air) stops him for 0.1 s, then he drops with the blade before him: 200%. A foe in the air goes down with him. Where he lands, a small shockwave strikes everybody near by whom the blade has not struck: 100%.
+- **The slam does not bounce off a foe any more.** Spikes, lanterns and bells still throw him up, exactly as high as before, because parts of the road are built on that. A dash breaks off the landing at once, a jump after 0.2 s.
+- **A foe that has been launched** cannot attack, and nothing throws it up a second time until it stands again.
+- The straw targets of the dojo fly up too, and come down where they stood.
+- Running, jumping and dashing are exactly as they were.
+
+In the story these are still the skills *Rising Cut* and *Falling Cut*: he learns them from the same two stones. Before that, the keys are plain cuts.
+
+![From the launcher to the slam: the red box is the hitbox](combat-upgrade/3-air-combo.png)
+
+**The states**
+
+| State | Script | Its numbers | What may follow |
+| --- | --- | --- | --- |
+| `RisingCut` | `states/rising_cut.gd` | `data/katana/rising_cut.tres` | on the ground a new ground combo or a jump, in the air `AirCut1` |
+| `AirCut1`, `AirCut2`, `AirCut3` | `states/air_cut.gd` | `data/katana/air_1.tres`, `air_2.tres`, `air_3.tres` | the next of the three, the slam, a second jump, a dash |
+| `FallingCut` | `states/falling_cut.gd` | `data/katana/falling_cut.tres` | a dash, a jump |
+
+**The numbers**
+
+| | Launcher | Air cuts 1 and 2 | Air cut 3 | Slam |
+| --- | ---: | ---: | ---: | ---: |
+| Damage | 1.2 | 0.8 | 1.2 | 2, its shockwave 1 |
+| Start-up, active, recovery (s) | 0.05, 0.14, 0.20 | 0.04, 0.10, 0.14 | 0.06, 0.10, 0.20 | 0.10, the fall, 0.28 |
+| Freeze (s) | 0.10 | 0.05 | 0.10 | 0.10, as he lands |
+| Its own number | `Launch` 595 px/s | `Hang Time` 0.2 s | `Hang Time` 0.2 s | `Drive` 820 px/s, `Wave Reach` 76 px |
+
+More numbers stand on the states in the scene `player.tscn`, under `StateMachine`: how high he leaps with the foe (*Ground Lift* on `RisingCut`; keep it in step with *Launch*, or the two drift apart), how much a miss slows the fall (*Slow Fall* on the air cuts), how fast the slam drops and how hard spikes throw him back (*Drop Speed* and *Bounce* on `FallingCut`).
+
+**How a foe flies** (`scripts/enemy_tactical.gd`): `launched` is true from the launcher until it stands again, `held_up` counts the seconds in which it does not fall, `driven` is the speed of a slam. All three begin in `_lift()`.
+
+**Why he cannot stay in the air for ever.** One flight has three cuts, one second jump, one air dash and one Rising Cut, and only the ground gives the cuts back. A bot that wants nothing but to stay up, over a foe that never dies, is down again after 3.3 seconds.
+
+**To try by hand** (about ten minutes)
+
+1. F5, *Combat Test Room*. Stand close to the dummy and tap W + J (up + Square): the dummy flies, he stays. Then **hold** J a little longer: he rises with it.
+2. Hold W + J, then J, J, J in the air. The panel says *4 hits, 400%*, and both of them hang there. A fourth J does nothing: *Lost presses* counts it.
+3. Jump with Space (Cross) close to the dummy, then S + J (down + Square): *Slam 200%*. Do it again two steps further away: only the shockwave reaches the dummy, *100%*.
+4. **The whole way:** J, J, J, then W + J held, then J, J, J, then S + J. The panel says *8 hits, 950%*. Slowly first, then as fast as you can. Key 2 puts the dummy back.
+5. Hold W + J, press J once and then Shift (Circle): the dash breaks off the air combo. Then jump, S + J, and Shift as he lands.
+6. Hold W + J and then hammer J. He makes his three cuts, falls, and goes on with the ground combo.
+7. Key 4, and the whole way again in slow motion: do they stay together?
+8. Esc, *Leave the test room*, *Continue*. Launch a bandit, a wolf and an archer, and slam one of them. Then use the slam on spikes or on a lantern over the water: they still throw you up.
+
+**Not yet:** the armoured oni guards, ghosts and guardians cannot be launched (stage 5, where a foe will also lie down and get up), and the freeze still stops the whole game (stage 6).
+
+**The files**
+
+- Created: `data/katana/air_1.tres`, `air_2.tres`, `air_3.tres`, `tests/air_combo_test.gd`.
+- Removed: `data/katana/air_cut.tres`.
+- Edited: `scripts/player/states/` (`rising_cut.gd` and `falling_cut.gd` are new inside, `air_cut.gd`, `cut_state.gd`, `ground_cut.gd`), `scripts/player/press_memory.gd`, `player_state.gd`, `katana_cut.gd`, `scripts/player.gd`, `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/components/`, `scripts/lab/`, `scenes/player.tscn`, `data/katana/`, `scripts/skills.gd` and two lines of the story.
 
 ## How combat works before the upgrade (version 2.8)
 
@@ -145,7 +203,7 @@ Half points of damage are kept: a foe with four points left that takes 1.5 has t
 | Stage | Files |
 | --- | --- |
 | 2 | `scripts/player/states/` (one state for each cut), `scripts/player/katana_cut.gd`, `data/katana/`, `scripts/player.gd` |
-| 3 | the same, and `scripts/samurai_enemy.gd`, `scripts/lab/lab_dummy.gd` |
+| 3 | the same, and `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/lab/` |
 | 4 | `scripts/player/states/`, `scripts/spirit_slash.gd`, `scripts/skills.gd`, `scripts/controls.gd`, `project.godot`, the HUD in `ui/` |
 | 5 | `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/champion.gd`, `scripts/bosses/samurai_boss.gd` and bosses with rules of their own |
 | 6 | `scripts/main.gd` (freeze and shake), `scripts/player_effects.gd`, `scripts/player/blade_art.gd`, `scripts/sound.gd`, `ui/` (settings) |
@@ -158,8 +216,9 @@ Until they are drawn, each move borrows the strip in the last column. All strips
 
 | Name | Frames | What the poses look like | Borrowed until then |
 | --- | ---: | --- | --- |
-| `attack_air_2` | 9 | the blade comes back up from behind his hip, knees drawn in, hakama flaring | `attack_air` |
-| `attack_air_3` | 10 | both hands over his head, back arched, then one straight cut down past his feet | `attack_3` |
+| `launcher` | 10 | crouched with the blade low behind him; one cut from the ground straight up over his head, both feet on the floor, at the end on his toes | `attack_2` |
+| `attack_air_2` | 9 | the blade comes back up from behind his hip, knees drawn in, hakama flaring | `rising_cut` |
+| `attack_air_3` | 10 | both hands over his head, back arched, then one straight cut down past his feet | `attack_air` |
 | `wind_blade` | 8 | blade drawn back to the hip, one wide level swing, the arm stays stretched while the wave flies | `attack_1` |
 | `wind_blade_air` | 8 | the same with the legs hanging | `attack_air` |
 | `dash_slash` | 12 | crouched with a hand on the hilt; stretched flat behind the blade; standing behind the enemy with the blade held out; turned round to face it; the blade goes home | `dash`, `heavy_attack` |

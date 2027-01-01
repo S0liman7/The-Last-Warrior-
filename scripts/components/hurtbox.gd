@@ -9,6 +9,7 @@ extends Area2D
 
 func take_hit(hit: HitData) -> int:
 	var actor := get_parent()
+	if hit.foes_only and actor.is_in_group("road_traps"): return HitData.Result.IGNORED
 	if hit.parryable and actor.has_method("try_parry") and actor.try_parry(hit):
 		if is_instance_valid(hit.source) and hit.source.has_method("on_parried"): hit.source.on_parried(actor)
 		return HitData.Result.PARRIED

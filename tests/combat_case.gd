@@ -1,5 +1,5 @@
 extends SceneTree
-## What the tests of the combat (version 2.5) share: the game in the training dojo with nobody else in
+## What the tests of the combat share: the game in the training dojo with nobody else in
 ## it, real key presses, and a few ways to wait and to measure. Each test extends this file, names
 ## itself in `label` and fills in checks().
 ## Test mode: nothing of the player's is written.
@@ -11,6 +11,12 @@ var p
 var v
 var count: int=0
 var errors: int=0
+## Presses of which nothing came, by button (count_lost_presses() starts it).
+var lost: Array[String]=[]
+## Named parts of the test to run (BOT_ONLY=one,two); empty runs everything.
+var only: PackedStringArray=OS.get_environment("BOT_ONLY").split(",",false)
+
+func wanted(part: String) -> bool: return only.is_empty() or only.has(part)
 
 func _initialize() -> void: _run.call_deferred()
 
@@ -102,3 +108,73 @@ func spawn(kind: String,x: float,thinking: bool=false) -> Node:
 func clear_enemies() -> void:
 	for enemy in get_nodes_in_group("enemies"): enemy.queue_free()
 	await frames(2)
+
+# --- Foes, presses and what is left of them -------------------------------------------------------
+## Somebody who can be thrown about but does nothing himself: no guard, no answer, no step of his own. He
+## lives through many cuts.
+func target(kind: String,x: float) -> Node:
+	var foe=spawn(kind,x,true)
+	foe.profile=foe.profile.duplicate()
+	foe.profile.awareness=0.0
+	foe.profile.patrol_speed=0.0
+	foe.profile.recovery_seconds=INF
+	foe.profile.patience=99
+	foe.health.configure(90)
+	foe.set_vulnerable(true)
+	foe.change("recover")
+	await frames(4)
+	return foe
+
+## Everything it has lost so far, half points too.
+func taken(foe: Node) -> float: return foe.health.maximum-foe.health.current+foe.health.wounds
+
+## Presses buttons at set frames ([frame, button], [frame, button, direction] or [.., frames held], else 2) and
+## gives back the states he went through in `limit` frames.
+func play(keys: Array,limit: int,each_frame: Callable=Callable()) -> Array[String]:
+	var seen: Array[String]=[p.fsm.state_name]
+	var clock: float=0.0
+	for tick in limit:
+		for key: Array in keys:
+			if key[0]+(key[3] if key.size()>3 else 2)==tick:
+				release(key[1])
+				if key.size()>2: release(key[2])
+		for key: Array in keys:
+			if key[0]==tick:
+				if key.size()>2: press(key[2])
+				press(key[1])
+		await physics_frame
+		if each_frame.is_valid(): each_frame.call(tick)
+		# (A state that begins again starts its clock again.)
+		if p.fsm.state_name!=seen[-1] or (p.fsm.current.elapsed<clock and p.fsm.state_name!="Dash"): seen.append(p.fsm.state_name)
+		clock=p.fsm.current.elapsed
+	release_all()
+	return seen
+
+func only_moves(seen: Array[String]) -> Array: return seen.filter(func(name: String) -> bool: return name not in ["Idle","Run","Fall"])
+
+func count_lost_presses() -> void:
+	p.presses.lost.connect(func(action: String) -> void: lost.append(action))
+
+## A real key, or a button of a controller, as the system reports it.
+func device(code: int,down: bool,pad: bool) -> void:
+	var event: InputEvent
+	if pad:
+		event=InputEventJoypadButton.new()
+		event.button_index=code
+	else:
+		event=InputEventKey.new()
+		event.physical_keycode=code
+		event.keycode=code
+	event.pressed=down
+	Input.parse_input_event(event)
+
+## What may be left over when a move has been broken off: nothing.
+func left_over() -> Array[String]:
+	var found: Array[String]=[]
+	if p.katana.active: found.append("the blade is still out")
+	if p.effects.ghosting: found.append("afterimages")
+	if p.effects.charge_ratio>0.0: found.append("the glow of a charge")
+	if p.visual.dash_tilt!=0.0: found.append("a tilted picture")
+	if not p.presses.waiting.is_empty(): found.append("a press that waits")
+	if p.collision_layer!=2 or p.collision_mask!=513: found.append("another collision layer")
+	return found

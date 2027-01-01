@@ -372,7 +372,7 @@ func _learn(delta: float) -> void:
 	habits.far=lerpf(habits.far,1.0 if distance>380.0 else 0.0,delta*.25)
 	habits.air=lerpf(habits.air,0.0 if player.is_on_floor() else 1.0,delta*.3)
 	var ronin: String=player.fsm.state_name
-	if (player.cutting() or ronin in ["HeavyAttack","RisingCut"]) and distance<170.0: habits.press=minf(1.0,habits.press+delta*.6)
+	if (player.cutting() or ronin=="HeavyAttack") and distance<170.0: habits.press=minf(1.0,habits.press+delta*.6)
 	if state=="attack" and not _dash_noted and ronin=="Dash" and distance<180.0:
 		_dash_noted=true
 		habits.dash=minf(1.0,habits.dash+.35)
@@ -669,8 +669,8 @@ func abort_encounter() -> void:
 	_set_hurt(false)
 
 # --- The shout -------------------------------------------------------------------------------
-## Every Falling Cut throws the ronin up again. Without an answer to it a guardian could be beaten from
-## above by somebody who never looks at what it does. So it draws breath, a sign is painted over its head
+## A Falling Cut costs no Ki and comes from above. Without an answer to it a guardian could be beaten by
+## somebody who never looks at what it does. So it draws breath, a sign is painted over its head
 ## stroke by stroke, and with the last stroke it shouts: whoever is still near is thrown off.
 ## Out of breath, reeling or out of sight it cannot; then it does so as soon as it can.
 func _look_up() -> void:

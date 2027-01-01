@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="2"]
@@ -20,7 +20,10 @@
 [ext_resource type="Resource" path="res://data/katana/cut_1.tres" id="k1"]
 [ext_resource type="Resource" path="res://data/katana/cut_2.tres" id="k2"]
 [ext_resource type="Resource" path="res://data/katana/cut_3.tres" id="k3"]
-[ext_resource type="Resource" path="res://data/katana/air_cut.tres" id="k4"]
+[ext_resource type="Resource" path="res://data/katana/air_1.tres" id="k4"]
+[ext_resource type="Resource" path="res://data/katana/air_2.tres" id="k6"]
+[ext_resource type="Resource" path="res://data/katana/air_3.tres" id="k7"]
+[ext_resource type="Resource" path="res://data/katana/rising_cut.tres" id="k8"]
 [ext_resource type="Resource" path="res://data/katana/iaido_strike.tres" id="k5"]
 [ext_resource type="Script" path="res://scripts/player/states/heavy_attack.gd" id="s8"]
 [ext_resource type="Script" path="res://scripts/player/states/parry.gd" id="s9"]
@@ -113,9 +116,17 @@ script = ExtResource("s7")
 cut = ExtResource("k3")
 follow_up = "Cut1"
 
-[node name="AirCut" type="Node" parent="StateMachine"]
+[node name="AirCut1" type="Node" parent="StateMachine"]
 script = ExtResource("s20")
 cut = ExtResource("k4")
+
+[node name="AirCut2" type="Node" parent="StateMachine"]
+script = ExtResource("s20")
+cut = ExtResource("k6")
+
+[node name="AirCut3" type="Node" parent="StateMachine"]
+script = ExtResource("s20")
+cut = ExtResource("k7")
 
 [node name="HeavyAttack" type="Node" parent="StateMachine"]
 script = ExtResource("s8")
@@ -135,6 +146,8 @@ script = ExtResource("s12")
 
 [node name="RisingCut" type="Node" parent="StateMachine"]
 script = ExtResource("s13")
+cut = ExtResource("k8")
+follow_up = "Cut1"
 
 [node name="FallingCut" type="Node" parent="StateMachine"]
 script = ExtResource("s14")

@@ -6,13 +6,9 @@ extends "res://tests/combat_case.gd"
 ## (BOT_ONLY=pictures,blows,land,wear,faces,story checks only those parts; wear1 and wear2 are its two halves.)
 const QA_SAVE:="user://qa-detail.json"
 const THIEVES: Dictionary={"gonta":"bamboo_grove","gankei":"bell_court","groom":"lantern_village","shirogane":"snow_trail","jubei":"castle_gate"}
-var only: PackedStringArray=[]
-
-func wanted(part: String) -> bool: return only.is_empty() or only.has(part)
 
 func checks() -> void:
 	label="DETAIL"
-	if not OS.get_environment("BOT_ONLY").is_empty(): only=OS.get_environment("BOT_ONLY").split(",")
 	if wanted("pictures"): pictures()
 	if wanted("blows"): await blows()
 	if wanted("land"): await land()

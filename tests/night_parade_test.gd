@@ -6,13 +6,9 @@ extends "res://tests/combat_case.gd"
 const QA_SAVE:="user://qa-night.json"
 const QA_CFG:="user://qa-night-controls.cfg"
 const LIGHTS_EARLY: Array[String]=["bunbuku","raitaro","umibozu","iwao","gashadokuro"]
-var only: PackedStringArray=[]
-
-func wanted(part: String) -> bool: return only.is_empty() or only.has(part)
 
 func checks() -> void:
 	label="NIGHT"
-	if not OS.get_environment("BOT_ONLY").is_empty(): only=OS.get_environment("BOT_ONLY").split(",")
 	if wanted("arts"): await arts()
 	if wanted("page"): await page()
 	if wanted("saves"): saves()

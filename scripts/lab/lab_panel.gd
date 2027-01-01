@@ -3,9 +3,12 @@ extends Control
 ## The panel of the test room: his state and the part of the move that is running, his Spirit, his last
 ## moves, what the dummy has taken, and the keys. It only reads the game.
 const WIDE: float=296.0
-const TALL: float=472.0
+const TALL: float=499.0
 const AT:=Vector2(962,74)
 const EDGE: float=14.0
+## The list of his last moves: how many lines it has, and how far they are apart.
+const MOVE_LINES: int=2
+const MOVE_LINE: float=17.0
 const INK:=Color("f4eee0")
 const DIM:=Color("93a5ae")
 const TEAL:=Color("79d6c6")
@@ -59,6 +62,7 @@ func _draw() -> void:
 	_bar(p.ki/p.max_ki,SPIRIT)
 	_row("Speed","%d, %d" % [p.velocity.x,p.velocity.y])
 	_row("In the air","no" if p.is_on_floor() else "yes, %d px up" % maxf(0.0,lab.dummy_at.y-p.position.y))
+	_row("Air cuts left","%d of %d" % [p.AIR_COMBO.size()-p.air_cuts_made,p.AIR_COMBO.size()])
 	if is_instance_valid(lab.dummy): _row("Distance","%d px to the dummy" % absf(lab.dummy.position.x-p.position.x))
 	_line()
 	_row("Last blow","%s   %d%%" % [lab.last_blow,roundi(lab.last_share*100.0)] if lab.combo>0 else "none yet",GOLD)
@@ -91,15 +95,25 @@ func _parts(state: PlayerState) -> void:
 		if not seconds.is_empty(): draw_string(font,at.position+Vector2(0,26),"%.2f s" % seconds[index],HORIZONTAL_ALIGNMENT_CENTER,wide,11,Color("10161c") if lit else DIM)
 	_y+=32.0
 
-## His last moves in a row, over two lines if they need it. The newest is the brightest.
+## His last moves in a row, as many as the lines hold. The newest is the brightest.
 func _moves() -> void:
-	var x: float=EDGE
-	_y+=17.0
-	for index in lab.moves.size():
-		var text: String=lab.moves[index]+("" if index==lab.moves.size()-1 else "  ›  ")
-		var wide: float=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
-		if x+wide>WIDE-EDGE+12.0:
-			x=EDGE
-			_y+=17.0
-		_text(x,_y,text,INK if index==lab.moves.size()-1 else Color(INK,.62),13)
-		x+=wide
+	var names: Array[String]=lab.moves.duplicate()
+	var places: Array[Vector2]=places_of(names)
+	while not names.is_empty() and places[-1].y>=MOVE_LINES*MOVE_LINE:
+		names.pop_front()
+		places=places_of(names)
+	for index in names.size():
+		var newest: bool=index==names.size()-1
+		_text(places[index].x,_y+MOVE_LINE+places[index].y,names[index]+("" if newest else "  ›"),INK if newest else Color(INK,.62),13)
+	_y+=MOVE_LINES*MOVE_LINE
+
+## Where each of these names stands, one behind the other and line under line.
+func places_of(names: Array[String]) -> Array[Vector2]:
+	var places: Array[Vector2]=[]
+	var at:=Vector2(EDGE,0)
+	for index in names.size():
+		var wide: float=font.get_string_size(names[index]+("" if index==names.size()-1 else "  ›  "),HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		if at.x+wide>WIDE-EDGE+12.0: at=Vector2(EDGE,at.y+MOVE_LINE)
+		places.append(at)
+		at.x+=wide
+	return places

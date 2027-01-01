@@ -53,7 +53,7 @@ func run() -> void:
 	await settle_at(300)
 
 	var names: Array=p.fsm.states.keys()
-	var wanted:=["Idle","Run","Jump","Fall","Dash","WallSlide","Cut1","Cut2","Cut3","AirCut","HeavyAttack","Parry","Hurt","Dead"]
+	var wanted:=["Idle","Run","Jump","Fall","Dash","WallSlide","Cut1","Cut2","Cut3","RisingCut","AirCut1","AirCut2","AirCut3","FallingCut","HeavyAttack","Parry","Hurt","Dead"]
 	check(wanted.all(func(n: String) -> bool: return names.has(n)),"The state machine has a separate node for every required state")
 	check(p.fsm.state_name=="Idle" and p.is_on_floor() and p.visual.logical==&"idle" and p.visual.animation==&"idle_sheathed","The ronin starts idle on the ground, in the sheathed stance")
 

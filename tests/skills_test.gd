@@ -73,6 +73,9 @@ func clear_foes() -> void:
 	for blade in get_nodes_in_group("player_projectiles"): blade.free()
 
 ## A foe that stands still where it is put (its mind is switched off, its body is not).
+## Everything it has lost, half points too.
+func taken(enemy) -> float: return enemy.health.maximum-enemy.health.current+enemy.health.wounds
+
 func foe(kind: String,at: Vector2,awake: bool=false):
 	var enemy=game.room.spawn_enemy(kind,at)
 	await frames(2)
@@ -273,9 +276,18 @@ func rising_checks() -> void:
 		await physics_frame
 		top=minf(top,p.position.y)
 		if is_instance_valid(bandit): foe_top=minf(foe_top,bandit.position.y)
-	check(bandit.health.current==bandit.health.maximum-2,"It cuts for two")
-	check(floor_y-top>75 and floor_y-top<130,"He leaps %.0f px with it" % (floor_y-top))
-	check(640.0-foe_top>45,"The bandit is thrown %.0f px into the air" % (640.0-foe_top))
+	check(is_equal_approx(taken(bandit),1.2),"It is worth 120 per cent of a cut")
+	check(640.0-foe_top>95 and 640.0-foe_top<125,"The bandit is thrown %.0f px into the air, as high as he can jump" % (640.0-foe_top))
+	check(floor_y-top<1.0 and p.is_on_floor(),"A tap of the button leaves him on the ground")
+	# Held, it takes him along.
+	await ground()
+	bandit=await foe("bandit",Vector2(3482,640))
+	await aimed("ui_up","attack",14)
+	top=floor_y
+	for i in 30:
+		await physics_frame
+		top=minf(top,p.position.y)
+	check(floor_y-top>95 and floor_y-top<125 and not bandit.is_on_floor(),"With the button held he leaps %.0f px behind the bandit" % (floor_y-top))
 	# Once in each jump.
 	await ground()
 	on("jump")
@@ -287,21 +299,20 @@ func rising_checks() -> void:
 	check(p.fsm.state_name=="RisingCut" and p.velocity.y<-150,"In the air it lifts him again")
 	await until(func() -> bool: return p.velocity.y>-20)
 	await aimed("ui_up","attack")
-	check(p.fsm.state_name=="AirCut","But only once in each jump: the next is a plain air cut")
+	check(p.fsm.state_name=="AirCut1","But only once in each jump: the next is a plain air cut")
 	await until(func() -> bool: return p.is_on_floor())
 	await frames(8)
 	check(p.air_rises==1,"Landing makes it ready again")
-	# The whole form: rise, cut twice in the air, and a bandit is done before he lands.
+	# The whole form: rise, cut three times in the air, and a bandit with four seals is done before he lands.
 	await ground()
 	var victim=await foe("bandit",Vector2(3482,640))
 	victim.health.configure(4)
-	await aimed("ui_up","attack")
-	await frames(11)
-	await tap("attack")
-	await frames(6)
-	await tap("attack")
+	await aimed("ui_up","attack",14)
+	for i in 3:
+		await frames(8)
+		await tap("attack")
 	var done: bool=await until(func() -> bool: return not is_instance_valid(victim) or victim.health.dead,40)
-	check(done and not p.is_on_floor(),"Rise, then two quick cuts in the air: neither press is lost, and the bandit is held up until the last")
+	check(done and not p.is_on_floor(),"Rise, then three quick cuts in the air: no press is lost, and the bandit is held up until the last")
 	# Guardians and armoured giants stay on their feet.
 	await ground()
 	var giant=await foe("oni_guard",Vector2(3482,640))
@@ -317,7 +328,7 @@ func falling_checks() -> void:
 	await frames(16)
 	off("jump")
 	await aimed("ui_down","attack")
-	check(p.fsm.state_name=="AirCut","Before he knows it, down and attack in the air is a plain cut")
+	check(p.fsm.state_name=="AirCut1","Before he knows it, down and attack in the air is a plain cut")
 	know(["double_jump","air_dash","falling_cut","rising_cut"])
 	await ground()
 	await aimed("ui_down","attack")
@@ -328,14 +339,14 @@ func falling_checks() -> void:
 	p.position=Vector2(3420,520)
 	p.velocity=Vector2.ZERO
 	await frames(2)
-	p.air_jumps=0
-	p.air_dashes=0
-	p.air_rises=0
 	await aimed("ui_down","attack")
 	check(p.fsm.state_name=="FallingCut","Down and attack in the air is the Falling Cut")
-	var bounced: bool=await until(func() -> bool: return p.velocity.y<-300,40)
-	check(bounced and bandit.health.current==bandit.health.maximum-2,"It cuts for two and throws him back up")
-	check(p.air_jumps==1 and p.air_dashes==1 and p.air_rises==1,"With his second jump, air dash and Rising Cut ready again")
+	var highest: float=p.position.y
+	for i in 40:
+		await physics_frame
+		highest=minf(highest,p.position.y)
+		if p.is_on_floor(): break
+	check(p.is_on_floor() and highest>505.0 and is_equal_approx(taken(bandit),2.0),"It cuts for two, and the bandit does not throw him back up")
 	# Along a whole bed of spikes, he bounces unharmed.
 	release_all()
 	await game.load_room("forest_edge",Vector2(1600,600))
@@ -356,6 +367,15 @@ func falling_checks() -> void:
 		if await until(func() -> bool: return p.velocity.y<-300 or p.is_on_floor(),40) and p.velocity.y<-300: sprang+=1
 		if p.health.current<p.health.maximum: harmed+=1
 	check(harmed==0 and sprang==tried,"From every spot over the spikes he springs back unharmed (%d of %d)" % [sprang,tried])
+	# They make his air moves ready again, but not the cuts of the air combo: only the ground does.
+	p.reset_at(Vector2(bed.get_center().x,480))
+	await frames(2)
+	p.air_jumps=0
+	p.air_dashes=0
+	p.air_rises=0
+	p.air_cuts_made=3
+	await aimed("ui_down","attack")
+	check(await until(func() -> bool: return p.velocity.y<-300,40) and p.air_jumps==1 and p.air_dashes==1 and p.air_rises==1 and p.air_cuts_made==3,"His second jump, air dash and Rising Cut are ready again, his air combo is not")
 	p.reset_at(Vector2(bed.get_center().x,560))
 	p.health.immune_left=0
 	await frames(30)
@@ -664,7 +684,7 @@ func drift_checks() -> void:
 	await until(func() -> bool: return p.fsm.state_name=="Glide",60)
 	await frames(8)
 	await tap("attack")
-	check(p.fsm.state_name=="AirCut" and not p.effects.lantern_lit,"A cut breaks out of it at once")
+	check(p.fsm.state_name=="AirCut1" and not p.effects.lantern_lit,"A cut breaks out of it at once")
 	release_all()
 
 func double_jump() -> void:
@@ -1026,6 +1046,11 @@ func menu_checks() -> void:
 	button.pressed.emit()
 	await process_frame
 	check(paused and game.ui.mode=="skills","It opens the Skills page")
+	var long: Array[String]=[]
+	for id: String in RoninSkills.ORDER:
+		var size: Vector2=ThemeDB.fallback_font.get_multiline_string_size(RoninSkills.info(id).text,HORIZONTAL_ALIGNMENT_LEFT,464,14)
+		if roundi(size.y/ThemeDB.fallback_font.get_height(14))>2: long.append(id)
+	check(long.is_empty(),"What a skill does fits into the two lines of the page%s" % ("" if long.is_empty() else ", but not: "+", ".join(long)))
 	var back:=InputEventAction.new()
 	back.action="pause_game"
 	back.pressed=true

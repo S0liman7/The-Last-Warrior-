@@ -195,7 +195,7 @@ static func text(id: String) -> Array[String]:
 	"trial_lantern_rule":["TRIAL OF THE DROWNED LIGHTS","The light you strike goes out, and comes back. So does hope. Do not look down."],
 	"trial_wind_rule":["TRIAL OF THE HOWLING WIND","Do not fight the wind that lifts you. Save your strength for the one that pushes you back."],
 	"trial_ember_rule":["TRIAL OF EMBERS","The fire does not hurry. It only never stops. Do the same."],
-	"dojo_forms":["THE MASTER'S FORMS","Aim a technique with {up} or {down}. {up} with {attack} rises; {down} with {attack} in the air falls. {up} with {skill} throws a kunai.","Try them on the straw, one after another: rise, cut twice in the air, then fall on your opponent. The pause menu keeps a list of every skill you know."],
+	"dojo_forms":["THE MASTER'S FORMS","Aim a technique with {up} or {down}. {up} with {attack} rises; {down} with {attack} in the air falls. {up} with {skill} throws a kunai.","Try them on the straw, one after another: hold the rising cut and go up with it, cut three times in the air, then fall on your opponent. The pause menu keeps a list of every skill you know."],
 	"dojo_parry":["THE PARRY STANCE","A parry lasts a heartbeat. Raise it with {parry} just as a blow arrives. After a parry, press {attack} at once for a free counter-cut."],
 	"monk_lesson":["IRON MONKS","The temple's monks hold their staves as a wall. Cuts from the front glance off. Break the guard with an Iaido Strike {heavy}, or wait for the overhead slam and answer it."],
 	"air_dash_lesson":["THE BROKEN STAIR","The stair has fallen away. Jump, then press {dash} in the air to cross."],

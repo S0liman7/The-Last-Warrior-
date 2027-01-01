@@ -423,6 +423,7 @@ func over_lights(from: float,x: float,y: float,lights: Array,rising: bool) -> bo
 	var at: int=0
 	var jumped: bool=false
 	var since: int=0
+	var above: bool=false
 	for i in 1600:
 		since+=1
 		var goal: float=x
@@ -435,8 +436,11 @@ func over_lights(from: float,x: float,y: float,lights: Array,rising: bool) -> bo
 				if trap.kind=="lantern" and absf(trap.home.x-float(lights[at]))<30: light=trap
 			if light==null: return false
 			goal=light.position.x
-		steer(goal,5)
+		steer(goal+(60.0 if above else 0.0),5)
 		await physics_frame
+		# The last lantern can throw him onto a ledge above the way: then he walks on until it ends.
+		above=at>=lights.size() and p.is_on_floor() and p.position.y<y-20.0
+		if above: continue
 		if i>10 and p.is_on_floor(): return stands(x,y)
 		if p.fsm.state_name=="FallingCut": continue
 		if rising and light==null and jumped and since>8 and p.velocity.y>-50 and p.fsm.state_name in ["Jump","Fall"]:
