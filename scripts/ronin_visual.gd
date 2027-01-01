@@ -79,6 +79,8 @@ var habit_clock: float=0.0
 var lean: float=0.0
 ## Turns the sprite along an aimed dash (the eight-way dash).
 var dash_tilt: float=0.0
+## In a Whirlwind he shows his other side for half of every turn, while he goes on facing the same way.
+var other_side: bool=false
 var _stepped: bool=false
 var _last_speed: float=0.0
 var _last_x: float=0.0
@@ -378,6 +380,7 @@ func settle() -> void:
 
 func reset_motion() -> void:
 	settle()
+	other_side=false
 	idle_time=0.0
 	spin_left=0.0
 	flash_left=0.0
@@ -485,7 +488,7 @@ func _process(delta: float) -> void:
 	time+=delta
 	var p=get_parent()
 	if p is CharacterBody2D and p.is_node_ready() and p.fsm!=null:
-		flip_h=p.facing<0
+		flip_h=(p.facing<0)!=other_side
 		spin_left=maxf(0.0,spin_left-delta)
 		var turned: float=spin_angle()+dash_tilt
 		rotation=turned

@@ -190,7 +190,7 @@ func gate_checks() -> void:
 	await frames(3)
 	off("attack")
 	check(await until(func() -> bool: return gate.is_open(),60),"A cut rings the bell, and the gate opens")
-	check(is_equal_approx(p.ki,ki),"A bell gives no Ki")
+	check(is_equal_approx(p.ki,ki),"A bell gives no Spirit")
 	await frames(20)
 	check(await until(func() -> bool: return not gate.is_open(),200),"After a while it closes again")
 	# Never on him.
@@ -242,7 +242,7 @@ func lantern_checks() -> void:
 	check(await until(func() -> bool: return trap.dim_left>0,60),"A Falling Cut strikes the lantern")
 	await until(func() -> bool: return p.velocity.y<0,10)
 	check(p.velocity.y< -300 and p.air_jumps==1 and p.air_dashes==1,"It throws him back up, with his second jump and dash ready")
-	check(is_equal_approx(p.ki,ki),"And gives no Ki")
+	check(is_equal_approx(p.ki,ki),"And gives no Spirit")
 	release_all()
 	check(not trap.accepts_hit(),"It dims for a moment")
 	await frames(60)

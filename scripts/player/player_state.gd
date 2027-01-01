@@ -7,7 +7,7 @@ var machine: StateMachine
 ## Seconds since this state was entered; the machine advances it before physics_update().
 var elapsed: float=0.0
 ## What the states that cost Ki are called in Player.ki_costs().
-const KI_NAMES: Dictionary={"HeavyAttack":"iaido","Skill":"spirit_slash","Throw":"kunai","Heal":"healing_breath","GroundSlam":"earth_breaker"}
+const KI_NAMES: Dictionary={"HeavyAttack":"iaido","WindBlade":"spirit_slash","DashSlash":"dash_slash","Whirlwind":"whirlwind","Throw":"kunai","Heal":"healing_breath","GroundSlam":"earth_breaker"}
 
 func enter(_previous: String,_data: Dictionary) -> void: pass
 func exit() -> void: pass
@@ -27,6 +27,8 @@ func keeps(action: String) -> bool:
 
 ## How many plain cuts can still follow one another from here: so many presses may wait at once.
 func cuts_ahead() -> int: return 1
+## Whether he stays where he is, or goes on his way, when his blade rings on a guard.
+func stands_firm() -> bool: return false
 
 ## Shared action checks. Returns true when it changed state.
 func try_actions(airborne: bool) -> bool:
@@ -54,6 +56,10 @@ func try_attacks(airborne: bool,cut_ready: bool=true) -> bool:
 		match press.action:
 			"skill":
 				if _ki_move(press,_skill_move(press.aim,airborne)): return true
+			"dash_slash":
+				if player.has_skill("dash_slash") and _ki_move(press,"DashSlash"): return true
+			"whirlwind":
+				if player.has_skill("whirlwind") and _ki_move(press,"Whirlwind"): return true
 			"art":
 				if _secret_art(press,airborne): return true
 			"heavy":
@@ -74,12 +80,12 @@ func start_cut(press: PressMemory.Press,airborne: bool,ready: bool=true) -> bool
 	return true
 
 ## The state the skill button starts: with up he throws a kunai, with down (on the ground) it is the
-## Healing Breath, and on its own the Spirit Slash. Empty if he does not know the move.
+## Healing Breath, and on its own the Wind Blade. Empty if he does not know the move.
 func _skill_move(aim: int,airborne: bool) -> String:
 	var p=player
 	if aim<0 and p.has_skill("kunai"): return "Throw"
 	if aim>0 and not airborne and p.has_skill("healing_breath"): return "Heal"
-	return "Skill" if p.has_skill("spirit_slash") else ""
+	return "WindBlade" if p.has_skill("spirit_slash") else ""
 
 ## The heavy button: the Iaido Strike on the ground; in the air, with down, the Earth Breaker.
 func _heavy_move(aim: int,airborne: bool) -> String:

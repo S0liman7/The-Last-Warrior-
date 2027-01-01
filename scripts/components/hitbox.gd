@@ -1,13 +1,13 @@
 class_name Hitbox
 extends Area2D
-## A shared attack area used by the player's katana, the Spirit Slash and, over time, enemies
+## A shared attack area used by the player's katana, the wave of a Wind Blade and, over time, enemies
 ## and bosses. It is harmless until activate() and checks its current shape every physics
 ## frame, striking each hurtbox at most once per activation.
 signal landed(hurtbox: Area2D,hit: HitData,result: int)
 ## It met other blades: swords in the middle of a swing, or arrows in the air. Everything of that
 ## kind is in the "blades" group and answers crossable() and box().
 signal crossed(blades: Array)
-## Whether it can meet other blades at all: the katana does, a kunai or a Spirit Slash does not.
+## Whether it can meet other blades at all: the katana does, a kunai or a Wind Blade does not.
 @export var meets_blades: bool=false
 ## Physics layer bits of the hurtboxes it may strike: 16 = enemies and bosses, 8 = the player.
 @export_flags_2d_physics var target_mask: int=16
@@ -75,8 +75,15 @@ func _physics_process(_delta: float) -> void:
 	query.collide_with_areas=true
 	query.collide_with_bodies=false
 	for result in get_world_2d().direct_space_state.intersect_shape(query,16):
-		var area=result.collider
-		if not area is DeliveryHurtbox or struck.has(area.get_instance_id()): continue
-		struck.append(area.get_instance_id())
-		var outcome: int=area.take_hit(hit)
-		landed.emit(area,hit,outcome)
+		if result.collider is DeliveryHurtbox: strike(result.collider)
+
+## One blow on one hurtbox, at most once in each swing. (The Dash Slash calls it for those who have left the
+## box since he passed them.)
+func strike(area: DeliveryHurtbox) -> void:
+	if struck.has(area.get_instance_id()): return
+	# (For a moment after every blow a foe is safe. Some blows wait for the end of it.)
+	if hit.patient and area.health!=null and area.health.immune_left>0.0: return
+	struck.append(area.get_instance_id())
+	if hit.outward: hit.direction=Vector2(1.0 if area.global_position.x>=global_position.x else -1.0,0)
+	var outcome: int=area.take_hit(hit)
+	landed.emit(area,hit,outcome)

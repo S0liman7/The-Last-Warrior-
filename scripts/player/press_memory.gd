@@ -8,13 +8,17 @@ extends RefCounted
 
 ## A press ran out of time and nothing came of it. The test room counts these.
 signal lost(action: String)
+## The buttons of the three skills, and how many cuts a combo has.
+const SKILLS: Array[String]=["skill","dash_slash","whirlwind"]
+const COMBO: int=3
 
 ## One press of a button.
 class Press:
 	var action: String=""
 	## Where he aimed with it: up (-1), down (1) or straight ahead (0).
 	var aim: int=0
-	## Seconds in which up or down can still join it: fingers never press two keys in the same instant.
+	## Seconds in which up or down can still join it: fingers never press two keys in the same instant. (The
+	## finger's own seconds, like `held`: in a freeze they run on.)
 	var joins: float=0.0
 	## Seconds until it is forgotten.
 	var left: float=0.0
@@ -44,13 +48,14 @@ func add(action: String,aim: int,seconds: float,joins: float) -> void:
 
 ## Called once in every frame, with the way he aims now and the state he is in.
 func grow_older(delta: float,aim: int,state: PlayerState) -> void:
+	var tick: float=1.0/Engine.physics_ticks_per_second
 	for press: Press in waiting+answered.values():
 		if not press.released:
-			if Input.is_action_pressed(press.action): press.held+=1.0/Engine.physics_ticks_per_second
+			if Input.is_action_pressed(press.action): press.held+=tick
 			else: press.released=true
 		if press.joins<=0.0: continue
 		if press.aim==0: press.aim=aim
-		press.joins-=delta
+		press.joins-=tick
 	for press: Press in waiting.duplicate():
 		if state.keeps(press.action): continue
 		press.left-=delta
@@ -61,15 +66,20 @@ func grow_older(delta: float,aim: int,state: PlayerState) -> void:
 
 ## Hammering a button asks for one move more, not for ten: a press that means the same as one already waiting
 ## only gives it new time. Plain cuts may wait one behind the other, as many as the combo still has (`cuts`):
-## so three quick presses are three cuts.
+## so three quick presses are three cuts. Behind a skill that is waiting itself a whole new combo may wait.
 func _join_repeats(cuts: int) -> void:
 	for press: Press in waiting.duplicate():
 		if press.joins>0.0: continue
+		var plain: bool=press.action=="attack" and press.aim==0
+		var most: int=cuts if plain else 1
 		var same: Array[Press]=[]
 		for other: Press in waiting:
 			if other==press: break
 			if other.action==press.action and other.aim==press.aim: same.append(other)
-		if same.size()<(cuts if press.action=="attack" and press.aim==0 else 1): continue
+			elif plain and other.action in SKILLS and other.aim==0:
+				same.clear()
+				most=COMBO
+		if same.size()<most: continue
 		same[-1].left=maxf(same[-1].left,press.left)
 		waiting.erase(press)
 

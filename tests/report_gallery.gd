@@ -1,7 +1,7 @@
 extends SceneTree
 ## Stills of the Old Ronin's moves on the Bamboo Forest road, saved to docs/report/ for the final
 ## project report: running, jumping, the dash, the katana combo against a bandit, the Iaido Strike
-## charging and released, and the Spirit Slash. Not a test. Run with graphics:
+## charging and released, and the Wind Blade. Not a test. Run with graphics:
 ##   godot --path . --audio-driver Dummy --fixed-fps 60 --script res://tests/report_gallery.gd
 ## Test mode: no setting or save is written.
 const OUT:="res://docs/report/"
@@ -95,7 +95,7 @@ func run() -> void:
 	await frames(5)
 	await shot("moves_iaido_release")
 	await settle()
-	# The Spirit Slash, learned from Lady Chochin.
+	# The Wind Blade, learned from Lady Chochin.
 	p.ki=100.0
 	await tap("skill")
 	await frames(14)

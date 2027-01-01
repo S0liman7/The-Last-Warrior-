@@ -40,7 +40,7 @@ const TABLE: Dictionary={
 		"text":"Leave a hand of bone in the ground. It seizes the first foe that steps on it.",
 		"word":"The unburied lie down again. One hand stays, to help."},
 	"night_parade":{"name":"Night Parade","boss":"nurarihyon",
-		"text":"The whole parade runs ahead of you, over everything in its way. It asks for a full bar of Ki.",
+		"text":"The whole parade runs ahead of you, over everything in its way. It asks for a full bar of Spirit.",
 		"word":"The last lantern is yours. Where you walk, they follow."}}
 const ORDER: Array[String]=["iron_kettle","fox_fire","thunder_cut","chain_hook","great_wave","returning_blade","kiai","full_moon","bone_hand","night_parade"]
 

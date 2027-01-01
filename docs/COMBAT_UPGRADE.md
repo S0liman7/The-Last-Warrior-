@@ -8,8 +8,8 @@ It is built in six stages on the Git branch `combat-upgrade`. Each stage is play
 | --- | --- | --- |
 | 1 | A test room: a dummy that never dies, visible hitboxes, the ronin's state and Spirit on the screen | done |
 | 2 | State machine, attack data and the ground combo | done |
-| 3 | Launcher, air combo and slam, tried on the dummy | built, to be tried by hand |
-| 4 | The Spirit bar and the three skills | |
+| 3 | Launcher, air combo and slam, tried on the dummy | done |
+| 4 | The Spirit bar and the three skills | built, to be tried by hand |
 | 5 | Normal enemies, then bosses | |
 | 6 | Hit feel, sounds and controllers | |
 
@@ -45,7 +45,7 @@ A blade is out for a few hundredths of a second, so its box leaves a thin outlin
 
 1. F5, then *Combat Test Room* on the title.
 2. Walk to the dummy with D and press J (Square) three times. Three red boxes, three numbers, and Spirit rises by 8 each time.
-3. Press 3: the Spirit bar is full. Press U (L1): the Spirit Slash, whose box flies.
+3. Press 3: the Spirit bar is full. Press U (L1): the Wind Blade, whose box flies.
 4. W + J (up + Square): the launcher. Hold J, and he rises with the dummy; press J again in the air. Then jump with Space (Cross) and press S + J (down + Square): the slam.
 5. Hold K (Triangle) and let go: the Iaido Strike. L (R1): the parry. Shift (Circle): during the dash he is grey, because nothing can strike him.
 6. Press 4 and cut again: in slow motion the name over his head is yellow, then red, then blue.
@@ -187,6 +187,76 @@ More numbers stand on the states in the scene `player.tscn`, under `StateMachine
 - Removed: `data/katana/air_cut.tres`.
 - Edited: `scripts/player/states/` (`rising_cut.gd` and `falling_cut.gd` are new inside, `air_cut.gd`, `cut_state.gd`, `ground_cut.gd`), `scripts/player/press_memory.gd`, `player_state.gd`, `katana_cut.gd`, `scripts/player.gd`, `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/components/`, `scripts/lab/`, `scenes/player.tscn`, `data/katana/`, `scripts/skills.gd` and two lines of the story.
 
+## Stage 4: Spirit and the three skills
+
+**What is different when you play**
+
+- **Ki is called Spirit now,** on every page. It is the same gold bar, from 0 to 100, and every cut that lands still gives 8. A skill spends Spirit and gives none back.
+- **Three skills,** each on the ground and in the air:
+
+| Skill | Key | PS4 | Spirit | Damage | What it does |
+| --- | --- | --- | ---: | ---: | --- |
+| Wind Blade | U | L1 | 25 | 150% | A wave of wind flies straight ahead, through everybody in its way. It replaces the Spirit Slash (200% for 30). |
+| Dash Slash | I | L2 | 30 | 200% | He dashes through a foe, stops behind it and turns to face it. A moment later (0.18 s) the cut opens. Nothing can strike him during the dash, and no raised guard holds against the cut. |
+| Whirlwind | O | R2 | 50 | 6 × 50% | Six turns with the blade held out. Light foes near by are drawn in, and nobody who is in the air falls. |
+
+- **One more air combo.** The first skill he uses in the air gives him three more air cuts. A second skill does not, until he has landed.
+- **The secret arts have moved** to P, and to R3 on the controller (press the right stick). Whoever had put them on another key keeps it.
+- **Two new stones** stand in the Whispering Grove: the Dash Slash at the shrine behind the pit, the Whirlwind at the watchtower. A journey that has already passed them knows both at once. In the test room he knows everything.
+- A blow that stops him before the skill strikes costs no Spirit. If there is too little Spirit, the bar flashes and nothing happens.
+- Running, jumping and dashing are exactly as they were.
+
+![The three skills, and the Whirlwind in the air: the red box is the hitbox](combat-upgrade/4-skills.png)
+
+**The states**
+
+| State | Script | Its numbers | What may follow |
+| --- | --- | --- | --- |
+| `WindBlade` | `states/wind_blade.gd`; the wave is `scripts/wind_wave.gd` | `data/katana/wind_blade.tres` | the combo from its first cut, the launcher, the slam, a jump, a dash |
+| `DashSlash` | `states/dash_slash.gd` | `data/katana/dash_slash.tres` | the same |
+| `Whirlwind` | `states/whirlwind.gd` | `data/katana/whirlwind.tres` | the same |
+
+What the three share is in `states/skill_state.gd`: when he pays, how he hangs in the air, and what may follow. Their files are of the kind `SkillCut` (`scripts/player/skill_cut.gd`): everything a cut has, and the few numbers that only a skill has.
+
+**The numbers**
+
+| | Wind Blade | Dash Slash | Whirlwind |
+| --- | ---: | ---: | ---: |
+| `Cost` | 25 | 30 | 50 |
+| `Damage` | 1.5 | 2 | 0.5 for each turn |
+| Start-up, active, recovery (s) | 0.05, the wave flies, 0.25 | 0.10, the dash and 0.23, 0.22 | 0.08, 0.72, 0.20 |
+| Freeze (s) | 0.05 | 0.05 | 0.05, the last turn 0.10 |
+| Its own numbers | `Speed` 760 px/s, `Distance` 420 px | `Speed` 1100 px/s, `Distance` 240 px, `Delay` 0.18 s | `Blows` 6, `Pull Reach` 150 px, `Pull` 260 px/s |
+
+More numbers stand on the states in the scene `player.tscn`, under `StateMachine`: how far he dashes with nobody before him (*Alone* on `DashSlash`), how fast he can walk while he spins (*Steering* and *Air Steering* on `Whirlwind`). How much a cut gives is *Ki Per Hit* on `Player`. (In the code Spirit is still `ki`, so that old saves and charms keep working.)
+
+**Presses behind a skill.** Whatever he presses while a skill runs waits until it is over: a whole combo of three cuts may wait, and comes out in order.
+
+**Why he still cannot stay in the air for ever.** One flight has two air combos at the most, and every skill has its price. The longest chain there is, with the best charms and the largest bar, brings him down after 10 seconds. A bot that presses everything at random over a foe that never dies is down after 3.5.
+
+**Does a skill win a fight by itself?** A bot that knows only its three cuts and one skill, and never looks at what the guardian does, fought five guardians, 20 fights for each way. With the Wind Blade it won 9, with the Dash Slash 9, with the Whirlwind 3, with cuts alone 5; the Spirit Slash of version 2.8 won 7. Against Lord Kurogane the Dash Slash won 5 of 10. So did the plain dash through him after every combo (5 of 10; in version 2.8 it was 4 of 10): what is strong is the way behind his back. Stage 5 works on the guardians and gives them an answer to that.
+
+**To try by hand** (about ten minutes)
+
+1. F5, *Combat Test Room*. Press 3 until the Spirit bar is empty, then J, J, J (Square). *Spirit* says 24. One more J, and U lights up in the panel at the top left.
+2. Press 3: the bar is full. Go a few steps away from the dummy and press U (L1): the wave flies to it, *150%*. Then jump and press U: he hangs there for a moment.
+3. Stand near the dummy and press I (L2). He is behind it, looks at it, and only then the cut opens: *200%*.
+4. Two steps away, press O (R2): the dummy is drawn in, *6 hits, 300%*. You can walk slowly with A and D while he spins.
+5. **The whole way, with an empty bar** (key 3): J, J, J, then W + J held, then J, J, J, then O, then J, J, J, then S + J. On the controller: Square three times, up + Square held, Square three times, R2, Square three times, down + Square. The panel says *17 hits, 1530%* and *Lost presses: none*, and 38 Spirit are left. Slowly first, then as fast as you can.
+6. The same with U, and with I, in place of O. And after the second air combo one more skill: it gives no third combo.
+7. With less than 50 Spirit press O: the bar flashes, and nothing is spent.
+8. Key 4, and the whole way again in slow motion.
+9. Esc, *Leave the test room*, *Continue*. Use each skill on a few bandits at once. In the Whispering Grove look for the two new stones.
+10. **Your controller.** L2 and R2 are new buttons, and the secret arts need R3. If the game offers to map your controller again, accept: it asks only for the buttons it does not know yet, or for all of them if the old answers were mixed up. On a PS2 pad the light *Analog* must be on for R3.
+
+**Not yet:** guardians cannot be launched, and foes do not lie down and get up yet (stage 5). The freeze still stops the whole game, and skills borrow the sounds they have (stage 6).
+
+**The files**
+
+- Created: `scripts/player/skill_cut.gd`, `scripts/player/states/skill_state.gd`, `dash_slash.gd` and `whirlwind.gd`, `data/katana/wind_blade.tres`, `dash_slash.tres` and `whirlwind.tres`, `tests/skill_combo_test.gd`.
+- Renamed: `scripts/player/states/skill.gd` is `wind_blade.gd` now, and `scripts/spirit_slash.gd` is `wind_wave.gd`.
+- Edited: `project.godot` (the two new actions), `scripts/controls.gd` and `ui/interface.gd` (buttons, older key files, mapping a controller), `scripts/skills.gd`, `scripts/world/ronin_rooms.gd` (the stones), `scripts/player.gd`, `scripts/player/` (`press_memory.gd`, `player_state.gd`, `combat_feel.gd`, `blade_art.gd`), `scripts/player_effects.gd`, `scripts/enemy_tactical.gd`, `scripts/components/`, `scripts/lab/`, `scenes/player.tscn`, the pages in `ui/`, and every text that said Ki.
+
 ## How combat works before the upgrade (version 2.8)
 
 - **States.** `scripts/player/state_machine.gd` runs one script per state from `scripts/player/states/` (19 of them). The cuts on the ground and in the air share the state `Attack`.
@@ -204,7 +274,7 @@ More numbers stand on the states in the scene `player.tscn`, under `StateMachine
 | --- | --- |
 | 2 | `scripts/player/states/` (one state for each cut), `scripts/player/katana_cut.gd`, `data/katana/`, `scripts/player.gd` |
 | 3 | the same, and `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/lab/` |
-| 4 | `scripts/player/states/`, `scripts/spirit_slash.gd`, `scripts/skills.gd`, `scripts/controls.gd`, `project.godot`, the HUD in `ui/` |
+| 4 | `scripts/player/states/`, `scripts/wind_wave.gd`, `scripts/skills.gd`, `scripts/controls.gd`, `project.godot`, the pages and the HUD in `ui/`, two stones in `scripts/world/ronin_rooms.gd` |
 | 5 | `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/champion.gd`, `scripts/bosses/samurai_boss.gd` and bosses with rules of their own |
 | 6 | `scripts/main.gd` (freeze and shake), `scripts/player_effects.gd`, `scripts/player/blade_art.gd`, `scripts/sound.gd`, `ui/` (settings) |
 
@@ -221,7 +291,7 @@ Until they are drawn, each move borrows the strip in the last column. All strips
 | `attack_air_3` | 10 | both hands over his head, back arched, then one straight cut down past his feet | `attack_air` |
 | `wind_blade` | 8 | blade drawn back to the hip, one wide level swing, the arm stays stretched while the wave flies | `attack_1` |
 | `wind_blade_air` | 8 | the same with the legs hanging | `attack_air` |
-| `dash_slash` | 12 | crouched with a hand on the hilt; stretched flat behind the blade; standing behind the enemy with the blade held out; turned round to face it; the blade goes home | `dash`, `heavy_attack` |
-| `whirlwind` | 8, in a loop | he turns on one foot (front, side, back, side) with the blade level at arm's length, hakama and scarf flying outwards | `attack_2` |
+| `dash_slash` | 12 | crouched with a hand on the hilt; stretched flat behind the blade; standing behind the enemy with the blade held out; turned round to face it; the blade goes home | `heavy_charge`, `dash`, `heavy_attack` |
+| `whirlwind` | 8, in a loop | he turns on one foot (front, side, back, side) with the blade level at arm's length, hakama and scarf flying outwards | one frame of `heavy_attack`, turned to and fro |
 
 Enemies are drawn by code, not from strips. They need three new poses: **launched** (bent backwards, arms and legs hanging), **lying** (flat on the back) and **getting up** (on one knee, a hand on the ground). Bosses need **launched** only.

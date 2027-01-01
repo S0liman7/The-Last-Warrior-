@@ -17,6 +17,7 @@ func _run() -> void:
 	await frames(3)
 	await _the_way_in()
 	await _the_dummy()
+	await _the_whole_way()
 	await _the_boxes()
 	await _the_parts()
 	await _the_spirit_and_the_keys()
@@ -108,7 +109,7 @@ func _the_dummy() -> void:
 	await frames(30)
 	check(lab.combo==3 and lab.last_blow=="Cut 3","Three cuts are a combo of three (%d, the last one: %s)" % [lab.combo,lab.last_blow])
 	check(lab.moves.slice(-3)==["Cut 1","Cut 2","Cut 3"],"and stand in the list of his last moves: %s" % str(lab.moves))
-	var chain: Array[String]=["Cut 1","Cut 2","Cut 3","Launcher","Air cut 1","Air cut 2","Air cut 3","Slam"]
+	var chain: Array[String]=WHOLE_WAY
 	check(lab.moves_listed>=chain.size() and lab.panel.places_of(chain)[-1].y<lab.panel.MOVE_LINES*lab.panel.MOVE_LINE,"The list has room for the whole way up and back down")
 	check(is_equal_approx(lab.combo_share,3.5),"They are worth 100, 100 and 150 per cent together (%d%%)" % roundi(lab.combo_share*100.0))
 	var gap: float=lab.dummy.position.x-p.position.x
@@ -171,7 +172,7 @@ func _the_boxes() -> void:
 	p.ki=100
 	await tap("skill")
 	await until(func() -> bool: return not colours(view.RED).is_empty(),30)
-	check(colours(view.RED).size()==1 and colours(view.RED)[0].box.size==Vector2(40,58),"The Spirit Slash shows its box as well")
+	check(colours(view.RED).size()==1 and colours(view.RED)[0].box.size==Vector2(40,58),"The Wind Blade shows its box as well")
 	await frames(60)
 	# The shockwave of the Earth Breaker has no area of its own.
 	p.ki=100
@@ -185,6 +186,30 @@ func _the_boxes() -> void:
 	await frames(2)
 	check(not colours(view.GREY).is_empty(),"The ronin is grey while nothing can strike him")
 	p.health.immune_left=0.0
+
+# --- The whole way --------------------------------------------------------------------------------
+## What the panel writes after the chain with a skill in its middle.
+const WHOLE_WAY: Array[String]=["Cut 1","Cut 2","Cut 3","Launcher","Air cut 1","Air cut 2","Air cut 3","Whirlwind","Air cut 1","Air cut 2","Air cut 3","Slam"]
+
+func _the_whole_way() -> void:
+	await key(KEY_2)
+	await before_the_dummy()
+	p.ki=0
+	var spare: Array[bool]=[false]
+	await keys([[0,"attack"],[12,"attack"],[24,"attack"],[36,"attack","ui_up",20],[60,"attack"],[72,"attack"],[84,"attack"],[96,"whirlwind"],[108,"attack"],[120,"attack"],[132,"attack"],[144,"attack","ui_down"]],150,
+		func(_tick: int) -> void: if p.spare_combo and p.air_cuts_left()==3: spare[0]=true,260)
+	check(lab.combo==17 and is_equal_approx(lab.combo_share,15.3) and lab.last_blow=="Slam","From an empty bar to the slam: %d hits, %d%%" % [lab.combo,roundi(lab.combo_share*100.0)])
+	check(lab.moves.slice(-12)==WHOLE_WAY and lab.lost==0,"The list shows the whole way, and no press was lost: %s" % " › ".join(lab.moves.slice(-12)))
+	check(spare[0] and p.ki==38.0,"The Whirlwind gave three more cuts, and %d Spirit are left" % p.ki)
+	await frames(90)
+	# The other two are named and measured as well.
+	for skill: Array in [["skill","Wind Blade",1.5],["dash_slash","Dash Slash",2.0]]:
+		await key(KEY_2)
+		await before_the_dummy(80.0)
+		p.ki=100
+		await keys([[0,skill[0]]],70)
+		check(lab.last_blow==skill[1] and is_equal_approx(lab.last_share,skill[2]),"%s: %d%%" % [lab.last_blow,roundi(lab.last_share*100.0)])
+		await frames(60)
 
 # --- The parts of every move ----------------------------------------------------------------------
 ## Runs a move and returns its parts in the order they came.
@@ -215,7 +240,9 @@ func _the_parts() -> void:
 			await aimed("ui_down","heavy"),all],
 		["HeavyAttack","the Iaido Strike",func() -> void: await tap("heavy",20),all],
 		["Parry","the parry",func() -> void: await tap("parry",1),["active","recovery"]],
-		["Skill","the Spirit Slash",func() -> void: await tap("skill",1),["startup","recovery"]],
+		["WindBlade","the Wind Blade",func() -> void: await tap("skill",1),["startup","recovery"]],
+		["DashSlash","the Dash Slash",func() -> void: await tap("dash_slash",1),all],
+		["Whirlwind","the Whirlwind",func() -> void: await tap("whirlwind",1),all],
 		["Throw","the kunai",func() -> void: await aimed("ui_up","skill"),["startup","recovery"]],
 		["Dash","the dash",func() -> void: await tap("dash",1),["active"]]]
 	for move: Array in moves:

@@ -8,7 +8,7 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
 
-**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Three are built: a test room (press F5 and choose *Combat Test Room* on the title); the ground combo, with one state for every cut, a step forward with each hit and no press that is lost; and the launcher, the air combo and the slam. Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
+**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Four are built: a test room (press F5 and choose *Combat Test Room* on the title); the ground combo, with one state for every cut, a step forward with each hit and no press that is lost; the launcher, the air combo and the slam; and the three skills Wind Blade, Dash Slash and Whirlwind. They are paid with **Spirit**, which was called Ki until now (the notes of older versions below still say so). Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
 
 **Version 2.8, every stone and every leaf (1 January 2027):** nothing was added to what the ronin can do, and nothing is easier or harder. What changed is everything one sees.
 - **425 painted pictures** have taken the place of plain shapes: the ground of every land and what lies buried in it, the mountains, forests and villages behind the road, houses, gates and trees (many of them once more under snow, or charred), the travellers, all that is thrown, called down or let rise in a fight, and the story itself: the title, the letter before the journey and the endings;
@@ -116,9 +116,9 @@ Shrines keep your place as you walk past them. Press **E** at one to rest: your 
 | Frozen Pass 雪峠 | Snowbound Trail, Glacier Cliffs, Frozen Shrine | frost wolves, ice archers | **Yukiko, the Frost Onna-musha**: spins, ice spike lines, freezing breath; blizzard, ice pillars, falling naginata; ice armour broken by the Iaido Strike | Frozen Cut |
 | Burning Castle 炎城 | Burning Gate, Collapsing Keep, Keep Summit, The Last Dawn | elite samurai, oni guards | **Lord Kurogane, the Fallen Shōgun**: three phases, from mirror swordsman to burning blade to akuma; the 斬 desperation cut must be parried | (the ending) |
 
-### The twelve skills
+### The fourteen skills
 
-| Skill | Keyboard | What it does | Ki | Learned from |
+| Skill | Keyboard | What it does | Spirit | Learned from |
 | --- | --- | --- | ---: | --- |
 | Double Jump | Space in the air | A second jump; it returns on the ground or a wall | | stone, Forest Edge |
 | Air Dash | Shift in the air | One dash in the air, through any blow | | stone, Forest Edge |
@@ -126,8 +126,10 @@ Shrines keep your place as you walk past them. Press **E** at one to rest: your 
 | Healing Breath | hold S + U | Kneels and breathes until a health seal returns; a blow breaks it. Three from one shrine to the next | 60 | stone, Forest Edge |
 | Rising Cut | W + J | Throws a foe into the air. With J held he rises with it, and three cuts up there keep both from falling. In the air it lifts him once in each jump | | stone, Forest Edge |
 | Kunai | W + U | A quick blade at the nearest foe ahead | 8 | stone, Whispering Grove |
-| Spirit Slash | U | A crescent of Ki that passes through every foe | 30 | stone, Whispering Grove |
+| Wind Blade | U | A wave of wind flies straight ahead, through every foe in its way. The first skill used in the air gives one more air combo | 25 | stone, Whispering Grove |
 | Wall Jump | toward a wall, Space | Slides down a wall and kicks away; climbs between two walls | | stone, Whispering Grove |
+| Dash Slash | I | Dashes through a foe and stops behind it; a moment later the cut opens, and no guard holds against it | 30 | stone, Whispering Grove |
+| Whirlwind | O | Six cuts all around him; light foes are drawn in, and nobody in the air falls | 50 | stone, Whispering Grove |
 | Shadow Step | Shift through a foe | The dash cuts everything it passes | | Kagemaru |
 | Earth Breaker | S + K in the air | Crashes down; the shockwave breaks guards on both sides | 25 | Tetsu-Oni |
 | Lantern Drift | hold Space after the second jump | The bride's paper umbrella: he floats down | | Lady Chōchin |
@@ -141,7 +143,7 @@ Prayers sewn into small cloth pouches. The ronin ties them to his belt with cord
 
 | Omamori | Cords | What it does | Where |
 | --- | ---: | --- | --- |
-| Deep Well | 1 | 4 more Ki for every cut that lands | Forest Edge |
+| Deep Well | 1 | 4 more Spirit for every cut that lands | Forest Edge |
 | Long Reed | 2 | The blade reaches a quarter further | Forest Edge |
 | Swallow's Wing | 2 | Cuts are a quarter faster | Whispering Grove |
 | Still Water | 1 | The Healing Breath takes a third less time | Whispering Grove (up the shaft) |
@@ -150,7 +152,7 @@ Prayers sewn into small cloth pouches. The ronin ties them to his belt with cord
 | Temple Bell | 1 | The moment of a parry lasts a third longer | Crow's Ascent |
 | Daruma | 2 | One more health seal | Drowned Rice Fields |
 | Dry Lantern | 1 | Half a second longer safe after a blow | Reed Marsh |
-| Fox Fire | 2 | Every Ki move costs a quarter less | Snowbound Trail |
+| Fox Fire | 2 | Every move that costs Spirit costs a quarter less | Snowbound Trail |
 | White Crane | 1 | The dash is ready again almost twice as soon | Howling Gorge |
 | Last Ember | 2 | Double damage while only one health seal is left | Burning Storehouse |
 
@@ -168,18 +170,18 @@ Every guardian has:
 | Side area | Mini-boss | Gift |
 | --- | --- | --- |
 | Spider's Hollow → Jorōgumo's Nest | **Jorōgumo, the Spider of the Hollow**: webs that slow, drops from her thread, spiderlings | +1 health seal |
-| Crow's Ascent → Tengu's Perch | **Karasu-Tengu, the Crow of the Peak**: feathers (parry them back), dives, a gale | +25 Ki |
+| Crow's Ascent → Tengu's Perch | **Karasu-Tengu, the Crow of the Peak**: feathers (parry them back), dives, a gale | +25 Spirit |
 | Reed Marsh → Kappa's Pool | **Kappa, the River Imp**: dives and bursts out beneath you; parry its grab and it bows | +1 health seal |
-| Howling Gorge → Weasel's Den | **Kamaitachi, the Sickle Wind**: whirlwind dash, low and high wind blades | +25 Ki |
+| Howling Gorge → Weasel's Den | **Kamaitachi, the Sickle Wind**: whirlwind dash, low and high wind blades | +25 Spirit |
 | Burning Storehouse → Wheel Yard | **Wanyūdō, the Burning Wheel**: rolls, bounces, burns; let it hit the wall | +1 health seal |
 
-Each side area has a character whose story changes once the mini-boss falls. It also hides one of the **omamori** behind a cracked wall: three cuts break the wall, or one Iaido Strike. Each of these five also adds 1 Ki to every cut that lands, whether he wears it or not.
+Each side area has a character whose story changes once the mini-boss falls. It also hides one of the **omamori** behind a cracked wall: three cuts break the wall, or one Iaido Strike. Each of these five also adds 1 Spirit to every cut that lands, whether he wears it or not.
 
 ### The night parade and the ten secret arts
 
 In every land stand two **night gates**: black doors under a paper lantern. Five of them burn from the beginning; four are lit when a guardian falls; the last one waits for the other nine. Behind each gate sits a yokai of the night parade, and whoever beats it learns its secret art. The map marks the gates with a small lantern, and **Secret arts** in the pause menu tells where the others wait.
 
-| Yokai | Night gate | Secret art | Ki | What it does |
+| Yokai | Night gate | Secret art | Spirit | What it does |
 | --- | --- | --- | ---: | --- |
 | **Bunbuku**, the Kettle That Walked Off | Whispering Grove | Iron Kettle | 45 | He turns to iron for a breath; the next blow rings off him, and the ring strikes everybody near |
 | **Okon**, the Nine-Tailed Fox | Moonlit Clearing, after Kagemaru | Fox Fire | 40 | Three foxfires circle him, and each leaps at a foe that comes near |
@@ -205,9 +207,9 @@ He wears three of them: one for the button alone (**I**, or **L2** on a controll
 | Thief | Where | The letter belongs to | Gift |
 | --- | --- | --- | --- |
 | **Gonta of the Red Fang** | Whispering Grove | the old woodcutter, Forest Edge | +1 Healing Breath |
-| **Gankei the Unbowed** | Bell Courtyard | the temple elder, Thousand Steps | +25 Ki |
+| **Gankei the Unbowed** | Bell Courtyard | the temple elder, Thousand Steps | +25 Spirit |
 | **The Drowned Groom** | Lantern Village | the ferrywoman, Drowned Rice Fields | +1 Healing Breath |
-| **Shirogane, the White Wolf** | Snowbound Trail | the frozen pilgrim, Snowbound Trail | +25 Ki |
+| **Shirogane, the White Wolf** | Snowbound Trail | the frozen pilgrim, Snowbound Trail | +25 Spirit |
 | **Captain Jūbei** | Burning Gate | the dying retainer, Burning Gate | +1 health seal |
 
 **Five trials.** Behind five black gates the master left his last lessons. Each asks for one technique, and masters it:
@@ -220,7 +222,7 @@ He wears three of them: one for the button alone (**I**, or **L2** on a controll
 | Howling Wind | Glacier Cliffs | **Air Dash:** ready again much sooner |
 | Embers | Burning Gate | **Iaido Strike:** reaches its full power much faster |
 
-**Fifteen Jizō,** three in each land and never quite on the way. Greeting one restores the ronin. The fifth gives one more Healing Breath, the tenth 25 more Ki, the fifteenth one more health seal.
+**Fifteen Jizō,** three in each land and never quite on the way. Greeting one restores the ronin. The fifth gives one more Healing Breath, the tenth 25 more Spirit, the fifteenth one more health seal.
 
 **The black mirror** hangs in the training dojo. It has five empty settings in its frame.
 
@@ -239,11 +241,13 @@ Five lore scrolls tell Kurogane's story. After the summit, four painted panels s
 | Move | A / D or arrows | Left stick or D-pad | Left stick or D-pad |
 | Jump (hold for height) | Space | ✕ | ✕ |
 | Katana: press again to chain 3 cuts | J or left-click | □ | □ |
-| Iaido Strike: hold, release (costs Ki, breaks guards) | K or right-click | △ (hold) | △ (hold) |
+| Iaido Strike: hold, release (costs Spirit, breaks guards) | K or right-click | △ (hold) | △ (hold) |
 | Parry: just before a blow lands | L | R1 | R1 |
 | Dash: passes through attacks | Shift | ○ | ○ |
-| Spirit Slash, kunai, Healing Breath (skills, cost Ki) | U | L1 | L1 |
-| Secret art: alone, with up, or with down (costs Ki) | I | L2 | L2 |
+| Wind Blade; with up the kunai, with down the Healing Breath (cost Spirit) | U | L1 | L1 |
+| Dash Slash (costs Spirit) | I | L2 | L2 |
+| Whirlwind (costs Spirit) | O | R2 | R2 |
+| Secret art: alone, with up, or with down (costs Spirit) | P | R3 (press the right stick) | R3 (*Analog* on) |
 | Aim a technique: hold with its button | W / S or arrows up / down | Left stick or D-pad | Left stick or D-pad |
 | Read, talk, rest at a shrine (again: change omamori, travel) | E or W | D-pad up | D-pad up |
 | Map | Tab | Touchpad | SELECT |
@@ -252,11 +256,11 @@ Five lore scrolls tell Kurogane's story. After the summit, four painted panels s
 
 In menus, ✕ chooses and ○ goes back. **Controls** (from the title or the pause menu) rebinds both the keyboard and the controller: choose a binding, then press the new key or button (Esc or OPTIONS cancels; a binding taken from another action swaps with it). It also has the stick **dead zone** (0.2 by default), **vibration** on or off, **Map your controller**, and **Reset to default**. Prompts show PlayStation buttons (✕ ○ □ △) after you touch the controller and keyboard keys after you touch the keyboard.
 
-Controllers can be plugged in at any time; the game names each one. Unplugging the controller in your hands pauses the game with "Controller disconnected". A controller Godot does not recognise (many PS2 adapters) starts with a standard PS2-adapter layout, and the game offers **Map your controller**: it asks for each button in turn ("Press the button for JUMP…") and remembers the answer.
+Controllers can be plugged in at any time; the game names each one. Unplugging the controller in your hands pauses the game with "Controller disconnected". A controller Godot does not recognise (many PS2 adapters) starts with a standard PS2-adapter layout, and the game offers **Map your controller**: it asks for each button in turn ("Press the button for JUMP…") and remembers the answer. A mapping from an older version that does not know L2, R2 or R3 yet, or whose buttons got mixed up, is offered once more.
 
 With a foe close by, up belongs to the blade and does not read signs or open doors (E still does). The two keys of a technique need not go down together: up or down still counts a moment after the button. If you bind W or S to something else, use the arrows to aim.
 
-Ki (the gold bar) fills with every cut that lands, a little when two blades cross, and most with a parry. The scarf's colour shows the dash: bright means ready.
+Spirit (the gold bar) fills with every cut that lands, a little when two blades cross, and most with a parry. The scarf's colour shows the dash: bright means ready.
 
 **F3** shows the movement panel: the current state and animation, speed, gravity, the coyote and jump-buffer timers, the dash and the wind. It is there for tuning and for explaining the code.
 
@@ -264,7 +268,7 @@ Ki (the gold bar) fills with every cut that lands, a little when two blades cros
 
 - `scenes/`: main, player, room, enemies, `bosses/`.
 - `scripts/player.gd` and `scripts/player/states/`: the ronin and his state machine, one script per state. `data/katana/`: the cuts.
-- `scripts/skills.gd`: all twelve skills in one table (name, buttons, text, icon, where each is learned). `scripts/kunai.gd`, `scripts/earth_wave.gd` and `scripts/spirit_slash.gd`: what he throws.
+- `scripts/skills.gd`: all fourteen skills in one table (name, buttons, text, icon, where each is learned). `scripts/kunai.gd`, `scripts/earth_wave.gd` and `scripts/wind_wave.gd`: what he throws.
 - `scripts/arts.gd`: the ten secret arts and the ten yokai who teach them, in one table. `scripts/player/states/art.gd`: what his body does, with every number. `scripts/arts/`: what an art leaves in the world, one small script each. `ui/arts_page.gd`: their page.
 - `scripts/omamori.gd`, `data/omamori/`: the twelve omamori, one small file each. `ui/omamori_page.gd`: their page.
 - `scripts/player/combat_feel.gd`: how blows feel (recoil, crossed blades, wounds). `scripts/player_effects.gd` and `scripts/player/blade_art.gd`: how they look (the crescents, the slash marks, the ink).
@@ -285,7 +289,7 @@ Ki (the gold bar) fills with every cut that lands, a little when two blades cros
 - `ui/`: menus, HUD, journal, map, name card, kanji warning. `ui/title_stage.gd`, `ui/story_picture.gd` and `ui/cutscene.gd`: the painted title, the letter before the journey and the endings.
 - `tools/`: the art and audio generators. `tests/`: the automated checks.
 
-[docs/SCENES.md](docs/SCENES.md) explains how the pieces fit together. Tuning values are exported variables you can change in the Inspector. How hard the game is on each path stands in one table, `scripts/world/ronin_path.gd`. The ronin's speeds, jump, dash, forgiveness, Ki and cords are on the Player node, in groups; recoil, crossed blades, wounds and ink are on its `CombatFeel` node; the parry's timings are on its state node; the cuts, the Rising and Falling Cut and the Iaido Strike are in `data/katana/`; guardians (their rhythm too) and enemies are tuned in their `.tres` profiles; how an enemy is thrown and falls is on `scenes/enemy_samurai.tscn`. Two switches to try: **Dash Eight Ways** on the Player (off, because an upward dash skips parts of the levels) and **Enabled** on its `Scarf` node.
+[docs/SCENES.md](docs/SCENES.md) explains how the pieces fit together. Tuning values are exported variables you can change in the Inspector. How hard the game is on each path stands in one table, `scripts/world/ronin_path.gd`. The ronin's speeds, jump, dash, forgiveness, Spirit and cords are on the Player node, in groups; recoil, crossed blades, wounds and ink are on its `CombatFeel` node; the parry's timings are on its state node; the cuts, the Rising and Falling Cut, the three skills and the Iaido Strike are in `data/katana/`; guardians (their rhythm too) and enemies are tuned in their `.tres` profiles; how an enemy is thrown and falls is on `scenes/enemy_samurai.tscn`. Two switches to try: **Dash Eight Ways** on the Player (off, because an upward dash skips parts of the levels) and **Enabled** on its `Scarf` node.
 
 ## Saving
 
@@ -294,7 +298,7 @@ Saves live in `%APPDATA%\The Last Delivery Adventure\` (the folder keeps the gam
 - `settings.json` (volumes, shake, flashes, freeze on blows, fullscreen, the chosen path, best boss-rush time, the ronin's chosen look and the looks earned). The relaxed route of older versions is the Traveller's path now.
 - `controls.cfg` (keyboard and controller bindings, dead zone, vibration, and the mappings made for unknown controllers). Key bindings from 2.1's `controls.json` are read once if there is no `controls.cfg` yet.
 
-Saves are written to a temporary file first, then swapped in. Saves of versions 2.4 to 2.7 load as they are, and those of versions 2.0 to 2.3 (schema 5) also receive the skills they have earned. Courier-era saves (schemas 1–4) migrate to the matching region and keep beaten guardians, skills, deaths and play time. New Game asks before replacing a save.
+Saves are written to a temporary file first, then swapped in. Saves of versions 2.4 to 2.8 load as they are (and know the two new skills if their stones are already behind them), and those of versions 2.0 to 2.3 (schema 5) also receive the skills they have earned. Courier-era saves (schemas 1–4) migrate to the matching region and keep beaten guardians, skills, deaths and play time. New Game asks before replacing a save.
 
 ## Checks
 
@@ -302,7 +306,7 @@ Saves are written to a temporary file first, then swapped in. Saves of versions 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **41 entry points with 5,956 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **42 entry points with 6,061 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;

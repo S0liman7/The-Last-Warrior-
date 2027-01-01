@@ -1,5 +1,6 @@
 extends Node2D
-## The ronin's status panel: health seals, the Ki bar, dash readiness, and the moves that cost Ki.
+## The ronin's status panel: health seals, the Spirit bar, dash readiness, and the moves that cost Spirit.
+## (In the code Spirit has its first name: Ki.)
 ## Interface fills the values each frame; drawing is plain primitives in a pixel style.
 ## The health seals are in the signature colour of his look (crimson for the Old Ronin).
 var CRIMSON:=Color("d8434e")
@@ -9,12 +10,15 @@ const GOLD_DARK:=Color("6b5226")
 const INK:=Color("12161f")
 const DIM:=Color("3b4350")
 const PAPER:=Color("efe6d2")
+## The row of moves: one every so many pixels, and the three skills in the blue of their wave.
+const ICON_STEP: float=34.0
+const SPIRIT_SKILLS: Array[String]=["spirit_slash","dash_slash","whirlwind"]
 var hp: int=5
 var maximum: int=5
 var ki: float=0.0
 var ki_maximum: float=100.0
 ## What each move costs (Player.ki_costs()).
-var costs: Dictionary={"iaido":25.0,"spirit_slash":30.0}
+var costs: Dictionary={"iaido":25.0,"spirit_slash":25.0,"dash_slash":30.0,"whirlwind":50.0}
 var dash_ready: bool=true
 ## Healing Breaths left until the next shrine, and how many he can hold.
 var breaths: int=3
@@ -144,8 +148,8 @@ func _draw_breaths(at: Vector2) -> void:
 
 func _draw_ki(at: Vector2) -> void:
 	var font: Font=ThemeDB.fallback_font
-	draw_string(font,at+Vector2(0,10),"KI",HORIZONTAL_ALIGNMENT_LEFT,-1,13,GOLD)
-	var bar:=Rect2(at+Vector2(26,0),Vector2(212,11))
+	draw_string(font,at+Vector2(0,10),"SPIRIT",HORIZONTAL_ALIGNMENT_LEFT,-1,12,GOLD)
+	var bar:=Rect2(at+Vector2(48,0),Vector2(200,11))
 	draw_rect(bar.grow(2),INK)
 	draw_rect(bar,GOLD_DARK)
 	var ratio: float=clampf(shown_ki/maxf(ki_maximum,1.0),0.0,1.0)
@@ -164,14 +168,14 @@ func _draw_ki(at: Vector2) -> void:
 	if deny_left>0:
 		draw_rect(bar.grow(3),Color(CRIMSON,deny_left/.45),false,2.0)
 
-## The dash, then every move that costs Ki, each lit while it can be paid for, with its button below.
+## The dash, then every move that costs Spirit, each lit while it can be paid for, with its button below.
 func _draw_icons(at: Vector2) -> void:
 	_icon(at,"dash",dash_ready,Color("bfe3ff"),"{dash}")
-	var x: float=46.0
+	var x: float=ICON_STEP+3.0
 	for id in RoninSkills.KI_MOVES:
 		if id!="iaido" and not skills.has(id): continue
-		_icon(at+Vector2(x,0),id,ki>=float(costs.get(id,0.0)),Color("9fe8ff") if id=="spirit_slash" else GOLD if id!="healing_breath" else Color("a8f0c0"),RoninSkills.KI_KEYS[id])
-		x+=42.0
+		_icon(at+Vector2(x,0),id,ki>=float(costs.get(id,0.0)),Color("9fe8ff") if id in SPIRIT_SKILLS else GOLD if id!="healing_breath" else Color("a8f0c0"),RoninSkills.KI_KEYS[id])
+		x+=ICON_STEP
 
 ## The three places of the art button. An empty place stays dark.
 func _draw_arts(at: Vector2) -> void:

@@ -1,4 +1,4 @@
-# Testing report (version 2.8 and stages 1 to 3 of the combat upgrade, 1 January 2027)
+# Testing report (version 2.8 and stages 1 to 4 of the combat upgrade, 1 January 2027)
 
 ## Automated checks: all passing
 
@@ -18,20 +18,20 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `difficulty_test` | 92 / 92 (the three paths, foes who answer, heavy blows, the limited breath, the last stand, the shout, the view in duels) |
 | `traps_test` | 56 / 56 (the twelve moving things of the road) |
 | `ronin_adventure_test` | 291 / 291 |
-| `adventure_test` | 394 / 394 (thieves, letters, trials, Jizō, travel, journal, map and the black mirror) |
+| `adventure_test` | 396 / 396 (thieves, letters, trials, Jizō, travel, journal, map and the black mirror) |
 | `boss_lifecycle_test` | 2,247 / 2,247 (five guardians, five mini-bosses, Kage and the ten yokai of the night parade) |
 | `boss_input_test` | all twenty-one bosses and the five named thieves beaten by input on the Ronin's path, without healing or techniques (three of them need three tries, the others one) |
 | `one_trick_test` | a bot that knows only the Falling Cut loses all ten fights against five guardians |
-| `polish_update_test` | 90 / 90 (controller checks on the PlayStation layout) |
+| `polish_update_test` | 92 / 92 (controller checks on the PlayStation layout) |
 | `menus_test` | 31 / 31 |
 | `expansion_test` | 95 / 95 |
 | `respawn_test` | 46 / 46 |
 | `identity_test` | 554 / 554 |
-| `controls_test` | 87 / 87 |
+| `controls_test` | 110 / 110 (new: the buttons of the three skills, older key files, and a mapping that lacks a button or is mixed up) |
 | `feel_test` | 17 / 17 |
 | `tactics_test` | 29 / 29 |
 | `motion_test` | 58 / 58 (how moving feels, the scarf, the wind, the comfort settings) |
-| `skills_test` | 155 / 155 (the twelve skills, by real input) |
+| `skills_test` | 156 / 156 (the fourteen skills, by real input) |
 | `scenery_test` | 137 / 137 (nothing floats in any room, small animals, the sword's tip, Windows shortcuts) |
 | `run_cut_test` | 22 / 22 (cutting on the run, feet that never slide) |
 | `recoil_test` | 25 / 25 (the step with a cut that lands, arm's length, weight, the ring on guards and walls) |
@@ -43,11 +43,12 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `rhythm_test` | 267 / 267 (strings, openings and parries of all twenty-one guardians) |
 | `night_parade_test` | 132 / 132 (the night gates, the ten secret arts by real input, their button, their page and what is saved) |
 | `detail_test` | 149 / 149 (the painted pictures, the plants, prints and animals, the marks of a fight, the painted blows, the scroll with its records, and the painted title and endings) |
-| `lab_test` | 61 / 61 (the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
-| `ground_combo_test` | 62 / 62 (the three cuts, their numbers and their reach, no lost press in any rhythm on both devices, a dash out of every attack, a clean way out of every state) |
-| `air_combo_test` | 48 / 48 (new: the launcher, the air combo and the slam, the whole way up and back down in every rhythm on both devices, corners and ceilings, and that nobody stays in the air for ever) |
+| `lab_test` | 68 / 68 (the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
+| `ground_combo_test` | 64 / 64 (the three cuts, their numbers and their reach, no lost press in any rhythm on both devices, a dash out of every attack, a clean way out of every state) |
+| `air_combo_test` | 48 / 48 (the launcher, the air combo and the slam, the whole way up and back down in every rhythm on both devices, corners and ceilings, and that nobody stays in the air for ever) |
+| `skill_combo_test` | 68 / 68 (new: the Spirit bar and its prices, the three skills on the ground and in the air, one more air combo and never a second, the whole way with each skill in every rhythm on both devices, crowds, corners and drops, and that nobody stays in the air for ever) |
 | `same_moves_test` | 22 / 22 (running, jumping and dashing as in version 2.8, frame by frame, 21 ways) |
-| **Total** | **5,956 assertions, 0 failures** |
+| **Total** | **6,061 assertions, 0 failures** |
 
 ## The ten yokai: how hard are they?
 
@@ -73,7 +74,7 @@ The same bot as below fought each of them 24 times on the Ronin's path, each fig
 - How the numbers were found: health and speeds were changed until the bot won as often as planned; then these 240 fights were fought with the final numbers.
 - The bot had to learn how the new attacks are answered: to jump early what stands higher, to run from falling skulls, to leave a ring of lanterns, to dash through two closing palms, and not to dash into a row that is still running. Whatever it could never escape was changed: the hare's whirling mallet left no moment for a dash.
 
-**Does a secret art win by itself?** Ten more bots fight like the plain one, but spend all their Ki on one art, at its best moment, against Lady Chōchin, Captain Jūbei, Lord Kurogane (8 fights each). The plain bot wins 63 % of its fights against these 3, which would be 15 of 24.
+**Does a secret art win by itself?** Ten more bots fight like the plain one, but spend all their Spirit on one art, at its best moment, against Lady Chōchin, Captain Jūbei, Lord Kurogane (8 fights each). The plain bot wins 63 % of its fights against these 3, which would be 15 of 24.
 
 | The only art | Wins of 24 | How often he used it in a fight |
 | --- | ---: | ---: |
@@ -88,8 +89,8 @@ The same bot as below fought each of them 24 times on the Ronin's path, each fig
 | Bone Hand | 5 | 7.0 |
 | Night Parade | 9 | 0.4 |
 
-- **No.** The best of them wins 13 of 24, the plain bot 15: it spends the same Ki on the Iaido Strike, and that stays the better bargain. A bot that uses no Ki at all wins 11.
-- One art was too strong at first: with the Iron Kettle alone the bot won 17 of 24. It costs 45 Ki now instead of 35, and its ring cuts for two instead of three.
+- **No.** The best of them wins 13 of 24, the plain bot 15: it spends the same Spirit on the Iaido Strike, and that stays the better bargain. A bot that uses no Spirit at all wins 11.
+- One art was too strong at first: with the Iron Kettle alone the bot won 17 of 24. It costs 45 Spirit now instead of 35, and its ring cuts for two instead of three.
 - The bot is clumsy with them: it stands still in front of a swordsman to call an art. A player who uses one at the right moment gets more out of it, but pays the same.
 
 ## How hard is it now?
@@ -122,6 +123,7 @@ A bot fought everybody 24 times on the Ronin's path, each fight with its own dic
 - The numbers were set with the first twelve fights (137 of 192 won). The other twelve were fought afterwards, to test them: 124 of 192.
 - **No single technique wins by itself.** Another bot knows only the Falling Cut: it jumps onto the guardian and stays above it. Before the guardians learned to shout it won 35 of 40 fights, against nine of the ten it was tried on. Now it wins 2 of 44 against all eleven (`one_trick_test` keeps watch over that; since the combat upgrade the Falling Cut throws him up from a foe no more, and the bot wins 0 of 10). A bot that knows only the Rising Cut beats Kagemaru, but wins only 1 of 12 fights against Tetsu-Oni, Yukiko and Lord Kurogane. One that does nothing but dash through them with the Shadow Step wins 0 of 36.
 - **Nor does the new combo** (stage 3 of the combat upgrade). A bot that plays three cuts, launcher, air combo and slam again and again, and never looks at what the guardian does, wins 4 of 16 fights against Kagemaru, Tetsu-Oni, Yukiko and Lord Kurogane. The same trick with the moves of version 2.8 won 8 of 16. Jorōgumo is the exception: she hangs in the air, and whoever leaps at her without a pause beats her (10 of 10, in version 2.8 it was 9 of 10). Stage 5, the guardians, will look at her again.
+- **Nor does one of the three skills** (stage 4). Bots that play three cuts and one skill, again and again, and never look at what the guardian does, fought Kagemaru, Tetsu-Oni, Yukiko, Jorōgumo and Lord Kurogane, 20 fights each: with the Wind Blade 9 won, with the Dash Slash 9, with the Whirlwind 3, with cuts alone 5 (the Spirit Slash of version 2.8: 7). Against Lord Kurogane alone the Dash Slash won 5 of 10, and so did three cuts and the plain dash through him (4 of 10 in version 2.8): the way behind a guardian is strong, with or without a skill. Stage 5 of the upgrade works on that.
 - The White Wolf fights on a cliff. When the bot falls off it, he lets it go, and the fight counts as lost.
 - The bot reacts faster than a person, but a person has twelve techniques, omamori and three breaths. How hard an opponent is for a person, only a person can say. If one is too hard or too easy: `Health Points`, `Strings` and `Opening Seconds` in `bosses/*.tres`; for all of them at once, the table in `scripts/world/ronin_path.gd`.
 
@@ -190,19 +192,20 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 - In the two scenes with a crowd, one frame in a hundred takes 15 to 24 ms, in both versions: such a frame is late at 60 fps.
 - **Starting the game** takes 1.4 s longer (6.3 s until the title, from the project folder), because all pictures are loaded at the beginning. Entering a room takes as long as before, 0.3 s.
 - **The combo of the combat upgrade** (stage 3), the whole way from the ground into the air and back down, seven times in the test room, the hitboxes drawn: 6.8 ms for a picture on average, 14.8 ms for the slowest one. None of them was late at 60 fps (16.7 ms), not even in the first chain.
+- **The same way with the Whirlwind in its middle** (stage 4, 17 hits): 5.8 ms on average. Of 11,900 pictures in 18 chains five came late, the slowest after 18.5 ms. They had nothing to do with the blows: they came while he stood still as well. Among six foes, all of them struck six times, a picture takes 10 ms.
 - The raw results are in `docs/performance/` (`benchmark-2.8-gtx1650.json`, `-rooms-` and `-yokai-`). Slower PCs have not been measured.
 
-**Packed build:** a pack made from version 2.8 (8.7 MB) passes its own 93 checks (`--main-pack ... -- --qa-smoke`, run by the signed Godot program). It was made for this check only: the exported game on the Desktop is still version 2.4.
+**Packed build:** a pack made with stage 4 of the combat upgrade (8.8 MB) passes its own 95 checks (`--main-pack ... -- --qa-smoke`, run by the signed Godot program). It was made for this check only: the exported game on the Desktop is still version 2.4.
 
 ## What the checks cover
 
 - **The road:** every room's exits, links, scrolls and charms can be reached with the skills its region allows, including real jumps over the skill gaps.
-- **Movement and combat:** the timings, the combo, Iaido, parry, Ki and the Spirit Slash. Every enemy type's telegraph and behaviour.
+- **Movement and combat:** the timings, the combo, Iaido, parry, Spirit and the Wind Blade. Every enemy type's telegraph and behaviour.
 - **Respawns:** cuts still hurt enemies, guardians and mini-bosses after any death (three in a row; during an attack, a dash, a parry or a hit-stop; after Return to Title and Continue).
 - **Every boss attack:** its 0.4–0.8 s telegraph, recovery and signature mechanic:
   - Kagemaru's clones and shadows; the ogre's wall stun; the possessed lantern; Yukiko's ice armour; Kurogane's 斬 parry and floor collapse;
   - Jorōgumo's drop, the tengu's returned feathers, the kappa's bow, the weasel's low and high blades, and the wheel toppling at the wall.
-- **Boss systems:** phases, the stagger meter, death and retry, rewards (skills, seals, Ki), the ending cutscene, saves and reloads.
+- **Boss systems:** phases, the stagger meter, death and retry, rewards (skills, seals, Spirit), the ending cutscene, saves and reloads.
 - **Identities:** palettes, outlines, signature colours on slashes, sparks and bars, the white flash, the dissolve, the top-left light, afterimages, intro poses, taunts, each boss's bar frame and name card, the ronin's sheathed stance and parry petals, and his two looks from the pause menu.
 - **Controllers:** the PS4 layout, PlayStation prompts, rebinding, the dead zone, vibration, controls.cfg, "Map your controller" and the mapping it saves, hot-plugging, and menus driven by pad events. All sent as engine-level joypad events and simulated connect signals.
 - **Moving (version 2.3):** the jump's height and reach against the ones the levels were built for; every kindness to near misses, each with a check that it does not go too far; feet that match the ground; every new pose, and that none holds up a press; the scarf; the wind; the shake and flash settings; the F3 panel.
@@ -210,11 +213,12 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 - **The combat (version 2.5):** the first two cuts keep his speed, the third plants his feet; the crescent is the hitbox in every frame; what a cut does to him and to an enemy by its weight; guards, walls and crossed blades; every part of a wound, and the settings that turn it off; bodies that never lie on air; what each omamori changes, measured in play, and that no more can be worn than the cords allow; in real fights, that every guardian strings two or three attacks together and that nothing can hurt him in the opening after them.
 - **The harder road (version 2.6):** the three paths and everything that differs between them; foes who set their feet and answer, heavy blows with their red mark, blades knocked aside; the limited Healing Breath; a guardian's last stand; the guardians' shout and the heavy foes' cut straight up, for whoever will not come down from their heads, and a bot that proves the Falling Cut no longer wins by itself; the view that holds still in a duel, so that every guardian stays in sight; every trap (it warns, it hurts only when it should, it costs one seal, a dash passes through); every room walked by real key presses from one edge to the other and out to each of its secrets, with only the techniques he can have by then.
 - **Beside the road (version 2.6):** the five named thieves (every move with its warning, their strings, their second half, letting go, their end), the letters and their readers, the five trials and what each one masters, the fifteen Jizō and their gifts, travel between shrines, the journal, the marks on the map, the black mirror and the duel behind it.
-- **The night parade (version 2.7):** every move of the ten yokai with its warning, what it does and how it is escaped; their strings, openings, last stand and shout; their looks, bars, name cards and voices; the night gates, which of them burn and whom the others wait for; the ten secret arts by real input on both devices, what each costs, does and leaves undone when a blow breaks it, and that none cuts deeper for its Ki than the older techniques; their page; older saves and older key bindings.
+- **The night parade (version 2.7):** every move of the ten yokai with its warning, what it does and how it is escaped; their strings, openings, last stand and shout; their looks, bars, name cards and voices; the night gates, which of them burn and whom the others wait for; the ten secret arts by real input on both devices, what each costs, does and leaves undone when a blow breaks it, and that none cuts deeper for its Spirit than the older techniques; their page; older saves and older key bindings.
 - **Every stone and every leaf (version 2.8):** every strip of pictures holds as many steps as the game counts and none of them is empty; what repeats fits its own other side; every piece in every room has a picture; plants stand on the ground, hide neither spikes nor anything one can use, stand in nobody's way, bend, fall and grow again, and give nothing; footprints fade; every kind of animal lives somewhere; all twenty-one guardians and the five thieves lose pieces of themselves as their health falls, and none of their wounds closes; Kagemaru's shadows look like him; every blow that the scripts of the bosses, thieves and foes send has a picture that is not smaller than the space that hurts, and still warns, strikes and ends when it did; the scroll in every state, by keys, wheel and button, with real meetings, falls and victories; the title, the letter and the four pictures of the ending, each in its turn and beside its words; older and damaged saves.
+- **The combat upgrade (stages 1 to 4):** the test room and everything its panel says; one state for every move, with a hitbox that is on only in its active part and strikes once; the ground combo, the launcher, the air combo, the slam and the three skills with their numbers, on every kind of foe; no press that is lost, in any rhythm, with the keyboard and with a controller; what a dash breaks off; what fills the Spirit bar and what empties it, and that a skill gives none back; one air combo for each flight and one more from a skill; every move broken off by a wound, a talk, another room or death; walls, ceilings, corners and drops; that nobody can stay in the air for ever; and running, jumping and dashing as in version 2.8, frame by frame.
 - **Feel and tactics:** squash, stretch and the camera kick; guardians' choices (distance, habits, rhythm, chains, gaps, seeding), and enemy turn-taking, whiff punishes, leading archers, evading wolves, feints and ripostes.
 - **Scenery (version 2.3.1):** every sign, shrine, door, traveller, lantern, tree and wall stands on ground over its whole width; everything that hangs has posts, a ledge, a cliff or a hall to hang from; no platform cuts through a bell; signs and gates keep clear of each other; hares and frogs never land on air; no standing pose draws the sword below the ground; a key pressed with the Windows key is not a move.
-- **Side areas:** passages in and out, both hidden entrances, cracked walls (a standing wall blocks the charm), charms adding Ki per hit, characters before and after their mini-boss, the living scenery and the map.
+- **Side areas:** passages in and out, both hidden entrances, cracked walls (a standing wall blocks the charm), charms adding Spirit per hit, characters before and after their mini-boss, the living scenery and the map.
 - **Menus:** the death screen, key rebinding (swaps, cancelling and reset), and the boss rush from start to results, with the story progress restored afterwards.
 
 ## Still to be checked by a person
@@ -237,8 +241,8 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 
 1. **The first night gate.** In the Whispering Grove, past the second shrine, stands a black door under a burning lantern. Read the sign and go in (E). Is it clear that something waits there?
 2. **Bunbuku.** Jump his rolling kettle or parry it. When he shuts himself in, keep your blade still. How many tries? (`Health Points`, `Strings` and `Opening Seconds` in `bosses/bunbuku.tres`; the speed of his moves on `scenes/bosses/bunbuku.tscn`)
-3. **Your first secret art.** Press I (L2) just before a bandit strikes: the blow rings off you. Is it clear when it helps? (All numbers: Player > StateMachine > Art)
-4. **Pause > Secret arts.** Put an art on another button, then use it with W and I (up and L2).
+3. **Your first secret art.** Press P (R3) just before a bandit strikes: the blow rings off you. Is it clear when it helps? (All numbers: Player > StateMachine > Art)
+4. **Pause > Secret arts.** Put an art on another button, then use it with W and P (up and R3).
 5. **Two more that are open:** Raitarō on the Thousand Steps, Umibōzu in the Drowned Rice Fields. Can you see where the lightning will fall? Did you find out that Umibōzu's hand can be cut while it lies there?
 6. **The hare Mochizuki** (behind Yukiko). Jump over his whirling mallet, then try to dash through it. Watch his shadow when he has jumped out of the picture.
 7. **The map.** Small lanterns mark the gates: burning, dark, or out. Does a dark gate make clear whom it waits for?
@@ -251,7 +255,7 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 1. **New Game.** Three paths are offered. Is it clear what they mean? Take the Ronin's.
 2. **The first bandits.** Cut one three times in a row: he sets his feet, a gold ring flashes, and he strikes back. Is it clear what to do instead (step away, parry, Iaido Strike)? (`Patience` in `enemies/*.tres`)
 3. **The red mark.** Let an iron monk or the wounded Gonta strike you once: two seals. Did you see the mark in time?
-4. **Three Healing Breaths** (the small flames under the Ki bar). Too few, too many? (`breaths` in `scripts/world/ronin_path.gd`)
+4. **Three Healing Breaths** (the small flames under the Spirit bar). Too few, too many? (`breaths` in `scripts/world/ronin_path.gd`)
 5. **Gonta of the Red Fang** in the Whispering Grove. Run from him until he lets go, then beat him, and take the letter to the old woodcutter in Forest Edge.
 6. **Kagemaru.** How many tries? He strings three or four attacks together before he pants, and makes a last stand near the end. Too hard or too easy: `Health Points`, `Strings` and `Opening Seconds` in `bosses/kagemaru.tres`; for everybody at once, the table in `scripts/world/ronin_path.gd`.
 7. **Dance on its head.** Jump over Kagemaru and use the Falling Cut (S and J in the air), again and again. At the third strike he draws breath, a sign is painted over him, and he shouts. Can you get away in time, or dash through it? Does it feel fair? (`Shout` on the guardian's scene; `head` in `scripts/world/ronin_path.gd`)

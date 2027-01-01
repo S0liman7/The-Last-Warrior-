@@ -119,7 +119,7 @@ func run() -> void:
 	check(not button_named("Boss Rush").disabled,"Delivering the letter unlocks the Boss Rush")
 	await game._on_command("boss_rush")
 	await frames(4)
-	check(game.rush_active and progress.rush and game.room_id=="kagemaru_arena" and progress.skills.size()==12 and is_instance_valid(game.room.boss),"The rush begins at Kagemaru with every skill")
+	check(game.rush_active and progress.rush and game.room_id=="kagemaru_arena" and progress.skills.size()==14 and is_instance_valid(game.room.boss),"The rush begins at Kagemaru with every skill")
 	game._on_command("pause")
 	check(game.ui.mode=="pause" and button_named("Leave the Boss Rush")!=null and button_named("Save & Return")==null,"Pausing the rush offers to leave instead of saving")
 	game.resume()

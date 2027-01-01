@@ -1,7 +1,7 @@
 extends SceneTree
 ## Step 2 combat fixtures: the three-cut combo (separate hitboxes, lunge, 0.4 s reset), hit-stop
-## and Ki, the Iaido Strike (hold/release, Ki cost, guard break), the 0.15 s parry (deflect,
-## slow motion, sparks, stun), hurt and death, dash i-frames and the Spirit Slash.
+## and Spirit, the Iaido Strike (hold/release, Spirit cost, guard break), the 0.15 s parry (deflect,
+## slow motion, sparks, stun), hurt and death, dash i-frames and the Wind Blade.
 const HIT:=0
 const BLOCKED:=1
 const PARRIED:=2
@@ -128,7 +128,7 @@ func run() -> void:
 	check(p.visual.logical==&"attack_1","After 0.4 s the combo starts again from the first cut")
 	await frames(30)
 
-	# A landed cut: damage, knockback, Ki, hit-stop and sparks.
+	# A landed cut: damage, knockback, Spirit, hit-stop and sparks.
 	await settle_at(300)
 	var dummy=spawn("bandit",352)
 	var hp: int=dummy.health.current
@@ -139,7 +139,7 @@ func run() -> void:
 		if i==2: Input.action_release("attack")
 		if Engine.time_scale<1: stopped=true
 	check(dummy.health.current==hp-1,"The first cut damages an enemy through its hurtbox")
-	check(is_equal_approx(p.ki,p.ki_per_hit),"A landed cut fills Ki (%.0f)" % p.ki)
+	check(is_equal_approx(p.ki,p.ki_per_hit),"A landed cut fills Spirit (%.0f)" % p.ki)
 	check(stopped,"A landed cut freezes time briefly (hit-stop)")
 	check(dummy.velocity.x>50,"The cut knocks the enemy back")
 	await frames(8)
@@ -147,12 +147,12 @@ func run() -> void:
 	dummy.queue_free()
 	await frames(20)
 
-	# Iaido Strike: needs Ki, charges while held, releases a fast forward cut.
+	# Iaido Strike: needs Spirit, charges while held, releases a fast forward cut.
 	await settle_at(300)
 	p.ki=0
 	await tap("heavy")
 	await frames(2)
-	check(p.fsm.state_name!="HeavyAttack" and ki_short>0,"Without Ki the Iaido Strike does not start and the Ki bar flashes")
+	check(p.fsm.state_name!="HeavyAttack" and ki_short>0,"Without Spirit the Iaido Strike does not start and the Spirit bar flashes")
 	p.add_ki(100)
 	Input.action_press("heavy")
 	await frames(10)
@@ -163,7 +163,7 @@ func run() -> void:
 	start_x=p.position.x
 	Input.action_release("heavy")
 	await frames(3)
-	check(heavy.phase=="release" and is_equal_approx(p.ki,100-p.heavy_ki_cost),"Releasing spends Ki and draws the blade")
+	check(heavy.phase=="release" and is_equal_approx(p.ki,100-p.heavy_ki_cost),"Releasing spends Spirit and draws the blade")
 	await frames(8)
 	check(p.position.x-start_x>60,"The Iaido Strike carries the ronin forward (%.0f px)" % (p.position.x-start_x))
 	await until(func() -> bool: return p.fsm.state_name!="HeavyAttack",60)
@@ -201,7 +201,7 @@ func run() -> void:
 	var result: int=strike(foe,Vector2(-1,0))
 	check(result==PARRIED and p.health.current==hp,"A blow inside the parry window is deflected without damage")
 	check(foe.parried==1,"The attacker is told it was parried (and stuns)")
-	check(is_equal_approx(p.ki,p.ki_per_parry),"A parry fills Ki")
+	check(is_equal_approx(p.ki,p.ki_per_parry),"A parry fills Spirit")
 	check(Engine.time_scale<=.25,"A parry plays slow motion")
 	check(not p.effects.sparks.is_empty(),"A parry throws sparks")
 	strike(foe,Vector2(-1,0))
@@ -241,7 +241,7 @@ func run() -> void:
 	var stunned: bool=await until(func() -> bool: return skitter.state=="stunned",16)
 	Input.action_release("parry")
 	check(timed and stunned and p.health.current==hp,"Parrying a real bandit's lunge stuns him and the ronin takes no damage")
-	check(is_equal_approx(p.ki,p.ki_per_parry),"The real parry fills Ki")
+	check(is_equal_approx(p.ki,p.ki_per_parry),"The real parry fills Spirit")
 	await frames(4)
 	await tap("attack")
 	var countered: bool=await until(func() -> bool: return skitter.health.current<skitter.health.maximum,40)
@@ -272,19 +272,19 @@ func run() -> void:
 	await until(func() -> bool: return p.fsm.state_name!="Hurt",40)
 	check(p.fsm.state_name in ["Idle","Run","Fall"],"The ronin recovers from Hurt")
 
-	# Spirit Slash: learned from the third guardian, costs Ki, flies forward and breaks on walls.
+	# Wind Blade: learned from the third guardian, costs Spirit, flies forward and breaks on walls.
 	await settle_at(300)
 	p.add_ki(100)
 	await tap("skill")
 	await frames(1)
-	check(p.fsm.state_name!="Skill" and get_nodes_in_group("player_projectiles").is_empty(),"Without the skill nothing is thrown")
+	check(p.fsm.state_name!="WindBlade" and get_nodes_in_group("player_projectiles").is_empty(),"Without the skill nothing is thrown")
 	progress.unlock_skill("spirit_slash")
 	var target=spawn("bandit",560)
 	hp=target.health.current
 	await tap("skill")
 	# The crescent leaves the blade 0.05 s into the swing.
 	await frames(4)
-	check(p.fsm.state_name=="Skill" and get_nodes_in_group("player_projectiles").size()==1 and is_equal_approx(p.ki,100-p.skill_ki_cost),"The Spirit Slash spends Ki and launches a crescent")
+	check(p.fsm.state_name=="WindBlade" and get_nodes_in_group("player_projectiles").size()==1 and is_equal_approx(p.ki,100.0-p.ki_costs().spirit_slash),"The Wind Blade spends Spirit and sends off a wave")
 	await frames(24)
 	check(target.health.current<hp,"The crescent strikes an enemy at range")
 	target.queue_free()

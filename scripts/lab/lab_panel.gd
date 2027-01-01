@@ -3,11 +3,11 @@ extends Control
 ## The panel of the test room: his state and the part of the move that is running, his Spirit, his last
 ## moves, what the dummy has taken, and the keys. It only reads the game.
 const WIDE: float=296.0
-const TALL: float=499.0
+const TALL: float=533.0
 const AT:=Vector2(962,74)
 const EDGE: float=14.0
 ## The list of his last moves: how many lines it has, and how far they are apart.
-const MOVE_LINES: int=2
+const MOVE_LINES: int=4
 const MOVE_LINE: float=17.0
 const INK:=Color("f4eee0")
 const DIM:=Color("93a5ae")
@@ -58,11 +58,11 @@ func _draw() -> void:
 	_row("State",p.fsm.state_name)
 	_row("Move",CombatLab.move_name(p),BoxView.PARTS[p.fsm.current.part()])
 	_parts(p.fsm.current)
-	_row("Spirit (Ki)","%d / %d" % [p.ki,p.max_ki],SPIRIT)
+	_row("Spirit","%d / %d" % [p.ki,p.max_ki],SPIRIT)
 	_bar(p.ki/p.max_ki,SPIRIT)
 	_row("Speed","%d, %d" % [p.velocity.x,p.velocity.y])
 	_row("In the air","no" if p.is_on_floor() else "yes, %d px up" % maxf(0.0,lab.dummy_at.y-p.position.y))
-	_row("Air cuts left","%d of %d" % [p.AIR_COMBO.size()-p.air_cuts_made,p.AIR_COMBO.size()])
+	_row("Air cuts left","%d%s" % [p.air_cuts_left(),"   (+3 from a skill)" if p.spare_combo else " of %d" % p.AIR_COMBO.size()])
 	if is_instance_valid(lab.dummy): _row("Distance","%d px to the dummy" % absf(lab.dummy.position.x-p.position.x))
 	_line()
 	_row("Last blow","%s   %d%%" % [lab.last_blow,roundi(lab.last_share*100.0)] if lab.combo>0 else "none yet",GOLD)

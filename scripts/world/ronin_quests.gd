@@ -85,7 +85,7 @@ static func jizo_words(id: String) -> String:
 static func jizo_gift(met: int) -> Array:
 	match met:
 		5: return ["FIVE LITTLE GUARDIANS · +1 BREATH","They breathe very slowly, and now so do you: one more Healing Breath between two shrines."]
-		10: return ["TEN LITTLE GUARDIANS · +25 KI","Your Ki bar grows. More techniques between your cuts."]
+		10: return ["TEN LITTLE GUARDIANS · +25 SPIRIT","Your Spirit bar grows. More techniques between your cuts."]
 		15: return ["GUARDIAN OF TRAVELLERS · +1 HEALTH SEAL","Every Jizō on the road has a red bib again. One more health seal, already filled."]
 	return []
 
@@ -188,5 +188,5 @@ static func trial_line(progress: Node) -> String:
 static func gift_text(kind: String) -> Array:
 	match kind:
 		"seal": return ["A FATHER'S ARMOUR · +1 HEALTH SEAL","One more health seal, already filled."]
-		"ki": return ["A PRAYER CORD · +25 KI","Your Ki bar grows. More techniques between your cuts."]
+		"ki": return ["A PRAYER CORD · +25 SPIRIT","Your Spirit bar grows. More techniques between your cuts."]
 	return ["ONE MORE BREATH","You can kneel for one more Healing Breath between two shrines."]

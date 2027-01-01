@@ -1,6 +1,7 @@
 extends SceneTree
-## The twelve skills (version 2.4), driven through real input actions:
-## - where they are learned: eight from the stones of the first two areas, four from the guardians;
+## The fourteen skills, driven through real input actions (the Dash Slash and the Whirlwind in
+## skill_combo_test as well):
+## - where they are learned: ten from the stones of the first two areas, four from the guardians;
 ##   that none can be missed, and that older saves receive them;
 ## - what each one does, what it costs, and what breaks it;
 ## - that aiming up never opens a door in a fight, that every move cleans up after itself, and what
@@ -12,8 +13,8 @@ var p
 var checks: int=0
 var errors: int=0
 const QA_SAVE:="user://qa-skills.json"
-const ACTIONS: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","interact","ui_up","ui_down"]
-const STONES: Array[String]=["double_jump","air_dash","falling_cut","healing_breath","rising_cut","kunai","spirit_slash","wall_jump"]
+const ACTIONS: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","dash_slash","whirlwind","interact","ui_up","ui_down"]
+const STONES: Array[String]=["double_jump","air_dash","falling_cut","healing_breath","rising_cut","kunai","spirit_slash","wall_jump","dash_slash","whirlwind"]
 
 func _initialize() -> void: run.call_deferred()
 
@@ -126,9 +127,9 @@ func run() -> void:
 # --- The table --------------------------------------------------------------------------------------
 func table_checks() -> void:
 	var skills=load("res://scripts/skills.gd")
-	check(progress.SKILL_IDS.size()==12 and skills.TABLE.size()==12,"There are twelve skills")
+	check(progress.SKILL_IDS.size()==14 and skills.TABLE.size()==14,"There are fourteen skills")
 	var stones: Array=progress.SKILL_IDS.filter(func(id: String) -> bool: return skills.from_stone(id))
-	check(stones==STONES and progress.SKILL_FROM_BOSS.size()==4,"Eight come from stones, four from guardians")
+	check(stones==STONES and progress.SKILL_FROM_BOSS.size()==4,"Ten come from stones, four from guardians")
 	var complete: bool=true
 	for id: String in progress.SKILL_IDS:
 		var info: Dictionary=skills.info(id)
@@ -139,7 +140,7 @@ func table_checks() -> void:
 	# Every stone stands once, on the road, before the first guardian.
 	var first: Array=skills.stones_in("forest_edge")
 	var second: Array=skills.stones_in("bamboo_grove")
-	check(first+second==STONES and first.size()==5,"All eight stones stand in the first two areas, five of them in the very first")
+	check(first+second==STONES and first.size()==5,"All ten stones stand in the first two areas, five of them in the very first")
 	# Nothing on the road floats: every sign, stone, shrine, traveller and door has ground under it.
 	var rooms: Dictionary=RoninWorld.all_rooms()
 	var floating: Array=[]
@@ -182,7 +183,7 @@ func stone_checks() -> void:
 	off("move_right")
 	check(progress.has_skill("double_jump") and absf(p.position.x-735)<40,"He remembers the Double Jump as he reaches the first stone")
 	check(not paused and game.ui.skill_card.visible and game.ui.skill_card.skill=="double_jump","A card names it, and play goes on")
-	check(is_equal_approx(p.ki,p.max_ki),"The stone fills his Ki, to try things at once")
+	check(is_equal_approx(p.ki,p.max_ki),"The stone fills his Spirit, to try things at once")
 	await frames(20)
 	check(game.ui.prompt_label.text=="Double Jump" and game.ui.prompt_label.keys.contains("{jump}"),"Beside the stone the prompt shows its buttons")
 	on("jump")
@@ -197,7 +198,7 @@ func stone_checks() -> void:
 	check(game.room_id=="bamboo_grove" and progress.skills.size()==5,"Walking through the first area teaches five skills (%s)" % ", ".join(progress.skills))
 	clear_foes()
 	await pass_stones("bamboo_grove")
-	check(game.room_id=="kagemaru_arena" and progress.skills==STONES,"Before the first guardian he knows eight of the twelve")
+	check(game.room_id=="kagemaru_arena" and progress.skills==STONES,"Before the first guardian he knows ten of the fourteen")
 	# Leaping high over a stone teaches it just the same.
 	know([])
 	await game.load_room("forest_edge",Vector2(950,600))
@@ -226,7 +227,7 @@ func missed_stone_checks() -> void:
 	for boss: String in progress.SKILL_FROM_BOSS:
 		progress.set_flag(boss+"_defeated")
 		check(progress.has_skill(progress.SKILL_FROM_BOSS[boss]),boss+" teaches "+load("res://scripts/skills.gd").title(progress.SKILL_FROM_BOSS[boss]))
-	check(progress.skills.size()==9,"A guardian teaches exactly one skill")
+	check(progress.skills.size()==5+progress.SKILL_FROM_BOSS.size(),"A guardian teaches exactly one skill")
 
 func save_checks() -> void:
 	# A save of version 2.3, in the Lantern Village: two guardians down, two of the old four skills.
@@ -241,7 +242,7 @@ func save_checks() -> void:
 	old.checkpoint_position=[170,600]
 	progress._atomic_write(QA_SAVE,old)
 	check(progress.load_game(QA_SAVE) and STONES.all(func(id: String) -> bool: return progress.has_skill(id)),"An older save receives every skill of the stones he has already passed")
-	check(progress.has_skill("shadow_step") and progress.has_skill("earth_breaker") and not progress.has_skill("lantern_drift") and progress.skills.size()==10,"And the new skills of the guardians he has beaten, no more")
+	check(progress.has_skill("shadow_step") and progress.has_skill("earth_breaker") and not progress.has_skill("lantern_drift") and progress.skills.size()==STONES.size()+2,"And the new skills of the guardians he has beaten, no more")
 	old.flags=[]
 	old.skills=[]
 	old.visited=["forest_edge"]
@@ -252,7 +253,17 @@ func save_checks() -> void:
 	old.checkpoint_room="bamboo_grove"
 	old.checkpoint_position=[2800,600]
 	progress._atomic_write(QA_SAVE,old)
-	check(progress.load_game(QA_SAVE) and progress.skills.size()==8,"At the grove's shrine, all eight stones are behind him")
+	check(progress.load_game(QA_SAVE) and progress.skills==STONES.slice(0,9),"At the grove's shrine nine stones are behind him, and one still ahead (%s)" % ", ".join(progress.skills))
+	# A save of this version's first stages, from before there were the two new skills.
+	old.version=6
+	old.visited=["forest_edge","bamboo_grove","kagemaru_arena","temple_steps"]
+	old.checkpoints=["temple_steps"]
+	old.checkpoint_room="temple_steps"
+	old.checkpoint_position=[170,600]
+	old.flags=["kagemaru_defeated"]
+	old.skills=STONES.slice(0,8)
+	progress._atomic_write(QA_SAVE,old)
+	check(progress.load_game(QA_SAVE) and progress.has_skill("dash_slash") and progress.has_skill("whirlwind"),"A save of version 2.8 from beyond the grove receives the Dash Slash and the Whirlwind")
 	know(["double_jump","kunai"])
 	var now: Dictionary=progress.payload().duplicate(true)
 	check(now.version==6 and progress._atomic_write(QA_SAVE,now) and progress.load_game(QA_SAVE) and progress.has_skill("kunai"),"Saves are written as version 6 and keep the new skills")
@@ -410,12 +421,12 @@ func kunai_checks() -> void:
 	var bandit=await foe("bandit",Vector2(3680,640))
 	var before: float=p.ki
 	await aimed("ui_up","skill")
-	check(p.fsm.state_name=="Throw" and is_equal_approx(p.ki,before-p.kunai_ki_cost),"Up and skill throws a kunai for %d Ki" % int(p.kunai_ki_cost))
+	check(p.fsm.state_name=="Throw" and is_equal_approx(p.ki,before-p.kunai_ki_cost),"Up and skill throws a kunai for %d Spirit" % int(p.kunai_ki_cost))
 	var hit: bool=await until(func() -> bool: return bandit.health.current<bandit.health.maximum,60)
 	check(hit and bandit.health.current==bandit.health.maximum-1 and blades().is_empty(),"It strikes the first foe it meets for one, and is spent")
 	await tap("skill")
 	await frames(4)
-	check(p.fsm.state_name=="Skill" and blades().size()==1,"The skill button alone is still the Spirit Slash")
+	check(p.fsm.state_name=="WindBlade" and blades().size()==1,"The skill button alone is still the Wind Blade")
 	# It finds a foe above him.
 	await ground(3300)
 	var archer=await foe("archer",Vector2(3520,470))
@@ -452,13 +463,13 @@ func kunai_checks() -> void:
 	await aimed("ui_up","skill")
 	await frames(12)
 	check(blades().size()==1 and blades()[0].stuck_left>0 and blades()[0].position.x<2240,"It stays stuck in a wall for a moment")
-	# Too little Ki.
+	# Too little Spirit.
 	await ground()
 	p.add_ki(-1000)
 	var denied: Array=[0]
 	p.ki_short.connect(func() -> void: denied[0]+=1)
 	await aimed("ui_up","skill")
-	check(p.fsm.state_name!="Throw" and denied[0]==1,"Without the Ki nothing flies, and the bar flashes")
+	check(p.fsm.state_name!="Throw" and denied[0]==1,"Without the Spirit nothing flies, and the bar flashes")
 
 # --- Healing Breath ---------------------------------------------------------------------------------
 func breath_checks() -> void:
@@ -477,11 +488,11 @@ func breath_checks() -> void:
 	on("ui_down")
 	on("skill")
 	await until(func() -> bool: return p.health.current==3,90)
-	check(p.health.current==3 and is_equal_approx(p.ki,before-p.heal_ki_cost),"A whole breath gives back one seal for %d Ki" % int(p.heal_ki_cost))
+	check(p.health.current==3 and is_equal_approx(p.ki,before-p.heal_ki_cost),"A whole breath gives back one seal for %d Spirit" % int(p.heal_ki_cost))
 	await frames(6)
-	check(p.fsm.state_name=="Idle","Then, with too little Ki for another, he rises")
+	check(p.fsm.state_name=="Idle","Then, with too little Spirit for another, he rises")
 	release_all()
-	# With enough Ki he goes on breathing.
+	# With enough Spirit he goes on breathing.
 	await ground()
 	p.max_ki=200
 	p.add_ki(200)
@@ -489,7 +500,7 @@ func breath_checks() -> void:
 	on("ui_down")
 	on("skill")
 	await frames(145)
-	check(p.health.current==4,"Holding on, he goes on as long as his Ki lasts")
+	check(p.health.current==4,"Holding on, he goes on as long as his Spirit lasts")
 	release_all()
 	p.max_ki=progress.max_ki()
 	# A blow breaks it.
@@ -511,13 +522,13 @@ func breath_checks() -> void:
 	await frames(70)
 	check(p.health.current==p.health.maximum and is_equal_approx(p.ki,before) and p.fsm.state_name!="Heal","With every seal whole it costs nothing")
 	release_all()
-	# In the air the same buttons are the Spirit Slash.
+	# In the air the same buttons are the Wind Blade.
 	await ground()
 	on("jump")
 	await frames(12)
 	off("jump")
 	await aimed("ui_down","skill")
-	check(p.fsm.state_name=="Skill","In the air there is no kneeling down")
+	check(p.fsm.state_name=="WindBlade","In the air there is no kneeling down")
 
 # --- Shadow Step ------------------------------------------------------------------------------------
 func shadow_checks() -> void:
@@ -604,7 +615,7 @@ func slam_checks() -> void:
 	await frames(14)
 	off("jump")
 	await aimed("ui_down","heavy")
-	check(p.fsm.state_name=="GroundSlam" and is_equal_approx(p.ki,before-p.slam_ki_cost),"In the air, down and heavy is the Earth Breaker for %d Ki" % int(p.slam_ki_cost))
+	check(p.fsm.state_name=="GroundSlam" and is_equal_approx(p.ki,before-p.slam_ki_cost),"In the air, down and heavy is the Earth Breaker for %d Spirit" % int(p.slam_ki_cost))
 	await until(func() -> bool: return p.fsm.current.get("phase")=="drop",40)
 	p.health.immune_left=0
 	p.hurtbox.receive_hit(1,Vector2.LEFT,null,false)
@@ -827,7 +838,7 @@ func timing_checks() -> void:
 		await ground()
 		await late_direction("skill","ui_up",gap)
 		await frames(2)
-		check(p.fsm.state_name=="Throw" and is_equal_approx(p.ki,p.max_ki-p.kunai_ki_cost),"Skill, then up: a kunai at its own price, no Spirit Slash")
+		check(p.fsm.state_name=="Throw" and is_equal_approx(p.ki,p.max_ki-p.kunai_ki_cost),"Skill, then up: a kunai at its own price, no Wind Blade")
 		await ground()
 		on("jump")
 		await frames(18)
@@ -851,7 +862,7 @@ func timing_checks() -> void:
 	check(p.fsm.state_name=="Heal" and is_equal_approx(p.ki,p.max_ki),"Skill, then down: the Healing Breath, with nothing spent yet")
 	off("skill")
 	off("ui_down")
-	# With Ki for a kunai but not for a Spirit Slash, the empty bar waits to hear which one he means.
+	# With Spirit for a kunai but not for a Wind Blade, the empty bar waits to hear which one he means.
 	await ground()
 	p.add_ki(-1000)
 	p.add_ki(p.kunai_ki_cost+2)
@@ -860,7 +871,7 @@ func timing_checks() -> void:
 	p.ki_short.connect(count)
 	await late_direction("skill","ui_up",2)
 	await frames(2)
-	check(p.fsm.state_name=="Throw" and denied[0]==0,"With ten Ki, skill then up throws the kunai without a refusal")
+	check(p.fsm.state_name=="Throw" and denied[0]==0,"With ten Spirit, skill then up throws the kunai without a refusal")
 	await ground()
 	p.add_ki(-1000)
 	await tap("skill")
@@ -887,7 +898,7 @@ func timing_checks() -> void:
 	await aimed("ui_up","skill")
 	var threw: bool=await until(func() -> bool: return p.fsm.state_name=="Throw",14)
 	check(threw,"A kunai pressed at the end of a cut follows it")
-	# Skills flow out of a cut: pressed during the swing, a Spirit Slash cuts the recovery short.
+	# Skills flow out of a cut: pressed during the swing, a Wind Blade cuts the recovery short.
 	await ground()
 	await tap("attack")
 	var since_cut: Array=[1]
@@ -896,9 +907,9 @@ func timing_checks() -> void:
 	since_cut[0]+=7
 	await until(func() -> bool:
 		since_cut[0]+=1
-		return p.fsm.state_name=="Skill",20)
+		return p.fsm.state_name=="WindBlade",20)
 	var cut=load("res://data/katana/cut_1.tres")
-	check(p.fsm.state_name=="Skill" and since_cut[0]<int(cut.duration()*60),"A Spirit Slash follows a cut without waiting for its end (%d frames instead of %d)" % [since_cut[0],int(cut.duration()*60)])
+	check(p.fsm.state_name=="WindBlade" and since_cut[0]<int(cut.duration()*60),"A Wind Blade follows a cut without waiting for its end (%d frames instead of %d)" % [since_cut[0],int(cut.duration()*60)])
 	# Down belongs to the button it was pressed with: a cut already waiting does not steal it.
 	await ground()
 	p.position=Vector2(3420,330)
@@ -1042,7 +1053,7 @@ func menu_checks() -> void:
 	var button=null
 	for node in game.ui.overlay.find_children("*","Button",true,false):
 		if node.text.begins_with("Skills"): button=node
-	check(button!=null and button.text.contains("3 / 12"),"The pause menu has a Skills button with the count")
+	check(button!=null and button.text.contains("3 / 14"),"The pause menu has a Skills button with the count")
 	button.pressed.emit()
 	await process_frame
 	check(paused and game.ui.mode=="skills","It opens the Skills page")
@@ -1066,7 +1077,7 @@ func menu_checks() -> void:
 	check(game.ui.toast_label.position.y>200,"A message waits below the card instead of under it")
 	await until(func() -> bool: return not game.ui.skill_card.visible,500)
 	check(not game.ui.skill_card.visible,"The card closes by itself")
-	check(game.ui.stamp_art.costs.size()==5+RoninArts.ORDER.size() and float(game.ui.stamp_art.costs.kunai)==p.kunai_ki_cost,"The status panel knows what every move costs")
+	check(game.ui.stamp_art.costs.size()==7+RoninArts.ORDER.size() and float(game.ui.stamp_art.costs.kunai)==p.kunai_ki_cost,"The status panel knows what every move costs")
 	var rows: Array=[]
 	game._on_command("pause")
 	game._on_command("controls_pause")

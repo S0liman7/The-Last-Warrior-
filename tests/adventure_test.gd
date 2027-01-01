@@ -483,7 +483,7 @@ func mirror() -> void:
 	# He learns: what the ronin used last is what comes back.
 	b.state="idle"
 	b.clock=-10.0
-	for pair: Array in [["Dash","step"],["Throw","kunai"],["Skill","spirit"],["RisingCut","rising"],["FallingCut","falling"],["HeavyAttack","iai"]]:
+	for pair: Array in [["Dash","step"],["Throw","kunai"],["WindBlade","spirit"],["DashSlash","step"],["Whirlwind","combo"],["RisingCut","rising"],["FallingCut","falling"],["HeavyAttack","iai"]]:
 		b.echo=""
 		var plain: float=b.attack_weight(pair[1],200.0)
 		p.fsm.change(pair[0])

@@ -6,10 +6,12 @@ extends Node
 ## - Rebinding for the keyboard and the controller, the stick dead zone and vibration on/off, all
 ##   saved to user://controls.cfg and loaded at startup (older user://controls.json keys are read
 ##   once). The project's InputMap holds the defaults: PS4 layout ✕ jump, □ attack, △ heavy (hold),
-##   ○ dash, R1 parry, L1 skill, L2 secret art, OPTIONS pause, the touchpad (or SELECT) for the map.
+##   ○ dash, R1 parry, L1 Wind Blade (the action "skill"), L2 Dash Slash, R2 Whirlwind, R3 secret art,
+##   OPTIONS pause, the touchpad (or SELECT) for the map.
 ## - Controllers come and go (Input.joy_connection_changed) and are named. One Godot does not know
 ##   gets a standard PS2-adapter layout and the "Map your controller" screen, whose answers become
-##   an SDL mapping (Input.add_joy_mapping), saved per controller and restored at startup.
+##   an SDL mapping (Input.add_joy_mapping), saved per controller and restored at startup. When the
+##   game has got new buttons since, or the mapping put buttons on the stick, it is offered again.
 ## - Vibration on hits, parries and guardian attacks; a pad without motors simply stays quiet.
 signal device_changed(gamepad: bool)
 signal bindings_changed
@@ -20,10 +22,10 @@ const CONTROLS_FILE:="user://controls.cfg"
 const LEGACY_FILE:="user://controls.json"
 ## Actions the player may rebind on the keyboard. Escape (pause and back) stays fixed so the
 ## menus can always be reached.
-const REBINDABLE: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","art","interact","map"]
+const REBINDABLE: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","dash_slash","whirlwind","art","interact","map"]
 ## Actions the player may rebind on the controller. Movement (stick and D-pad left/right) and
 ## OPTIONS (pause and back) stay fixed for the same reason.
-const PAD_REBINDABLE: Array[String]=["jump","attack","heavy","dash","parry","skill","art","interact","map"]
+const PAD_REBINDABLE: Array[String]=["jump","attack","heavy","dash","parry","skill","dash_slash","whirlwind","art","interact","map"]
 ## Buttons a controller binding may not take: PS, OPTIONS, D-pad left and right.
 const PAD_RESERVED: Array[int]=[JOY_BUTTON_GUIDE,JOY_BUTTON_START,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]
 const MOVE_ACTIONS: Array[String]=["move_left","move_right"]
@@ -52,7 +54,10 @@ var vibration: bool=true
 var pads: Dictionary={}
 ## Mappings made with the "Map your controller" screen: guid -> SDL mapping string.
 var mappings: Dictionary={}
-## Controllers that arrived unknown and wait for the mapping offer.
+## The standard buttons the screen has asked for so far, answered or not: guid -> names. (What is not in
+## the list is a button the game has got since.)
+var asked: Dictionary={}
+## Controllers that arrived unknown, or with a mapping that lacks something, and wait for the mapping offer.
 var waiting_for_mapping: Array[int]=[]
 var controls_path: String=CONTROLS_FILE
 var legacy_path: String=LEGACY_FILE
@@ -129,7 +134,7 @@ func register_pad(id: int,announce: bool) -> void:
 		mapped="fallback"
 	pads[id]={"name":name,"guid":guid,"known":known,"mapped":mapped}
 	if announce: pad_connected.emit(id,name,known)
-	if mapped=="fallback":
+	if mapped=="fallback" or (mapped=="saved" and not steps_to_ask(id).is_empty()):
 		if not waiting_for_mapping.has(id): waiting_for_mapping.append(id)
 		pad_needs_mapping.emit(id)
 
@@ -244,10 +249,11 @@ func short(action: String) -> String:
 	return label(action) if gamepad else label(action).get_slice(" ",0)
 
 ## Names that texts may use in braces.
-const TEXT_KEYS: Array[String]=["move","up","down","jump","attack","heavy","parry","dash","skill","art","interact","advance","map","pause","back"]
+const TEXT_KEYS: Array[String]=["move","up","down","jump","attack","heavy","parry","dash","skill","dash_slash","whirlwind","art","interact","advance","map","pause","back"]
 
 func expand(text: String) -> String:
-	# Lore and tutorial copy uses {move}, {jump}, {attack}, {heavy}, {parry}, {dash}, {skill}, {art}, {interact}.
+	# Lore and tutorial copy uses {move}, {jump}, {attack}, {heavy}, {parry}, {dash}, {skill}, {dash_slash},
+	# {whirlwind}, {art}, {interact}.
 	var names: Dictionary={}
 	for key in TEXT_KEYS: names[key]=label(key)
 	return text.format(names)
@@ -421,7 +427,7 @@ static func mapping_string(guid: String,name: String,body: String) -> String:
 ## action's step targets the button that action is bound to now, so a rebinding still holds.
 func mapping_steps() -> Array:
 	var steps: Array=[]
-	for pair in [["jump","JUMP"],["attack","ATTACK"],["heavy","HEAVY ATTACK"],["dash","DASH"],["parry","PARRY"],["skill","SKILL"],["art","SECRET ART"],["pause_game","PAUSE"],["map","MAP"]]:
+	for pair in [["jump","JUMP"],["attack","ATTACK"],["heavy","HEAVY ATTACK"],["dash","DASH"],["parry","PARRY"],["skill","WIND BLADE"],["dash_slash","DASH SLASH"],["whirlwind","WHIRLWIND"],["art","SECRET ART"],["pause_game","PAUSE"],["map","MAP"]]:
 		var target: String=_sdl_target(pair[0])
 		if not target.is_empty(): steps.append({"prompt":"Press the button for "+pair[1],"target":target,"kind":"button","action":pair[0]})
 	for pair in [["dpup","UP"],["dpdown","DOWN"],["dpleft","LEFT"],["dpright","RIGHT"]]:
@@ -429,6 +435,36 @@ func mapping_steps() -> Array:
 	steps.append({"prompt":"Push the left stick to the LEFT","target":"leftx","kind":"stick","action":""})
 	steps.append({"prompt":"Push the left stick UP","target":"lefty","kind":"stick","action":""})
 	return steps
+
+## What is still to be asked about a controller the player has mapped: the buttons the game has got since,
+## or every button again when some of them lie on the left stick (he could not walk without jumping).
+func steps_to_ask(id: int) -> Array:
+	var guid: String=_guid(id)
+	if not mappings.has(guid): return []
+	var steps: Array=mapping_steps()
+	var answers: Dictionary=mapping_answers(mappings[guid])
+	if not asked.has(guid) and mixed_up(answers): return steps
+	return steps.filter(func(step: Dictionary) -> bool: return not answers.has(step.target) and not asked.get(guid,[]).has(step.target))
+
+## What the player's own mapping of a controller says already.
+func known_answers(id: int) -> Dictionary: return mapping_answers(mappings.get(_guid(id),""))
+
+## The answers inside a mapping string: {standard button: raw binding}.
+static func mapping_answers(mapping: String) -> Dictionary:
+	var answers: Dictionary={}
+	for part in mapping.split(",").slice(2):
+		var pair: PackedStringArray=part.split(":")
+		if pair.size()==2 and pair[0]!="platform": answers[pair[0]]=pair[1]
+	return answers
+
+## Whether a mapping has put a button on an axis of the left stick.
+static func mixed_up(answers: Dictionary) -> bool:
+	var stick: Array=[]
+	for way in ["leftx","lefty"]:
+		if answers.has(way): stick.append(str(answers[way]).trim_suffix("~"))
+	return answers.keys().any(func(target) -> bool:
+		if target in ["leftx","lefty","dpup","dpdown","dpleft","dpright"]: return false
+		return str(answers[target]).trim_prefix("+").trim_prefix("-").trim_suffix("~") in stick)
 
 func _sdl_target(action: String) -> String:
 	var events: Array=_pad_events(action)
@@ -444,7 +480,7 @@ func _sdl_target(action: String) -> String:
 
 ## What a raw press from an unmapped controller becomes in a mapping, for one step: "b3" (button),
 ## "h0.1" (hat), "a1" / "a0~" (a stick axis, ~ when reversed), "+a2" / "-a2" (an axis used as a
-## button). "" when the press does not fit the step.
+## button; never one of the left stick). "" when the press does not fit the step.
 func raw_binding(step: Dictionary,event: InputEvent) -> String:
 	if event is InputEventJoypadButton and event.pressed:
 		if step.kind=="stick": return ""
@@ -456,6 +492,7 @@ func raw_binding(step: Dictionary,event: InputEvent) -> String:
 		match step.kind:
 			"stick": return "a%d" % event.axis if event.axis_value<0 else "a%d~" % event.axis
 			"dpad": return ("-a%d" if event.axis_value<0 else "+a%d") % event.axis
+		if event.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]: return ""
 		return "+a%d" % event.axis if event.axis_value>0 else "-a%d" % event.axis
 	return ""
 
@@ -483,10 +520,21 @@ func save_mapping(id: int,answers: Dictionary) -> String:
 	if not guid.is_empty():
 		Input.add_joy_mapping(mapping,true)
 		mappings[guid]=mapping
+		asked[guid]=_targets()
 		if pads.has(id): pads[id].mapped="saved"
 	waiting_for_mapping.erase(id)
 	save_controls()
 	return mapping
+
+func _targets() -> Array: return mapping_steps().map(func(step: Dictionary) -> String: return step.target)
+
+## The player keeps the layout as it is. (A mapping of his own is not offered again for the same buttons.)
+func keep_layout(id: int) -> void:
+	waiting_for_mapping.erase(id)
+	var guid: String=_guid(id)
+	if not mappings.has(guid): return
+	asked[guid]=_targets()
+	save_controls()
 
 # --- Saving --------------------------------------------------------------------------------------
 func save_controls() -> void:
@@ -507,12 +555,15 @@ func save_controls() -> void:
 		config.set_value("gamepad",action,buttons)
 	config.set_value("options","deadzone",deadzone)
 	config.set_value("options","vibration",vibration)
-	for guid in mappings: config.set_value("mappings",guid,mappings[guid])
+	for guid in mappings:
+		config.set_value("mappings",guid,mappings[guid])
+		if asked.has(guid): config.set_value("asked",guid,asked[guid])
 	config.save(controls_path)
 
 func load_controls() -> void:
 	var config:=ConfigFile.new()
 	if FileAccess.file_exists(controls_path) and config.load(controls_path)==OK:
+		_move_the_arts(config)
 		for action in REBINDABLE:
 			var events: Array=_keyboard_from(config.get_value("keyboard",action,[]))
 			if events.is_empty(): continue
@@ -529,19 +580,32 @@ func load_controls() -> void:
 		var buzz=config.get_value("options","vibration",true)
 		if buzz is bool: vibration=buzz
 		mappings={}
+		asked={}
 		if config.has_section("mappings"):
 			for guid in config.get_section_keys("mappings"):
 				var mapping=config.get_value("mappings",guid,"")
 				if mapping is String and mapping.begins_with(guid+","):
 					mappings[guid]=mapping
 					Input.add_joy_mapping(mapping,true)
+					var list=config.get_value("asked",guid,null)
+					if list is Array: asked[guid]=list
 	elif FileAccess.file_exists(legacy_path):
 		_load_legacy()
 	apply_deadzone()
 
+## The Dash Slash has taken over the button of the secret arts (I, L2). A file from before that, in which
+## the arts are still where they used to be, is read as if it did not know them: they take their new place.
+func _move_the_arts(config: ConfigFile) -> void:
+	if not config.has_section_key("keyboard","dash_slash"):
+		var keys: Array=_keyboard_from(config.get_value("keyboard","art",[]))
+		if keys.size()==1 and _same(keys[0],_keyboard_from([{"key":KEY_I}])[0]): config.erase_section_key("keyboard","art")
+	if not config.has_section_key("gamepad","dash_slash"):
+		var buttons: Array=_pad_from(config.get_value("gamepad","art",[]))
+		if buttons.size()==1 and _same_pad(buttons[0],_pad_from([{"axis":JOY_AXIS_TRIGGER_LEFT}])[0]): config.erase_section_key("gamepad","art")
+
 ## An action the file does not know yet (it is newer than the file) keeps its default key and button,
 ## unless the player has given them to something else: then it takes the first one that is free.
-const SPARE_KEYS: Array[Key]=[KEY_I,KEY_O,KEY_Y,KEY_H,KEY_G,KEY_N,KEY_B]
+const SPARE_KEYS: Array[Key]=[KEY_I,KEY_O,KEY_P,KEY_Y,KEY_H,KEY_G,KEY_N,KEY_B]
 func _settle_new_actions(config: ConfigFile) -> void:
 	for action in REBINDABLE:
 		if config.has_section_key("keyboard",action) or not config.has_section("keyboard"): continue
@@ -599,8 +663,11 @@ func _load_legacy() -> void:
 	# Key bindings saved by 2.1 and earlier (user://controls.json); written to controls.cfg next time.
 	var parser:=JSON.new()
 	if parser.parse(FileAccess.get_file_as_string(legacy_path))!=OK or not parser.data is Dictionary: return
+	var known:=ConfigFile.new()
 	for action in REBINDABLE:
 		var events: Array=_keyboard_from(parser.data.get(action))
 		if events.is_empty(): continue
+		known.set_value("keyboard",action,true)
 		for old in _keyboard_events(action): InputMap.action_erase_event(action,old)
 		for event in events: InputMap.action_add_event(action,event)
+	_settle_new_actions(known)

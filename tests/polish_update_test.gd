@@ -283,9 +283,19 @@ func run() -> void:
 	p.add_ki(p.max_ki)
 	pad_button(JOY_BUTTON_LEFT_SHOULDER,true)
 	await frames(2)
-	check(p.fsm.state_name=="Skill","L1 casts the Spirit Slash once it is learned")
+	check(p.fsm.state_name=="WindBlade","L1 casts the Wind Blade once it is learned")
 	pad_button(JOY_BUTTON_LEFT_SHOULDER,false)
 	await frames(50)
+	for pair: Array in [["dash_slash",JOY_AXIS_TRIGGER_LEFT,"DashSlash","L2 is the Dash Slash"],["whirlwind",JOY_AXIS_TRIGGER_RIGHT,"Whirlwind","R2 is the Whirlwind"]]:
+		progress.unlock_skill(pair[0])
+		p.add_ki(p.max_ki)
+		pad_axis(pair[1],1.0)
+		await frames(2)
+		check(p.fsm.state_name==pair[2],pair[3])
+		pad_axis(pair[1],0.0)
+		for i in 120:
+			if p.fsm.state_name=="Idle": break
+			await physics_frame
 
 	# Conversation, pause and map entirely on the pad.
 	p.reset_at(Vector2(330,600))

@@ -125,7 +125,7 @@ func _draw() -> void:
 	if not have:
 		draw_multiline_string(font,Vector2(left,262),RoninArts.where(Progress,chosen),HORIZONTAL_ALIGNMENT_LEFT,wide,16,6,IVORY)
 		return
-	draw_string(font,Vector2(left+90,198),"%d Ki" % int(costs.get(chosen,0)),HORIZONTAL_ALIGNMENT_LEFT,wide-90,14,JADE)
+	draw_string(font,Vector2(left+90,198),"%d Spirit" % int(costs.get(chosen,0)),HORIZONTAL_ALIGNMENT_LEFT,wide-90,14,JADE)
 	draw_multiline_string(font,Vector2(left,256),info.text,HORIZONTAL_ALIGNMENT_LEFT,wide,17,5,IVORY)
 	draw_multiline_string(font,Vector2(left,384),info.word,HORIZONTAL_ALIGNMENT_LEFT,wide,14,3,MUTED)
 	var keys: String=keys_of(chosen)

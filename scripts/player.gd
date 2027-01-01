@@ -90,12 +90,13 @@ signal breath_short
 @export var combo_window: float=0.4
 ## Freeze (real seconds) when a cut finishes an opponent; ordinary cuts carry their own freeze_time.
 @export var finishing_stop: float=0.10
-@export_group("Ki")
+## The Spirit bar. (In the code it still has its first name: Ki.)
+@export_group("Spirit (Ki)")
 @export var max_ki: float=100.0
 @export var ki_per_hit: float=8.0
 @export var ki_per_parry: float=25.0
+## (The Wind Blade, the Dash Slash and the Whirlwind have their prices in data/katana: SkillCut.cost.)
 @export var heavy_ki_cost: float=25.0
-@export var skill_ki_cost: float=30.0
 @export var kunai_ki_cost: float=8.0
 @export var heal_ki_cost: float=60.0
 @export var slam_ki_cost: float=25.0
@@ -146,6 +147,8 @@ var cut_landed: bool=false
 ## The air combo: one each time he leaves the ground. How many of its cuts he has made since.
 const AIR_COMBO: Array[String]=["AirCut1","AirCut2","AirCut3"]
 var air_cuts_made: int=0
+## A skill used in the air has given him one more air combo. It does so once; then he has to land.
+var spare_combo: bool=false
 ## Seconds left in which a cut that landed in the air keeps him from falling.
 var hang_left: float=0.0
 var ki: float=0.0
@@ -272,6 +275,9 @@ func pull() -> float:
 func can_ground_jump() -> bool:
 	return jump_buffer>0 and (is_on_floor() or coyote>0)
 
+func can_second_jump() -> bool:
+	return not is_on_floor() and air_jumps>0 and has_skill("double_jump")
+
 func consume_jump() -> void:
 	jump_buffer=0.0
 	coyote=0.0
@@ -288,14 +294,27 @@ func refresh_air_moves() -> void:
 	air_jumps=1
 	air_rises=1
 
-## The cut of the air combo that comes next; empty when all of them are made. Only the ground gives them back.
+## The cut of the air combo that comes next; empty when all of them are made. Only the ground gives them back,
+## and once the first skill he uses up there.
 func next_air_cut() -> String:
-	return AIR_COMBO[air_cuts_made] if air_cuts_made<AIR_COMBO.size() else ""
+	return AIR_COMBO[air_cuts_made%AIR_COMBO.size()] if air_cuts_left()>0 else ""
+
+func air_cuts_left() -> int:
+	return AIR_COMBO.size()*(2 if spare_combo else 1)-air_cuts_made
+
+## A skill was used: in the air that is worth one more air combo.
+func renew_air_combo() -> void:
+	if not is_on_floor(): spare_combo=true
+
+func _land_the_combo() -> void:
+	air_cuts_made=0
+	spare_combo=false
 
 ## What every Ki move costs him now: the numbers above, or less with the right omamori.
 func ki_costs() -> Dictionary:
-	var costs: Dictionary={"iaido":heavy_ki_cost,"spirit_slash":skill_ki_cost,"kunai":kunai_ki_cost,"healing_breath":heal_ki_cost,"earth_breaker":slam_ki_cost}
-	# The secret arts have their own prices (Player > StateMachine > Art, in the Inspector).
+	var costs: Dictionary={"iaido":heavy_ki_cost,"kunai":kunai_ki_cost,"healing_breath":heal_ki_cost,"earth_breaker":slam_ki_cost}
+	# The skills have theirs in data/katana, the secret arts in Player > StateMachine > Art (in the Inspector).
+	for state: String in ["WindBlade","DashSlash","Whirlwind"]: costs[PlayerState.KI_NAMES[state]]=get_node("StateMachine/"+state).cut.cost
 	costs.merge(get_node("StateMachine/Art").costs)
 	for move: String in costs: costs[move]=ceilf(costs[move]*omamori.ki_price)
 	return costs
@@ -427,7 +446,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		coyote=coyote_time
 		refresh_air_moves()
-		air_cuts_made=0
+		_land_the_combo()
 		leaping=false
 		peak_y=position.y
 	else:
@@ -441,7 +460,7 @@ func _physics_process(delta: float) -> void:
 		presses.jump_pressed()
 	presses.grow_older(delta,aim_y(),fsm.current)
 	# (Two buttons in the same frame: the one that stands first here comes first.)
-	for action: String in ["dash","parry","skill","art","heavy","attack"]:
+	for action: String in ["dash","parry","skill","dash_slash","whirlwind","art","heavy","attack"]:
 		if pressed(action): presses.add(action,aim_y(),dash_buffer_time if action=="dash" else action_buffer_time,aim_grace)
 	var room=get_parent()
 	surface_grip=room.surface_grip(position) if is_on_floor() and room.has_method("surface_grip") else 1.0
@@ -452,7 +471,7 @@ func _physics_process(delta: float) -> void:
 	var falling: float=velocity.y
 	var was_airborne: bool=airborne
 	# The pass wind shoves the body through collisions without touching its own speed.
-	if wind!=0.0 and not fsm.is_in("Dash") and not health.dead: move_and_collide(Vector2(wind*delta,0))
+	if wind!=0.0 and not rushing() and not health.dead: move_and_collide(Vector2(wind*delta,0))
 	if dropping:
 		# Through the ledge, and on down.
 		position.y+=4.0
@@ -460,7 +479,7 @@ func _physics_process(delta: float) -> void:
 		coyote=0.0
 		slipping=.2
 	slipping=maxf(0.0,slipping-delta)
-	if slipping<=0 and (not is_on_floor() or fsm.is_in("Dash")): _forgive_corners(delta)
+	if slipping<=0 and (not is_on_floor() or rushing()): _forgive_corners(delta)
 	# The push of a cut takes the place of his own speed for a moment; his legs keep theirs.
 	var own_speed: float=velocity.x
 	var pushed: bool=feel.recoil_left>0.0
@@ -543,29 +562,36 @@ func _on_state_changed(_from: String,to: String) -> void:
 func kneeling() -> bool:
 	return fsm!=null and fsm.state_name=="Heal"
 
+## True while he goes straight ahead and nothing but a wall can stop him: a dash, or the way of a Dash Slash.
+func rushing() -> bool:
+	return fsm.is_in("Dash") or (fsm.is_in("DashSlash") and fsm.current.phase=="dash")
+
 ## True while a cut is running: one of the two combos, or the launcher.
 func cutting() -> bool:
 	return fsm!=null and fsm.current is CutState
 
 ## True while the ronin recovers from a cut that hit nothing (enemies and guardians punish it).
 func whiffing() -> bool:
-	return (cutting() or (fsm!=null and fsm.is_in("FallingCut"))) and fsm.current.part()=="recovery" and not cut_landed
+	return (cutting() or (fsm!=null and fsm.state_name in ["FallingCut","DashSlash","Whirlwind"])) and fsm.current.part()=="recovery" and not cut_landed
 
 ## True while a cut or an Iaido Strike is about to come (quick enemies hop clear).
 func winding_up() -> bool:
-	return (cutting() or (fsm!=null and fsm.is_in("HeavyAttack"))) and fsm.current.part()=="startup"
+	return (cutting() or (fsm!=null and fsm.state_name in ["HeavyAttack","DashSlash","Whirlwind"])) and fsm.current.part()=="startup"
 
 func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
 	var at: Vector2=katana.contact(hurtbox_area)
 	if result in [HitData.Result.HIT,HitData.Result.BLOCKED]: cut_landed=true
 	if result==HitData.Result.HIT:
-		effects.impact(at,facing,hit.mark_angle,hit.mark_length)
+		# (A Whirlwind strikes to both sides of him.)
+		var side: int=facing if hit.direction.x==0.0 else int(signf(hit.direction.x))
+		effects.impact(at,side,hit.mark_angle,hit.mark_length)
 		# Each of the five old omamori adds a little Ki to every cut that lands, and the Deep Well more.
 		# A bell or a lantern has no Ki to give, and no ink to spill.
 		if not hurtbox_area.get_parent().is_in_group("road_traps"):
-			add_ki(ki_per_hit+Progress.charms()+omamori.ki_per_cut)
-			feel.bleed(at,hit.mark_angle)
-			hang_left=hit.hang
+			# (A skill is paid with Spirit, and gives none back.)
+			if hit.kind!="skill": add_ki(ki_per_hit+Progress.charms()+omamori.ki_per_cut)
+			feel.bleed(at,hit.mark_angle,side)
+			hang_left=0.0 if is_on_floor() else hit.hang
 		# The blow that finishes an opponent holds a moment longer.
 		var target=hurtbox_area.get_parent()
 		var finishing: bool=target!=null and target.get("health")!=null and target.health.dead
@@ -575,8 +601,17 @@ func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
 		hit_confirmed.emit()
 	elif result==HitData.Result.BLOCKED: feel.ring(at)
 
+## Something that has left his hand has landed: a kunai, or what a secret art has left in the world.
 func on_skill_hit(_area: Area2D) -> void:
 	hit_stop.emit(.04,.08)
+	hit_confirmed.emit()
+
+## The wave of a Wind Blade has landed: it leaves the mark of a cut.
+func on_wave_hit(_area: Area2D,at: Vector2,hit: HitData) -> void:
+	effects.impact(at,int(hit.direction.x),hit.mark_angle,hit.mark_length)
+	feel.bleed(at,hit.mark_angle,int(hit.direction.x))
+	hit_stop.emit(hit.freeze,.05)
+	Sound.play("katana_hit",-9,1.15)
 	hit_confirmed.emit()
 
 func _on_damaged(amount: int,direction: Vector2) -> void:
@@ -615,7 +650,7 @@ func reset_motion() -> void:
 	refresh_air_moves()
 	combo_left=0.0
 	feel.recoil_left=0.0
-	air_cuts_made=0
+	_land_the_combo()
 	hang_left=0.0
 	airborne=false
 	leaping=false
@@ -665,7 +700,7 @@ func reset_player_state(at: Variant=null) -> void:
 	combo_left=0.0
 	combo_next="Cut1"
 	refresh_air_moves()
-	air_cuts_made=0
+	_land_the_combo()
 	hang_left=0.0
 	airborne=false
 	leaping=false

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillCut" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/skill_cut.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cost = 30.0
+speed = 1100.0
+distance = 240.0
+delay = 0.18
+animation = &"dash"
+sound = "iaido"
+startup = 0.1
+active = 0.05
+recovery = 0.22
+chain_after = 0.06
+hitbox_size = Vector2(60, 50)
+hitbox_offset = Vector2(0, -26)
+damage = 2.0
+knockback = 140.0
+fling = 420.0
+stagger = 16.0
+hang_time = 0.25
+freeze_time = 0.05
+mark_angle = 0.0
+mark_length = 124.0

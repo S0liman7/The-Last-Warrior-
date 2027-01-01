@@ -1,5 +1,5 @@
 extends PlayerState
-## A secret art (I, or L2 on a controller): one of the ten techniques the yokai of the night parade
+## A secret art (P, or R3 on a controller): one of the ten techniques the yokai of the night parade
 ## teach him. Their names and their teachers are in scripts/arts.gd. Here are all their numbers, and
 ## what his body does. Whatever an art leaves in the world (a wave, a blade, a hand of bone) is a small
 ## script of its own in scripts/arts, and goes on without him.

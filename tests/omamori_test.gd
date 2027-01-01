@@ -185,7 +185,7 @@ func blade() -> void:
 	stone.queue_free()
 	await frames(2)
 
-# --- Ki -------------------------------------------------------------------------------------------
+# --- Spirit -------------------------------------------------------------------------------------------
 func ki() -> void:
 	for case in [[[],8.0],[["charm_well"],12.0],[["charm_temple"],9.0]]:
 		wear(case[0])
@@ -195,7 +195,7 @@ func ki() -> void:
 		p.ki=0.0
 		await tap("attack")
 		await frames(14)
-		check(is_equal_approx(p.ki,case[1]),"A cut that lands gives %.0f Ki with %s" % [p.ki,case[0] if not case[0].is_empty() else "nothing"])
+		check(is_equal_approx(p.ki,case[1]),"A cut that lands gives %.0f Spirit with %s" % [p.ki,case[0] if not case[0].is_empty() else "nothing"])
 		await clear_enemies()
 	know_all()
 	wear(["charm_fox"])
@@ -204,7 +204,7 @@ func ki() -> void:
 	check(arts.size()==10 and arts.keys().all(func(art: String) -> bool: return costs[art]==ceilf(arts[art]*.75)),"Fox Fire: the ten secret arts cost a quarter less, too")
 	var old_moves: Dictionary=costs.duplicate()
 	for art: String in arts: old_moves.erase(art)
-	check(old_moves=={"iaido":19.0,"spirit_slash":23.0,"kunai":6.0,"healing_breath":45.0,"earth_breaker":19.0},"Fox Fire: his Ki moves cost a quarter less (%s)" % str(old_moves.values()))
+	check(old_moves=={"iaido":19.0,"spirit_slash":19.0,"dash_slash":23.0,"whirlwind":38.0,"kunai":6.0,"healing_breath":45.0,"earth_breaker":19.0},"Fox Fire: his Spirit moves cost a quarter less (%s)" % str(old_moves.values()))
 	await process_frame
 	await process_frame
 	check(game.ui.stamp_art.costs==costs,"...and the panel shows it")
@@ -212,7 +212,7 @@ func ki() -> void:
 	p.ki=6.0
 	await aimed("ui_up","skill")
 	await frames(6)
-	check(is_equal_approx(p.ki,0.0) or p.ki<6.0,"...and 6 Ki are enough for a kunai (%.0f left)" % p.ki)
+	check(is_equal_approx(p.ki,0.0) or p.ki<6.0,"...and 6 Spirit are enough for a kunai (%.0f left)" % p.ki)
 	await frames(30)
 
 # --- Body -----------------------------------------------------------------------------------------
@@ -366,7 +366,7 @@ func picking_up() -> void:
 	check(game.ui.prompt_label.text=="Take the omamori","Beside the pouch he is asked to take it")
 	await push("interact")
 	check(paused and progress.flags.has("charm_well") and game.ui.mode=="dialog" and str(game.ui.pages[0]).begins_with("OMAMORI"),"He takes it, and reads whose it was")
-	check(" ".join(game.ui.pages).contains("4 more Ki") and " ".join(game.ui.pages).contains("1 of your 3 cords"),"...what it does, and what it costs")
+	check(" ".join(game.ui.pages).contains("4 more Spirit") and " ".join(game.ui.pages).contains("1 of your 3 cords"),"...what it does, and what it costs")
 	check(progress.worn.is_empty(),"...but he does not wear it yet")
 	game.resume()
 	await frames(10)

@@ -82,7 +82,7 @@ static func _forest() -> Dictionary: return {
 		"enemies":[["bandit",Vector2(730,640)],["archer",Vector2(1210,368)],["bandit",Vector2(2520,640)],["archer",Vector2(4325,545)],["bandit",Vector2(4460,640)]],
 		"champion":["gonta",Vector2(3760,640)],
 		"objects":[["checkpoint",Vector2(170,640),"bamboo_grove"],["sign",Vector2(330,640),"archer_lesson"],["stone",Vector2(480,640),"kunai"],["stone",Vector2(1140,640),"spirit_slash"],
-			["collectible",Vector2(1870,338),"scroll_forest"],["stone",Vector2(2130,640),"wall_jump"],["charm",Vector2(1300,368),"charm_swallow"],["charm",Vector2(2436,250),"charm_water"],["jizo",Vector2(2520,250),"jizo_2"],["door",Vector2(2830,300),"trial_leaf"],
+			["collectible",Vector2(1870,338),"scroll_forest"],["stone",Vector2(2130,640),"wall_jump"],["stone",Vector2(2966,640),"dash_slash"],["stone",Vector2(3990,640),"whirlwind"],["charm",Vector2(1300,368),"charm_swallow"],["charm",Vector2(2436,250),"charm_water"],["jizo",Vector2(2520,250),"jizo_2"],["door",Vector2(2830,300),"trial_leaf"],
 			["sign",Vector2(2560,640),"hollow_hint"],["door",Vector2(2680,640),"spider_hollow"],["checkpoint",Vector2(3060,640),"bamboo_grove"],["sign",Vector2(3220,640),"gonta_notice"],["door",Vector2(3312,640),"night_bunbuku"],["sign",Vector2(4640,640),"kagemaru_warning"]],
 		"decor":[["bamboo",Vector2(600,640)],["mushrooms",Vector2(860,640)],["bamboo",Vector2(1420,640)],["bamboo",Vector2(2320,640)],["web",Vector2(2740,480)],["bamboo",Vector2(3150,640)],
 			["camp",Vector2(3480,640)],["watchtower",Vector2(4080,640)],["bamboo",Vector2(4200,640)],["fox",Vector2(4740,640)],["torii",Vector2(4818,640)]]},

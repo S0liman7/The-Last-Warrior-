@@ -70,10 +70,10 @@ func run() -> void:
 	var base_seals: int=progress.max_health()
 	for area in SIDE_AREAS:
 		await side_area(area)
-	check(progress.max_health()==base_seals+3 and is_equal_approx(progress.max_ki(),150.0),"The five rewards: three more health seals and a Ki bar of 150")
+	check(progress.max_health()==base_seals+3 and is_equal_approx(progress.max_ki(),150.0),"The five rewards: three more health seals and a Spirit bar of 150")
 	check(game.player.health.maximum==progress.max_health() and is_equal_approx(game.player.max_ki,150.0),"The ronin carries the rewards")
 	check(progress.charms()==5,"All five omamori charms are found")
-	# Charms add Ki to every cut that lands.
+	# Charms add Spirit to every cut that lands.
 	await game.load_room("dojo",Vector2(900,600))
 	quiet()
 	var dummy=game.room.spawn_enemy("dummy",Vector2(960,640))
@@ -85,7 +85,7 @@ func run() -> void:
 	await frames(2)
 	Input.action_release("attack")
 	await frames(20)
-	check(is_equal_approx(game.player.ki,game.player.ki_per_hit+5),"With five charms, a landed cut gives %d Ki (got %.0f)" % [int(game.player.ki_per_hit)+5,game.player.ki])
+	check(is_equal_approx(game.player.ki,game.player.ki_per_hit+5),"With five charms, a landed cut gives %d Spirit (got %.0f)" % [int(game.player.ki_per_hit)+5,game.player.ki])
 	if is_instance_valid(dummy): dummy.queue_free()
 	# The living scenery: birds take off when the ronin comes near.
 	await game.load_room("forest_edge",Vector2(150,600))
@@ -199,7 +199,7 @@ func side_area(area: Array) -> void:
 	var reward: String=progress.REWARD_FROM_BOSS[boss_id]
 	check(progress.flags.has(boss_id+"_defeated") and game.room.arena_gates.is_empty(),label+": victory over "+boss_id+" opens the den")
 	if reward=="seal": check(progress.max_health()==seals+1 and game.player.health.maximum==seals+1,label+": "+boss_id+" leaves an extra health seal")
-	else: check(is_equal_approx(progress.max_ki(),ki_max+25) and is_equal_approx(game.player.max_ki,ki_max+25),label+": "+boss_id+" leaves a larger Ki bar")
+	else: check(is_equal_approx(progress.max_ki(),ki_max+25) and is_equal_approx(game.player.max_ki,ki_max+25),label+": "+boss_id+" leaves a larger Spirit bar")
 	await frames(140)
 	# Home through the den's far door.
 	var home=find_object("door",area[3].replace("hollow","nest").replace("ascent","perch").replace("marsh","pool").replace("gorge","den").replace("store","yard"))

@@ -325,6 +325,26 @@ func _lift(hit: HitData,thrown: float) -> void:
 		held_up=hit.hang
 		velocity.y=minf(velocity.y,0.0)
 
+# --- In the hands of a skill ----------------------------------------------------------------------
+## In the air it stays where it is for a moment: the ronin dashes past it, or whirls beside it.
+func hold_up(seconds: float) -> void:
+	if health.dead or flying() or is_on_floor(): return
+	driven=0.0
+	held_up=maxf(held_up,seconds)
+	velocity.y=0.0
+
+## A whirlwind draws it to the ronin's place `to`, `step` px at once, until its near side is `near` px away.
+## On the ground it stays on the ground; in the air it is held, at his height. The heavy ones stand fast.
+func draw_in(to: Vector2,near: float,step: float) -> void:
+	if health.dead or not active or state=="dormant" or flying() or ArtEffect.heavy(self): return
+	var apart: float=to.x-position.x
+	var way:=Vector2(signf(apart)*clampf(absf(apart)-near-profile.body_size.x*.5,0.0,step),0.0)
+	if not is_on_floor():
+		hold_up(.05)
+		way.y=clampf(to.y-position.y,-step,step)
+	elif way.x!=0.0 and ground_at(position.x+signf(apart)*(absf(way.x)+12.0),position.y-10.0).get("position",Vector2(0,INF)).y>position.y+30.0: return
+	move_and_collide(way)
+
 func _thaw() -> void:
 	frozen_left=0
 	Sound.play("stone_crack",-14,1.7)

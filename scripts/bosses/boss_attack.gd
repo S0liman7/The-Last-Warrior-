@@ -213,7 +213,7 @@ func _draw_runner(t: float) -> void:
 	match style:
 		"spider": BlowArt.draw(self,"spider",int(age*18.0),Vector2.ZERO,way)
 		"crescent":
-			# The ronin's own Spirit Slash, in the colour of his shadow.
+			# The ronin's own Wind Blade, in the colour of his shadow.
 			var fade: float=minf(1.0,(1.0-t)*5.0)
 			var picture: String="crescent" if tall>44.0 else "crescent_low"
 			BlowArt.draw(self,picture,beat%3,Vector2.ZERO,way,Color(accent.lightened(.12),.9*fade))

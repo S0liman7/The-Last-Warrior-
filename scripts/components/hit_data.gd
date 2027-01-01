@@ -19,7 +19,8 @@ var guard_break: bool=false
 var parryable: bool=true
 ## The attacker, told through on_parried() when its attack is deflected.
 var source: Node=null
-## Free label for effects and sound: "cut", "heavy", "skill", "enemy", "hazard".
+## Free label for effects and sound: "cut", "heavy", "skill", "wind", "enemy", "hazard". A "skill" is paid with
+## Spirit, so it gives none.
 var kind: String="enemy"
 ## Real-time hit-stop the attacker wants when this lands (0 = none).
 var freeze: float=0.0
@@ -47,6 +48,10 @@ var hang: float=0.0
 var drive: float=0.0
 ## Strikes only living foes: the things on the road (a lantern, a bell) let it pass.
 var foes_only: bool=false
+## Goes round him (the Whirlwind): everybody is driven away from the middle of the box, not one way.
+var outward: bool=false
+## Waits for a foe that is still safe from the last blow, instead of passing it by.
+var patient: bool=false
 ## Seconds an ordinary enemy stays frozen; a guardian staggers sooner instead.
 var chill: float=0.0
 

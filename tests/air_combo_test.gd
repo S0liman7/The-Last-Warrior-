@@ -3,12 +3,6 @@ extends "res://tests/combat_case.gd"
 ## the air and back down: on every kind of foe, with real keys and with the buttons of a controller, in
 ## corners and under ceilings, without a lost press, and never in the air for ever.
 ## (Parts of it can run on their own: BOT_ONLY=launcher,air,slam,chain,rough.)
-const GROUND: Array[String]=["Cut1","Cut2","Cut3"]
-const AIR: Array[String]=["AirCut1","AirCut2","AirCut3"]
-## Everybody a launcher throws up. (The armoured oni guard keeps his feet, and a ghost has none.)
-const LIGHT: Array[String]=["bandit","villager","archer","wolf","elite","komainu","monk"]
-## The floor of the dojo, as the feet of everybody stand on it.
-const FLOOR: float=640.0
 ## How high he jumps with the button held (px).
 var jump_height: float=0.0
 
@@ -44,12 +38,6 @@ func checks() -> void:
 		await never_for_ever()
 
 # --- Helpers --------------------------------------------------------------------------------------
-## Like play(), but a direction may be left out: [frame, button, direction or null, frames held].
-func keys(list: Array,limit: int,each_frame: Callable=Callable()) -> Array[String]:
-	var clean: Array=[]
-	for key: Array in list: clean.append(key if key.size()<3 or key[2]!=null else [key[0],key[1],key[1],key[3]])
-	return await play(clean,limit,each_frame)
-
 ## The highest point of his feet over the floor while these keys are played (px).
 func height_of(list: Array,limit: int=70) -> float:
 	await stand(300)
@@ -57,42 +45,6 @@ func height_of(list: Array,limit: int=70) -> float:
 	await keys(list,limit,func(_tick: int) -> void: top[0]=minf(top[0],p.position.y))
 	await until(func() -> bool: return p.is_on_floor(),120)
 	return FLOOR-top[0]
-
-## He hangs in the air over x, so many px over the floor, and begins to fall.
-func up_to(high: float,x: float=300.0) -> void:
-	await stand(x)
-	p.position=Vector2(x,FLOOR-high)
-	# (One frame, and he knows that he has left the ground.)
-	p.velocity=Vector2.ZERO
-	await frames(1)
-	p.velocity=Vector2.ZERO
-
-## He and a foe side by side in the air, both falling a little.
-func in_the_air(kind: String,height: float=150.0,apart: float=42.0) -> Node:
-	await stand(300)
-	var foe=await target(kind,300.0+apart)
-	foe.position=Vector2(300.0+apart,FLOOR-height)
-	foe.velocity=Vector2(0,60)
-	foe.change("hurt")
-	foe.hurt_left=.2
-	p.position=Vector2(300,FLOOR-height)
-	p.velocity=Vector2(0,60)
-	p.air_cuts_made=0
-	await frames(2)
-	return foe
-
-## Somebody who lives through everything. (No row of dots can show so much health.)
-func immortal(kind: String,x: float) -> Node:
-	var foe=await target(kind,x)
-	foe.health.configure(9999)
-	foe.pips.visible=false
-	return foe
-
-## Whether a body stands in something solid.
-func stuck(body: Node) -> bool:
-	return body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(0,-.1)) and body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(4,0)) and body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(-4,0))
-
-func frozen() -> bool: return Engine.time_scale<1.0
 
 # --- The launcher ---------------------------------------------------------------------------------
 func the_height() -> void:
@@ -407,7 +359,7 @@ func the_shockwave() -> void:
 	check(worth==[1.0,1.0,2.0,1.0,0.0] and taken(flying)==0.0,"200 per cent under the blade, 100 for those near by, nothing far away or in the air: %s" % str(worth))
 	check(foes[262.0].position.x<262.0 and foes[386.0].position.x>386.0,"It throws them away to both sides")
 	await clear_enemies()
-	# No Ki comes of it, and a raised guard holds it off.
+	# No Spirit comes of it, and a raised guard holds it off.
 	await stand(300)
 	var monk=await target("monk",238)
 	monk.change("rest")
@@ -417,7 +369,7 @@ func the_shockwave() -> void:
 	await aimed("ui_down","attack")
 	await until(func() -> bool: return p.is_on_floor(),60)
 	await frames(20)
-	check(taken(monk)==0.0 and monk.state!="stunned" and p.ki<=40.0,"The shockwave breaks no guard and gives no Ki")
+	check(taken(monk)==0.0 and monk.state!="stunned" and p.ki<=40.0,"The shockwave breaks no guard and gives no Spirit")
 	await clear_enemies()
 
 func the_landing() -> void:

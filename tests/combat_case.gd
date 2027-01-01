@@ -3,7 +3,13 @@ extends SceneTree
 ## it, real key presses, and a few ways to wait and to measure. Each test extends this file, names
 ## itself in `label` and fills in checks().
 ## Test mode: nothing of the player's is written.
-const ACTIONS: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","art","interact","ui_up","ui_down"]
+const ACTIONS: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","dash_slash","whirlwind","art","interact","ui_up","ui_down"]
+## The two combos, everybody a launcher throws up (the armoured oni guard keeps his feet, and a ghost has
+## none), and the floor of the dojo, as the feet of everybody stand on it.
+const GROUND: Array[String]=["Cut1","Cut2","Cut3"]
+const AIR: Array[String]=["AirCut1","AirCut2","AirCut3"]
+const LIGHT: Array[String]=["bandit","villager","archer","wolf","elite","komainu","monk"]
+const FLOOR: float=640.0
 var label: String="COMBAT"
 var game
 var progress
@@ -129,11 +135,13 @@ func target(kind: String,x: float) -> Node:
 func taken(foe: Node) -> float: return foe.health.maximum-foe.health.current+foe.health.wounds
 
 ## Presses buttons at set frames ([frame, button], [frame, button, direction] or [.., frames held], else 2) and
-## gives back the states he went through in `limit` frames.
-func play(keys: Array,limit: int,each_frame: Callable=Callable()) -> Array[String]:
+## gives back the states he went through in `limit` frames; with `more`, until he stands still after that (so
+## many frames at most).
+func play(keys: Array,limit: int,each_frame: Callable=Callable(),more: int=0) -> Array[String]:
 	var seen: Array[String]=[p.fsm.state_name]
 	var clock: float=0.0
-	for tick in limit:
+	for tick in limit+more:
+		if tick>=limit and p.fsm.state_name=="Idle" and p.presses.waiting.is_empty(): break
 		for key: Array in keys:
 			if key[0]+(key[3] if key.size()>3 else 2)==tick:
 				release(key[1])
@@ -155,6 +163,50 @@ func only_moves(seen: Array[String]) -> Array: return seen.filter(func(name: Str
 func count_lost_presses() -> void:
 	p.presses.lost.connect(func(action: String) -> void: lost.append(action))
 
+# --- In the air -----------------------------------------------------------------------------------
+## Like play(), but a direction may be left out: [frame, button, direction or null, frames held].
+func keys(list: Array,limit: int,each_frame: Callable=Callable(),more: int=0) -> Array[String]:
+	var clean: Array=[]
+	for key: Array in list: clean.append(key if key.size()<3 or key[2]!=null else [key[0],key[1],key[1],key[3]])
+	return await play(clean,limit,each_frame,more)
+
+## He hangs in the air over x, so many px over the floor, and begins to fall.
+func up_to(high: float,x: float=300.0) -> void:
+	await stand(x)
+	p.position=Vector2(x,FLOOR-high)
+	# (One frame, and he knows that he has left the ground.)
+	p.velocity=Vector2.ZERO
+	await frames(1)
+	p.velocity=Vector2.ZERO
+
+## He and a foe side by side in the air, both falling a little.
+func in_the_air(kind: String,height: float=150.0,apart: float=42.0) -> Node:
+	await stand(300)
+	var foe=await target(kind,300.0+apart)
+	foe.position=Vector2(300.0+apart,FLOOR-height)
+	foe.velocity=Vector2(0,60)
+	foe.change("hurt")
+	foe.hurt_left=.2
+	p.position=Vector2(300,FLOOR-height)
+	p.velocity=Vector2(0,60)
+	p.air_cuts_made=0
+	await frames(2)
+	return foe
+
+## Somebody who lives through everything. (No row of dots can show so much health.)
+func immortal(kind: String,x: float) -> Node:
+	var foe=await target(kind,x)
+	foe.health.configure(9999)
+	foe.pips.visible=false
+	return foe
+
+## Whether a body stands in something solid.
+func stuck(body: Node) -> bool:
+	return body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(0,-.1)) and body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(4,0)) and body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(-4,0))
+
+func frozen() -> bool: return Engine.time_scale<1.0
+
+# --- Devices --------------------------------------------------------------------------------------
 ## A real key, or a button of a controller, as the system reports it.
 func device(code: int,down: bool,pad: bool) -> void:
 	var event: InputEvent
@@ -168,6 +220,14 @@ func device(code: int,down: bool,pad: bool) -> void:
 	event.pressed=down
 	Input.parse_input_event(event)
 
+## One of the two triggers of a controller (L2 or R2).
+func trigger(axis: int,down: bool) -> void:
+	var event:=InputEventJoypadMotion.new()
+	event.axis=axis
+	event.axis_value=1.0 if down else 0.0
+	Input.parse_input_event(event)
+
+# --- Broken off ------------------------------------------------------------------------------------
 ## What may be left over when a move has been broken off: nothing.
 func left_over() -> Array[String]:
 	var found: Array[String]=[]
@@ -175,6 +235,7 @@ func left_over() -> Array[String]:
 	if p.effects.ghosting: found.append("afterimages")
 	if p.effects.charge_ratio>0.0: found.append("the glow of a charge")
 	if p.visual.dash_tilt!=0.0: found.append("a tilted picture")
+	if p.visual.other_side: found.append("a mirrored picture")
 	if not p.presses.waiting.is_empty(): found.append("a press that waits")
 	if p.collision_layer!=2 or p.collision_mask!=513: found.append("another collision layer")
 	return found

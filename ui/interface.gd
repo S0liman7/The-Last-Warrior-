@@ -632,6 +632,9 @@ var rebind_ignore: float=0.0
 ## reset. Fully usable on a pad: focus moves along rows and columns, ✕ chooses, ○ goes back.
 ## `focus_action` puts the cursor back on a binding after a change ("jump" for its key,
 ## "pad:jump" for its controller button, or "deadzone", "vibration", "map", "reset").
+## Height of a row on the controls page (px).
+const CONTROL_ROW: float=27.0
+
 func controls_menu(from_pause: bool,focus_action: String="") -> void:
 	return_to_pause=from_pause
 	rebinding=""
@@ -649,11 +652,13 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 		["Move",["move_left","move_right"],"Left stick or D-pad",""],
 		["Jump · hold for height",["jump"],"jump",""],
 		["Katana · press again to chain 3 cuts",["attack"],"attack",""],
-		["Iaido Strike · hold, release · costs Ki",["heavy"],"heavy",""],
+		["Iaido Strike · hold, release",["heavy"],"heavy",""],
 		["Parry · just before a blow lands",["parry"],"parry",""],
 		["Dash · passes through attacks",["dash"],"dash",""],
-		["Spirit Slash, kunai, breath · cost Ki",["skill"],"skill",""],
-		["Secret art · three to wear · costs Ki",["art"],"art",""],
+		["Wind Blade · with ↑ kunai, with ↓ breath",["skill"],"skill",""],
+		["Dash Slash · through the foe",["dash_slash"],"dash_slash","dash_slash"],
+		["Whirlwind · six cuts all around him",["whirlwind"],"whirlwind","whirlwind"],
+		["Secret art · three to wear",["art"],"art",""],
 		["Aim a technique · hold with its button",Controls.aim_keys(),"Left stick or D-pad  ↑ ↓",""],
 		["Read · talk · rest at a shrine",["interact"],"interact",""],
 		["Map",["map"],"map",""],
@@ -663,11 +668,11 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 	# Per row: [keyboard buttons, controller button or null], for the focus neighbours.
 	var grid: Array=[]
 	for index in rows.size():
-		var y: float=78+index*30
+		var y: float=76+index*CONTROL_ROW
 		if index%2==0:
 			var stripe := ColorRect.new()
-			stripe.position = Vector2(24,y-3)
-			stripe.size = Vector2(852,29)
+			stripe.position = Vector2(24,y-2)
+			stripe.size = Vector2(852,CONTROL_ROW)
 			stripe.color = Color(1,1,1,.035)
 			stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(stripe)
@@ -684,7 +689,7 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 				var bound: String=actions[k]
 				var text: String=Controls.key_names(bound)
 				if actions.size()>1: text=("Left  " if k==0 else "Right  ")+Controls.key_names(bound).get_slice(" or ",0)
-				var key_button:=button(card,Rect2(350+k*(width+8),y-2,width,25),text,"")
+				var key_button:=button(card,Rect2(350+k*(width+8),y-1,width,CONTROL_ROW-2),text,"")
 				key_button.add_theme_font_size_override("font_size",13)
 				key_button.add_theme_color_override("font_color",AMBER if not Controls.gamepad else IVORY)
 				key_button.pressed.connect(start_rebind.bind(bound,key_button))
@@ -695,7 +700,7 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 		var pad_action: String=rows[index][2]
 		if Controls.PAD_REBINDABLE.has(pad_action):
 			var pad_text: String=Controls.pad_names(pad_action)
-			pad_button=button(card,Rect2(624,y-2,250,25),pad_text,"")
+			pad_button=button(card,Rect2(624,y-1,250,CONTROL_ROW-2),pad_text,"")
 			# A lone ✕ ○ □ △ is drawn a little larger so its thin strokes read clearly.
 			pad_button.add_theme_font_size_override("font_size",19 if pad_text.length()==1 else 15)
 			pad_button.add_theme_color_override("font_color",AMBER if Controls.gamepad else IVORY)
@@ -713,10 +718,10 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 		if str(info.get("mapped",""))=="fallback": how="standard PS2-adapter layout · map it below if buttons feel wrong"
 		elif str(info.get("mapped",""))=="saved": how+=" · your own mapping"
 		device_text="Controller: %s  ·  %s" % [Controls.pad_name(pad_id),how]
-	label(card,Rect2(34,474,832,20),device_text,13,TEAL if pad_id>=0 else MUTED)
-	label(card,Rect2(34,504,180,24),"Stick dead zone",15,IVORY)
+	label(card,Rect2(34,486,832,20),device_text,13,TEAL if pad_id>=0 else MUTED)
+	label(card,Rect2(34,510,180,24),"Stick dead zone",15,IVORY)
 	var zone := HSlider.new()
-	zone.position=Vector2(196,505)
+	zone.position=Vector2(196,511)
 	zone.size=Vector2(250,24)
 	zone.min_value=.05
 	zone.max_value=.6
@@ -724,12 +729,12 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 	zone.value=Controls.deadzone
 	focus_box(zone)
 	card.add_child(zone)
-	var zone_value := label(card,Rect2(456,504,60,24),"%.2f" % Controls.deadzone,15,AMBER)
+	var zone_value := label(card,Rect2(456,510,60,24),"%.2f" % Controls.deadzone,15,AMBER)
 	zone.value_changed.connect(func(value: float) -> void:
 		Controls.set_deadzone(value)
 		zone_value.text="%.2f" % value)
 	var buzz := CheckButton.new()
-	buzz.position=Vector2(540,500)
+	buzz.position=Vector2(540,506)
 	buzz.size=Vector2(330,32)
 	buzz.text="Vibration"
 	buzz.add_theme_font_size_override("font_size",15)
@@ -883,27 +888,49 @@ var lost_label: Label
 
 ## Offered when a controller Godot does not know connects. It already plays with a standard
 ## PS2-adapter layout; mapping it is optional.
+## The same for one he has mapped himself, when that layout has no answer to a new button, or has buttons
+## on the stick.
 func pad_map_offer(id: int,return_to: String) -> void:
 	map_device=id
 	map_return=return_to
 	clear("pad_map_offer")
 	dimmer(.9)
+	var steps: Array=Controls.steps_to_ask(id)
+	var title: String="New controller"
+	var words: String="Godot does not know this controller yet, so the standard layout for PS2 adapters is in use: ✕ jump, □ attack, △ heavy, ○ dash, R1 parry, L1 Wind Blade, L2 Dash Slash, R2 Whirlwind, R3 secret art, START pause, SELECT map. If some buttons feel wrong, map them now: the game asks for each one in turn and remembers the answer."
+	var yes: String="Map its buttons"
+	var no: String="Keep the standard layout"
+	if not steps.is_empty():
+		no="Leave it as it is"
+		if steps.size()==Controls.mapping_steps().size():
+			title="This controller's layout looks mixed up"
+			words="When it was mapped, buttons ended up on the left stick, so he would jump or cut while he walks. Map it once more: the game asks for each button in turn and remembers the answer."
+		else:
+			title="New buttons for your controller"
+			yes="Map the new buttons"
+			words="There are moves that this controller's layout does not know yet: %s. Press each of them once, and the game remembers it. Everything else stays as you mapped it." % ", ".join(steps.map(func(step: Dictionary) -> String: return String(step.prompt).trim_prefix("Press the button for ").capitalize()))
 	var card := panel(overlay,Rect2(300,170,680,380),Color("162f40"))
-	label(card,Rect2(34,24,612,36),"New controller",28,IVORY)
+	label(card,Rect2(34,24,612,36),title,28,IVORY)
 	label(card,Rect2(34,68,612,26),Controls.pad_name(id),18,AMBER)
-	var text := label(card,Rect2(34,108,612,150),"Godot does not know this controller yet, so the standard layout for PS2 adapters is in use: ✕ jump, □ attack, △ heavy, ○ dash, R1 parry, L1 skill, START pause, SELECT map. If some buttons feel wrong, map them now: the game asks for each one in turn and remembers the answer.",16,MUTED)
+	var text := label(card,Rect2(34,108,612,150),words,16,MUTED)
 	text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	button(card,Rect2(34,290,300,52),"Map its buttons","pad_map_start").grab_focus()
-	button(card,Rect2(346,290,300,52),"Keep the standard layout","pad_map_keep")
+	button(card,Rect2(34,290,300,52),yes,"pad_map_start").grab_focus()
+	button(card,Rect2(346,290,300,52),no,"pad_map_keep")
 
 ## "Map your controller": asks for each button in turn ("Press the button for JUMP…") and saves
-## the answers as the controller's mapping.
-func pad_map_menu(id: int,return_to: String) -> void:
+## the answers as the controller's mapping. With `only_new` it asks for what his own mapping lacks, and the
+## rest of it stays.
+func pad_map_menu(id: int,return_to: String,only_new: bool=false) -> void:
 	map_device=id
 	map_return=return_to
 	map_steps=Controls.mapping_steps()
 	map_index=0
 	map_answers={}
+	if only_new:
+		var steps: Array=Controls.steps_to_ask(id)
+		if not steps.is_empty() and steps.size()<map_steps.size():
+			map_steps=steps
+			map_answers=Controls.known_answers(id)
 	map_idle=0.0
 	map_ignore=.4
 	Controls.begin_mapping(id)
@@ -929,6 +956,8 @@ func _show_map_step() -> void:
 	var step: Dictionary=map_steps[map_index]
 	map_prompt.text=step.prompt+"…"
 	map_status.text="Step %d of %d" % [map_index+1,map_steps.size()]
+	# (Any button will do. But the game calls each by the name it has on a PlayStation pad.)
+	if step.kind=="button": map_status.text+="  ·  usually "+Controls.pad_names(step.action)
 	var done: Array[String]=[]
 	for k in map_index:
 		var earlier: Dictionary=map_steps[k]

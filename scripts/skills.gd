@@ -9,7 +9,9 @@ extends RefCounted
 ##   word  what he remembers, or what the guardian leaves him with
 ##   boss  the guardian who teaches it. A skill without one comes from a stone on the road
 ##
-## What a skill DOES is in scripts/player/states; its Ki cost is in the Inspector of the player.
+## What a skill DOES is in scripts/player/states; what it costs is in the Inspector of the player, and for the
+## Wind Blade, the Dash Slash and the Whirlwind in data/katana. (On the screen it is called Spirit, in the
+## code it kept its first name, Ki.)
 const TABLE: Dictionary={
 	"double_jump":{"name":"Double Jump","keys":"{jump} in the air",
 		"text":"A second jump in the air. It returns when you land or touch a wall.",
@@ -29,12 +31,18 @@ const TABLE: Dictionary={
 	"kunai":{"name":"Kunai","keys":"{up} + {skill}",
 		"text":"Throw a quick blade at the nearest foe ahead, from the ground or in the air.",
 		"word":"\"An arm is short. A thrown blade is not.\""},
-	"spirit_slash":{"name":"Spirit Slash","keys":"{skill}",
-		"text":"Send a crescent of Ki forward. It passes through every foe in its way.",
+	"spirit_slash":{"name":"Wind Blade","keys":"{skill}",
+		"text":"A wave of wind flies straight ahead and cuts every foe in its way. In the air, a skill gives you one more air combo.",
 		"word":"\"The sword ends. The will behind it does not.\""},
 	"wall_jump":{"name":"Wall Jump","keys":"hold toward a wall, {jump}",
 		"text":"Slide slowly down a wall, then kick away from it. Between two walls you can climb.",
 		"word":"\"A wall is only a floor that is standing up.\""},
+	"dash_slash":{"name":"Dash Slash","keys":"{dash_slash}",
+		"text":"Dash through a foe and stop behind it. A moment later the cut opens, and no guard holds against it.",
+		"word":"\"Be gone before the cut is felt.\""},
+	"whirlwind":{"name":"Whirlwind","keys":"{whirlwind}",
+		"text":"Six cuts all around you. They draw light foes in, and nobody in the air falls while you spin.",
+		"word":"\"Stand still in the middle, and let the world turn.\""},
 	"shadow_step":{"name":"Shadow Step","keys":"{dash} through a foe","boss":"kagemaru",
 		"text":"Your dash cuts everything it passes through.",
 		"word":"The Bamboo Shadow walks beside you now."},
@@ -48,15 +56,15 @@ const TABLE: Dictionary={
 		"text":"Your Iaido Strike carries the cold of the pass. It freezes foes where they stand and staggers guardians sooner.",
 		"word":"The snow of the pass sleeps in your blade."}}
 
-## The order he learns them in: eight on the first stretch of the road, then one from each guardian.
+## The order he learns them in: ten on the first stretch of the road, then one from each guardian.
 const ORDER: Array[String]=["double_jump","air_dash","falling_cut","healing_breath","rising_cut","kunai","spirit_slash","wall_jump",
-	"shadow_step","earth_breaker","lantern_drift","frozen_cut"]
+	"dash_slash","whirlwind","shadow_step","earth_breaker","lantern_drift","frozen_cut"]
 ## Defeating a guardian teaches one skill: guardian -> skill.
 const FROM_BOSS: Dictionary={"kagemaru":"shadow_step","tetsu_oni":"earth_breaker","chochin":"lantern_drift","yukiko":"frozen_cut"}
-## The moves that cost Ki, in the order the HUD shows them ("iaido" is his own; he always has it).
-const KI_MOVES: Array[String]=["iaido","kunai","spirit_slash","healing_breath","earth_breaker"]
+## The moves that cost Spirit, in the order the HUD shows them ("iaido" is his own; he always has it).
+const KI_MOVES: Array[String]=["spirit_slash","dash_slash","whirlwind","iaido","kunai","healing_breath","earth_breaker"]
 ## The short button names under those icons.
-const KI_KEYS: Dictionary={"iaido":"{heavy}","kunai":"{up}+{skill}","spirit_slash":"{skill}","healing_breath":"{down}+{skill}","earth_breaker":"{down}+{heavy}"}
+const KI_KEYS: Dictionary={"iaido":"{heavy}","kunai":"{up}+{skill}","spirit_slash":"{skill}","dash_slash":"{dash_slash}","whirlwind":"{whirlwind}","healing_breath":"{down}+{skill}","earth_breaker":"{down}+{heavy}"}
 
 static func info(id: String) -> Dictionary:
 	return TABLE.get(id,{})
@@ -97,6 +105,8 @@ const ICONS: Dictionary={
 	"kunai":[[2,-2,2,6,-6],[3,1,-1,5,-5],[1.4,-2,2,-5,2,-6,5,-3,6,-2,3,-2,2]],
 	"spirit_slash":[[2,-2,-7,3,-4,5,0,3,4,-2,7],[1.4,-5,-4,-1,-2,0,0,-1,2,-5,4]],
 	"wall_jump":[[3,-6,-7,-6,7],[2,-3,5,5,-4],[2,0,-5,5,-4,5,1]],
+	"dash_slash":[[2.4,-7,4,7,-4],[1.4,-7,-2,-2,-3.5],[1.4,2,4.5,7,3],[2,-1,-6.5,1,6.5]],
+	"whirlwind":[[2.4,-7,0,-4,3.5,1,4.5,6,2.5,7,-1,4,-3.5,-1,-4,-4,-2],[1.4,-5,-6,0,-7,5,-6],[1.4,-4,6.5,1,7.2,5,6]],
 	"shadow_step":[[2,-7,0,7,0],[2,3,-4,7,0,3,4],[1.4,-3,-6,1,0,-3,6],[1.4,-7,-4,-4,0,-7,4]],
 	"earth_breaker":[[2,0,-7,0,2],[2,-3,-1,0,2,3,-1],[2,-7,5,-3,5,-1,7,1,4,3,6,7,5]],
 	"lantern_drift":[[2,-7,0,-5,-5,0,-7,5,-5,7,0,-7,0],[1.4,0,-1,0,6,-2,7]],

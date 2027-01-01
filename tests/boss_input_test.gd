@@ -2,7 +2,7 @@
 ## Real input against the five guardians, with normal health and damage and no combat cheats.
 ## The bot reads positions, states and warning marks the way a player reads the screen: it keeps
 ## its distance during telegraphs, jumps shockwaves and spike lines, steps out of marked spots,
-## dashes through thrown blades, punishes recoveries (Iaido Strike when it has the Ki), cuts the
+## dashes through thrown blades, punishes recoveries (Iaido Strike when it has the Spirit), cuts the
 ## true lantern, and parries Kurogane's desperation cut when the kanji completes.
 const GUARDIANS: Array=[["kagemaru_arena","kagemaru"],["tetsu_arena","tetsu_oni"],["chochin_arena","chochin"],["yukiko_arena","yukiko"],["kurogane_arena","kurogane"],
 	["spider_nest","jorogumo"],["tengu_perch","karasu_tengu"],["kappa_pool","kappa"],["weasel_den","kamaitachi"],["wheel_yard","wanyudo"],
@@ -12,9 +12,9 @@ const PARADE: Array=[["kettle_hollow","bunbuku"],["fox_shrine","okon"],["thunder
 	["quiet_inn","oroku"],["ape_quarry","iwao"],["moon_field","mochizuki"],["unburied_field","gashadokuro"],["last_lantern","nurarihyon"]]
 ## The five named thieves of the road, met on the open road with nobody else about.
 const CHAMPIONS: Array=[["bamboo_grove","gonta"],["bell_court","gankei"],["lantern_village","groom"],["snow_trail","shirogane"],["castle_gate","jubei"]]
-## Skills follow the route: each boss is met with the eight skills of the first stones and those of
+## Skills follow the route: each boss is met with the ten skills of the first stones and those of
 ## the guardians before it. The bot itself fights with the plain moves: cuts, Iaido, dash and parry.
-const STONES: Array=["double_jump","air_dash","falling_cut","healing_breath","rising_cut","kunai","spirit_slash","wall_jump"]
+const STONES: Array=["double_jump","air_dash","falling_cut","healing_breath","rising_cut","kunai","spirit_slash","wall_jump","dash_slash","whirlwind"]
 const SKILLS: Dictionary={"bunbuku":[],"okon":["shadow_step"],"raitaro":["shadow_step"],"omukade":["shadow_step","earth_breaker"],"umibozu":["shadow_step","earth_breaker"],
 	"oroku":["shadow_step","earth_breaker","lantern_drift"],"iwao":["shadow_step","earth_breaker","lantern_drift"],"mochizuki":["shadow_step","earth_breaker","lantern_drift","frozen_cut"],
 	"gashadokuro":["shadow_step","earth_breaker","lantern_drift","frozen_cut"],"nurarihyon":["shadow_step","earth_breaker","lantern_drift","frozen_cut"],
@@ -434,7 +434,7 @@ func step(b,identity: String,tick: int) -> void:
 	if not want_heavy and heavy_until>=0 and heavy_until<tick-30: heavy_until=-1
 	hold("attack",want_attack and tick%8<2)
 
-## With BOT_HEAL=1 it also heals the way a careful player does: wounded, with enough Ki, at the start of
+## With BOT_HEAL=1 it also heals the way a careful player does: wounded, with enough Spirit, at the start of
 ## an opening or of a stagger. It kneels until the breath is done or something breaks it.
 func breathe(b,p,tick: int) -> bool:
 	var free: bool=(b.get("resting")==true or b.state=="staggered") and b.clock<.4

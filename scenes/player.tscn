@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="2"]
@@ -29,7 +29,12 @@
 [ext_resource type="Script" path="res://scripts/player/states/parry.gd" id="s9"]
 [ext_resource type="Script" path="res://scripts/player/states/hurt.gd" id="s10"]
 [ext_resource type="Script" path="res://scripts/player/states/dead.gd" id="s11"]
-[ext_resource type="Script" path="res://scripts/player/states/skill.gd" id="s12"]
+[ext_resource type="Script" path="res://scripts/player/states/wind_blade.gd" id="s12"]
+[ext_resource type="Script" path="res://scripts/player/states/dash_slash.gd" id="s21"]
+[ext_resource type="Script" path="res://scripts/player/states/whirlwind.gd" id="s22"]
+[ext_resource type="Resource" path="res://data/katana/wind_blade.tres" id="k9"]
+[ext_resource type="Resource" path="res://data/katana/dash_slash.tres" id="k10"]
+[ext_resource type="Resource" path="res://data/katana/whirlwind.tres" id="k11"]
 [ext_resource type="Script" path="res://scripts/player/states/rising_cut.gd" id="s13"]
 [ext_resource type="Script" path="res://scripts/player/states/falling_cut.gd" id="s14"]
 [ext_resource type="Script" path="res://scripts/player/states/throw.gd" id="s15"]
@@ -141,8 +146,17 @@ script = ExtResource("s10")
 [node name="Dead" type="Node" parent="StateMachine"]
 script = ExtResource("s11")
 
-[node name="Skill" type="Node" parent="StateMachine"]
+[node name="WindBlade" type="Node" parent="StateMachine"]
 script = ExtResource("s12")
+cut = ExtResource("k9")
+
+[node name="DashSlash" type="Node" parent="StateMachine"]
+script = ExtResource("s21")
+cut = ExtResource("k10")
+
+[node name="Whirlwind" type="Node" parent="StateMachine"]
+script = ExtResource("s22")
+cut = ExtResource("k11")
 
 [node name="RisingCut" type="Node" parent="StateMachine"]
 script = ExtResource("s13")

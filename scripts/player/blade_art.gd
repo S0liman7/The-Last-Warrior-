@@ -4,6 +4,7 @@ extends RefCounted
 ## shape is two edges, lists of points that begin and end together; paint() fills the band between
 ## them. Only geometry here: PlayerEffects decides when to draw them and in which colours.
 const STEPS: int=20
+const RING_STEPS: int=32
 
 ## The outer and the inner edge of a crescent, both from its tail to its tip. It bends along the arc
 ## from..to (radians, facing right) and is stretched until it touches all four sides of `box`: what
@@ -53,6 +54,20 @@ static func within(edges: Array[PackedVector2Array],rim: float) -> Array[PackedV
 		outer.append(edges[0][index]+across*clampf(thick*.6,-rim,rim))
 	return [outer,edges[1]]
 
+## The way of a blade that is swung in a circle: a ribbon on a flat ring, `length` radians long, thick and
+## round at its tip and thin at its tail. Both edges go from the tail to the tip, like those of a crescent.
+static func ring(middle: Vector2,radius: Vector2,tip: float,length: float,thick: float) -> Array[PackedVector2Array]:
+	var outer:=PackedVector2Array()
+	var inner:=PackedVector2Array()
+	for index in RING_STEPS+1:
+		var share: float=float(index)/RING_STEPS
+		var out:=Vector2.from_angle(tip-length*signf(radius.x)*(1.0-share))
+		var half: float=thick*.5*minf(1.0,share*1.5)*minf(1.0,(1.0-share)*9.0)
+		var at: Vector2=middle+out*Vector2(absf(radius.x),radius.y)
+		outer.append(at+Vector2(out.x*half*.5,half))
+		inner.append(at-Vector2(out.x*half*.5,half))
+	return [outer,inner]
+
 ## A long leaf through `at`: the mark of a blade, or one stroke of a brush if it is `rough` (px).
 static func leaf(at: Vector2,angle: float,length: float,width: float,rough: float=0.0) -> Array[PackedVector2Array]:
 	var along:=Vector2.from_angle(angle)
@@ -71,6 +86,13 @@ static func leaf(at: Vector2,angle: float,length: float,width: float,rough: floa
 ## Fills the band between two edges.
 static func paint(item: CanvasItem,edges: Array[PackedVector2Array],colour: Color) -> void:
 	for index in edges[0].size()-1:
+		item.draw_primitive([edges[0][index],edges[0][index+1],edges[1][index+1],edges[1][index]],[colour],[])
+
+## The same, but only what lies below this height of the picture, or only what lies above it. What goes round
+## him passes before him there, and behind him here.
+static func paint_half(item: CanvasItem,edges: Array[PackedVector2Array],colour: Color,level: float,below: bool) -> void:
+	for index in edges[0].size()-1:
+		if (edges[0][index].y+edges[1][index].y+edges[0][index+1].y+edges[1][index+1].y>=level*4.0)!=below: continue
 		item.draw_primitive([edges[0][index],edges[0][index+1],edges[1][index+1],edges[1][index]],[colour],[])
 
 ## The part of the world a shape covers.

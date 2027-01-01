@@ -21,7 +21,7 @@ func learn(list: Array) -> void:
 	progress.arts.assign(["","",""])
 	for id: String in list: progress.set_flag(str(RoninArts.TABLE[id].boss)+"_defeated")
 
-## In the dojo with one art, a full bar of Ki, and nobody else.
+## In the dojo with one art, a full bar of Spirit, and nobody else.
 func alone_with(art: String,x: float=700.0) -> void:
 	await clear_enemies()
 	for thing in get_nodes_in_group("secret_arts"): thing.queue_free()
@@ -31,7 +31,7 @@ func alone_with(art: String,x: float=700.0) -> void:
 	p.health.immune_left=0
 	p.add_ki(1000)
 
-func in_the_air() -> void:
+func leap_up() -> void:
 	await tap("jump",9)
 	await frames(6)
 
@@ -110,22 +110,22 @@ func the_button() -> void:
 		p.add_ki(1000)
 		check(await use(case[0]) and p.fsm.current.art==progress.worn_art(case[1]),"The art button %s: %s" % ["alone" if case[0]=="" else "with up" if case[1]==1 else "with down",RoninArts.title(progress.worn_art(case[1]))])
 		await until(func() -> bool: return not p.fsm.is_in("Art"),90)
-	# It takes his Ki when it happens, and a blow that stops him before costs nothing.
+	# It takes his Spirit when it happens, and a blow that stops him before costs nothing.
 	await alone_with("bone_hand")
 	await tap("art")
 	await until(func() -> bool: return p.fsm.is_in("Art"),20)
-	check(p.ki==p.max_ki and not p.fsm.current.released,"The wind-up costs no Ki yet")
+	check(p.ki==p.max_ki and not p.fsm.current.released,"The wind-up costs no Spirit yet")
 	blow()
 	await frames(20)
-	check(p.ki==p.max_ki and left_behind("bone_hand").is_empty() and p.health.current==p.health.maximum-1,"A blow in the wind-up stops the art, and he keeps his Ki")
+	check(p.ki==p.max_ki and left_behind("bone_hand").is_empty() and p.health.current==p.health.maximum-1,"A blow in the wind-up stops the art, and he keeps his Spirit")
 	await alone_with("bone_hand")
 	check(await use() and p.ki==p.max_ki-p.ki_costs().bone_hand,"Once it happens it has its price")
-	# Too little Ki: a dry sound, and no art.
+	# Too little Spirit: a dry sound, and no art.
 	await alone_with("night_parade")
 	p.spend_ki(1)
 	await tap("art")
 	await frames(20)
-	check(not p.fsm.is_in("Art") and p.ki==p.max_ki-1,"With one Ki too little nothing happens, and nothing is lost")
+	check(not p.fsm.is_in("Art") and p.ki==p.max_ki-1,"With one Spirit too little nothing happens, and nothing is lost")
 	# Half of the recovery can be cut short with a dash.
 	await alone_with("great_wave")
 	progress.skills.assign(progress.SKILL_IDS)
@@ -135,7 +135,7 @@ func the_button() -> void:
 	check(await until(func() -> bool: return p.fsm.is_in("Dash"),8),"A dash cuts the recovery short")
 	# What needs the ground waits for it.
 	await alone_with("great_wave")
-	await in_the_air()
+	await leap_up()
 	p.velocity.y=520
 	await tap("art")
 	var too_early: bool=p.fsm.is_in("Art") and not p.is_on_floor()
@@ -262,7 +262,7 @@ func moon() -> void:
 	check(p.facing==1,"...and he faces the way he faced before")
 	# In the air it carries him a little.
 	await alone_with("full_moon")
-	await in_the_air()
+	await leap_up()
 	var high: float=p.position.y
 	var worked: bool=await use()
 	await frames(20)
@@ -292,7 +292,7 @@ func parade() -> void:
 	var heavy=spawn("oni_guard",950)
 	var light_one=spawn("bandit",1200)
 	await use()
-	check(p.ki==0.0,"Night Parade: it takes all of his Ki")
+	check(p.ki==0.0,"Night Parade: it takes all of his Spirit")
 	await until(func() -> bool: return left_behind("night_parade").is_empty(),200)
 	check(heavy.health.current==heavy.health.maximum-8,"...each of its four ranks tramples a foe once (%d)" % (heavy.health.maximum-heavy.health.current))
 	check(not is_instance_valid(light_one) or light_one.health.dead,"...and few stay on their feet")
@@ -327,7 +327,7 @@ func on_a_guardian() -> void:
 	check(b.stagger>=before+20.0 and b.health.current==hp and b.state!="staggered","The shout shakes his balance and nothing more")
 	check(RoninArts.ORDER.all(func(id: String) -> bool:
 		var n: Dictionary=p.get_node("StateMachine/Art").get(id)
-		return n.get("damage",0.0)*maxf(1.0,n.get("flames",n.get("ranks",3.0 if id=="full_moon" else 1.0)))/p.ki_costs()[id]<=.115),"For its Ki no art wounds much more than the Spirit Slash")
+		return n.get("damage",0.0)*maxf(1.0,n.get("flames",n.get("ranks",3.0 if id=="full_moon" else 1.0)))/p.ki_costs()[id]<=.115),"For its Spirit no art wounds much more than the Wind Blade")
 	b.set_physics_process(true)
 
 # --- The page, the panel, the pause menu ----------------------------------------------------------
@@ -338,7 +338,7 @@ func page() -> void:
 	await enter("dojo",Vector2(500,639))
 	learn([])
 	await frames(2)
-	check(not game.ui.arts_panel.visible,"Without an art there is no panel under his Ki")
+	check(not game.ui.arts_panel.visible,"Without an art there is no panel under his Spirit")
 	learn(["iron_kettle","fox_fire","thunder_cut","chain_hook"])
 	await frames(2)
 	await process_frame
@@ -437,7 +437,7 @@ func old_controls() -> void:
 	controls.controls_path=QA_CFG
 	var keys: Callable=func(action: String) -> Array:
 		return InputMap.action_get_events(action).filter(func(e) -> bool: return e is InputEventKey).map(func(e) -> int: return e.physical_keycode)
-	check(keys.call("art").has(KEY_I) and controls.pad_names("art").contains("L2"),"The art button is I, and L2 on a controller")
+	check(keys.call("art").has(KEY_P) and controls.pad_names("art").contains("R3"),"The art button is P, and R3 on a controller")
 	controls.save_controls()
 	var file:=ConfigFile.new()
 	file.load(QA_CFG)
@@ -446,12 +446,12 @@ func old_controls() -> void:
 	file.save(QA_CFG)
 	controls.use_defaults()
 	controls.load_controls()
-	check(keys.call("art").has(KEY_I) and controls.pad_names("art").contains("L2"),"With controls saved by version 2.6 it is the same")
-	# Somebody has put the attack on I and the dash on L2 long ago.
+	check(keys.call("art").has(KEY_P) and controls.pad_names("art").contains("R3"),"With controls saved by version 2.6 it is the same")
+	# Somebody has put the attack on P long ago.
 	controls.use_defaults()
 	var key:=InputEventKey.new()
-	key.physical_keycode=KEY_I
-	controls.rebind("art",_key(KEY_P),false)
+	key.physical_keycode=KEY_P
+	controls.rebind("art",_key(KEY_H),false)
 	controls.rebind("attack",key,false)
 	controls.save_controls()
 	file=ConfigFile.new()
@@ -461,7 +461,7 @@ func old_controls() -> void:
 	controls.use_defaults()
 	controls.load_controls()
 	var now: Array=keys.call("art")
-	check(keys.call("attack").has(KEY_I) and not now.has(KEY_I) and now.size()==1,"If I was taken already, the attack keeps it and the art gets a free key")
+	check(keys.call("attack").has(KEY_P) and not now.has(KEY_P) and now.size()==1,"If P was taken already, the attack keeps it and the art gets a free key")
 	controls.use_defaults()
 	controls.controls_path=controls.CONTROLS_FILE
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(QA_CFG))

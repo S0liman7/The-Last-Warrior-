@@ -104,7 +104,14 @@ func defaults_and_names() -> void:
 	check(pad_buttons("parry")==[JOY_BUTTON_RIGHT_SHOULDER] and pad_buttons("skill")==[JOY_BUTTON_LEFT_SHOULDER] and pad_buttons("pause_game")==[JOY_BUTTON_START],"R1 parry, L1 skill, OPTIONS pause")
 	check(pad_buttons("map").has(JOY_BUTTON_TOUCHPAD) and pad_buttons("map").has(JOY_BUTTON_BACK),"The touchpad opens the map, and so does SELECT on a PS2 pad")
 	check(has_axis("move_left",JOY_AXIS_LEFT_X) and pad_buttons("move_left")==[JOY_BUTTON_DPAD_LEFT] and pad_buttons("move_right")==[JOY_BUTTON_DPAD_RIGHT],"The left stick and the D-pad move")
-	check(not has_axis("dash",JOY_AXIS_TRIGGER_RIGHT) and not has_axis("parry",JOY_AXIS_TRIGGER_LEFT),"No trigger is bound by default")
+	check(has_axis("dash_slash",JOY_AXIS_TRIGGER_LEFT) and has_axis("whirlwind",JOY_AXIS_TRIGGER_RIGHT) and pad_buttons("art")==[JOY_BUTTON_RIGHT_STICK],"L2 is the Dash Slash, R2 the Whirlwind, and R3 a secret art")
+	var used: Dictionary={}
+	var twice: Array=[]
+	for action: String in controls.PAD_REBINDABLE:
+		for name: String in controls.pad_names(action).split(" or "):
+			if used.has(name) and not (action in ["interact","map"] or used[name] in ["interact","map"]): twice.append(name)
+			used[name]=action
+	check(twice.is_empty() and used.size()>=controls.PAD_REBINDABLE.size(),"No button of the controller has two moves %s" % str(twice))
 	check(is_equal_approx(InputMap.action_get_deadzone("move_left"),.2) and is_equal_approx(controls.deadzone,.2),"The movement dead zone starts at 0.2")
 	controls.gamepad=true
 	controls.pads.clear()
@@ -119,6 +126,8 @@ func defaults_and_names() -> void:
 	controls.pads.clear()
 	controls.gamepad=false
 	check(controls.label("jump")=="Space" and controls.label("attack")=="J or left-click","On the keyboard the prompts name keys")
+	check(controls.label("skill")=="U" and controls.label("dash_slash")=="I" and controls.label("whirlwind")=="O" and controls.label("art")=="P","The three skills lie on U, I and O, the secret arts beside them on P")
+	check(controls.expand("{skill} {dash_slash} {whirlwind} {art}")=="U I O P","...and every text can name them")
 	# The last input decides.
 	controls._input(pad_event(JOY_BUTTON_A,true))
 	check(controls.gamepad and controls.label("jump")=="✕","A pad press switches the prompts to the pad")
@@ -197,17 +206,18 @@ func mapping_logic() -> void:
 	check(controls.FALLBACK_MAPPING.contains("a:b2") and controls.FALLBACK_MAPPING.contains("back:b8") and controls.FALLBACK_MAPPING.contains("start:b9") and controls.FALLBACK_MAPPING.contains("dpup:h0.1"),"The fallback layout matches the usual PS2 adapter (✕ on button 2, SELECT 8, START 9, D-pad on the hat)")
 	var steps: Array=controls.mapping_steps()
 	var targets: Array=steps.map(func(step: Dictionary) -> String: return step.target)
-	check(steps.size()==15 and targets.slice(0,9)==["a","x","y","b","rightshoulder","leftshoulder","lefttrigger","start","back"],"The steps ask for jump, attack, heavy, dash, parry, skill, secret art, pause and map %s" % str(targets.slice(0,9)))
-	check(targets.slice(9)==["dpup","dpdown","dpleft","dpright","leftx","lefty"] and String(steps[0].prompt)=="Press the button for JUMP","...then the D-pad and the left stick; the first asks \"Press the button for JUMP\"")
+	check(steps.size()==17 and targets.slice(0,11)==["a","x","y","b","rightshoulder","leftshoulder","lefttrigger","righttrigger","rightstick","start","back"],"The steps ask for jump, attack, heavy, dash, parry, the three skills, secret art, pause and map %s" % str(targets.slice(0,11)))
+	check(targets.slice(11)==["dpup","dpdown","dpleft","dpright","leftx","lefty"] and String(steps[0].prompt)=="Press the button for JUMP","...then the D-pad and the left stick; the first asks \"Press the button for JUMP\"")
 	controls.rebind_pad("jump",pad_event(JOY_BUTTON_Y,true),false)
 	check(controls.mapping_steps()[0].target=="y","A rebound jump maps to the button jump now uses")
 	controls.use_defaults()
 	var button_step: Dictionary=steps[0]
-	var dpad_step: Dictionary=steps[9]
-	var stick_step: Dictionary=steps[13]
+	var dpad_step: Dictionary=steps[11]
+	var stick_step: Dictionary=steps[15]
 	check(controls.raw_binding(button_step,pad_event(2,true))=="b2" and controls.raw_binding(button_step,pad_event(2,false))=="","A raw button press becomes b<n> (releases are ignored)")
 	check(controls.raw_binding(dpad_step,pad_event(JOY_BUTTON_DPAD_UP,true))=="h0.1" and controls.raw_binding(dpad_step,axis_event(1,-1.0))=="-a1","The D-pad comes from the hat, or from an axis on some adapters")
 	check(controls.raw_binding(stick_step,axis_event(0,-1.0))=="a0" and controls.raw_binding(stick_step,axis_event(0,1.0))=="a0~" and controls.raw_binding(stick_step,pad_event(3,true))=="","Stick steps take an axis (~ marks a reversed one) and ignore buttons")
+	check(controls.raw_binding(button_step,axis_event(0,-1.0))=="" and controls.raw_binding(button_step,axis_event(1,1.0))=="" and controls.raw_binding(button_step,axis_event(4,1.0))=="+a4","A button never goes on the left stick, however it is pushed; a trigger that is an axis is fine")
 
 # --- Menus with the pad only ---------------------------------------------------------------------
 func menus_on_the_pad() -> void:
@@ -289,9 +299,10 @@ func mapping_screen() -> void:
 	map_button.pressed.emit()
 	await frames(2)
 	check(game.ui.mode=="pad_map" and String(game.ui.map_prompt.text).begins_with("Press the button for JUMP"),"The screen asks: Press the button for JUMP…")
+	check(String(game.ui.map_status.text)=="Step 1 of 17  ·  usually ✕","...and says which one it usually is")
 	await frames(30)
-	# A PS2 adapter's raw buttons: △0 ○1 ✕2 □3 L2 4 R2 5 L1 6 R1 7 SELECT 8 START 9, hat D-pad.
-	var presses: Array=[pad_event(2,true,7),pad_event(3,true,7),pad_event(0,true,7),pad_event(1,true,7),pad_event(7,true,7),pad_event(6,true,7),pad_event(4,true,7),pad_event(9,true,7),pad_event(8,true,7),
+	# A PS2 adapter's raw buttons: △0 ○1 ✕2 □3 L2 4 R2 5 L1 6 R1 7 SELECT 8 START 9 R3 11, hat D-pad.
+	var presses: Array=[pad_event(2,true,7),pad_event(3,true,7),pad_event(0,true,7),pad_event(1,true,7),pad_event(7,true,7),pad_event(6,true,7),pad_event(4,true,7),pad_event(5,true,7),pad_event(11,true,7),pad_event(9,true,7),pad_event(8,true,7),
 		pad_event(JOY_BUTTON_DPAD_UP,true,7),pad_event(JOY_BUTTON_DPAD_DOWN,true,7),pad_event(JOY_BUTTON_DPAD_LEFT,true,7),pad_event(JOY_BUTTON_DPAD_RIGHT,true,7),axis_event(0,-1.0,7),axis_event(1,-1.0,7)]
 	for index in presses.size():
 		if index==2:
@@ -302,13 +313,16 @@ func mapping_screen() -> void:
 			# Presses from another controller are ignored.
 			game.ui._input(pad_event(5,true,3))
 			check(game.ui.map_index==4,"Presses from another controller are ignored")
+			# A thumb on the left stick is not an answer.
+			game.ui._input(axis_event(0,-1.0,7))
+			check(game.ui.map_index==4,"A thumb resting on the left stick is not taken for a button")
 		game.ui._input(presses[index])
 		await frames(18)
 	await frames(4)
 	var saved: String=str(controls.mappings.get(PS2_GUID,""))
-	for part in ["a:b2","x:b3","y:b0","b:b1","rightshoulder:b7","leftshoulder:b6","lefttrigger:b4","start:b9","back:b8","dpup:h0.1","dpdown:h0.4","dpleft:h0.8","dpright:h0.2","leftx:a0","lefty:a1","platform:"]:
+	for part in ["a:b2","x:b3","y:b0","b:b1","rightshoulder:b7","leftshoulder:b6","lefttrigger:b4","righttrigger:b5","rightstick:b11","start:b9","back:b8","dpup:h0.1","dpdown:h0.4","dpleft:h0.8","dpright:h0.2","leftx:a0","lefty:a1","platform:"]:
 		if not saved.contains(part): check(false,"The saved mapping has "+part+": "+saved)
-	check(saved.begins_with(PS2_GUID+",Twin USB Joystick,") and saved.contains("rightshoulder:b7") and saved.contains("leftx:a0"),"Fifteen presses make a full SDL mapping for this controller")
+	check(saved.begins_with(PS2_GUID+",Twin USB Joystick,") and saved.contains("rightshoulder:b7") and saved.contains("leftx:a0"),"Seventeen presses make a full SDL mapping for this controller")
 	var config:=ConfigFile.new()
 	check(config.load(QA_CFG)==OK and str(config.get_value("mappings",PS2_GUID,""))==saved,"The mapping is saved to controls.cfg (Input.add_joy_mapping restores it at startup)")
 	check(game.ui.mode=="controls" and controls.pads[7].mapped=="saved","Mapping ends back on the Controls card, the controller now on its own mapping")
@@ -335,8 +349,98 @@ func mapping_screen() -> void:
 	controls.mappings.clear()
 	controls.load_controls()
 	check(str(controls.mappings.get(PS2_GUID,""))==saved,"Mappings load from controls.cfg at startup")
+	check(controls.steps_to_ask(7).is_empty(),"A controller whose buttons all have an answer is left in peace")
+	await new_buttons()
 	controls.pads.erase(7)
 	controls.mappings.clear()
+	controls.asked.clear()
+	DirAccess.remove_absolute(QA_CFG)
+	controls.controls_path=controls.CONTROLS_FILE
+	old_files()
+
+# --- A mapping from before the three skills ------------------------------------------------------
+const OLD_MAPPING:="a:b2,x:b3,y:b0,b:b1,rightshoulder:b7,leftshoulder:b6,start:b9,back:b8,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1"
+## The mapping of a PS2-type pad on which somebody pushed the stick while the screen asked for buttons.
+const MIXED_MAPPING:="a:-a1,x:-a0,y:b2,b:-a4,rightshoulder:b5,leftshoulder:b4,start:b9,back:b8,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0,leftx:a0,lefty:a1"
+
+func texts() -> String: return " | ".join(game.ui.overlay.find_children("*","Label",true,false).map(func(l) -> String: return l.text))
+
+func new_buttons() -> void:
+	controls.asked.clear()
+	controls.mappings[PS2_GUID]=controls.mapping_string(PS2_GUID,"Twin USB Joystick",OLD_MAPPING)
+	var open: Array=controls.steps_to_ask(7).map(func(step: Dictionary) -> String: return step.target)
+	check(open==["lefttrigger","righttrigger","rightstick"],"A mapping from before the skills lacks three buttons %s" % str(open))
+	controls.pads[7].mapped="saved"
+	controls.pad_needs_mapping.emit(7)
+	await frames(2)
+	check(game.ui.mode=="pad_map_offer" and texts().contains("New buttons for your controller") and texts().contains("Dash Slash, Whirlwind, Secret Art"),"...and the game offers to ask for just these: "+texts().left(160))
+	game._on_command("pad_map_start")
+	await frames(30)
+	check(game.ui.mode=="pad_map" and String(game.ui.map_prompt.text).begins_with("Press the button for DASH SLASH"),"The screen begins with the Dash Slash")
+	check(String(game.ui.map_status.text)=="Step 1 of 3  ·  usually L2","...which is usually L2")
+	game.ui._input(pad_event(2,true,7))
+	check(game.ui.map_index==0,"A button that has its move already is not taken for a second one")
+	for raw: int in [4,5,11]:
+		game.ui._input(pad_event(raw,true,7))
+		await frames(20)
+	var saved: String=str(controls.mappings.get(PS2_GUID,""))
+	check(saved.contains("lefttrigger:b4") and saved.contains("righttrigger:b5") and saved.contains("rightstick:b11") and saved.contains("a:b2") and saved.contains("lefty:a1") and controls.steps_to_ask(7).is_empty(),"Three presses, and the rest stays as it was mapped: "+saved.get_slice(",",2))
+	# Somebody does not want to map them.
+	controls.asked.clear()
+	controls.mappings[PS2_GUID]=controls.mapping_string(PS2_GUID,"Twin USB Joystick",OLD_MAPPING)
+	controls.pad_needs_mapping.emit(7)
+	await frames(2)
+	game._on_command("pad_map_keep")
+	await frames(2)
+	check(controls.steps_to_ask(7).is_empty() and str(controls.mappings[PS2_GUID]).contains("a:b2") and not str(controls.mappings[PS2_GUID]).contains("lefttrigger"),"\"Leave it as it is\" leaves it")
+	controls.asked.clear()
+	controls.mappings.clear()
+	controls.load_controls()
+	check(controls.mappings.has(PS2_GUID) and controls.steps_to_ask(7).is_empty(),"...and is remembered: the offer does not come back")
+	# A mapping with the jump on the stick.
+	controls.asked.clear()
+	controls.mappings[PS2_GUID]=controls.mapping_string(PS2_GUID,"Twin USB Joystick",MIXED_MAPPING)
+	check(controls.steps_to_ask(7).size()==controls.mapping_steps().size(),"A mapping with buttons on the left stick is asked for again from the first button")
+	controls.pad_needs_mapping.emit(7)
+	await frames(2)
+	check(game.ui.mode=="pad_map_offer" and texts().contains("looks mixed up"),"...and the offer says why")
+	game._on_command("pad_map_start")
+	await frames(30)
+	check(String(game.ui.map_prompt.text).begins_with("Press the button for JUMP") and game.ui.map_answers.is_empty(),"It begins with the jump and forgets the old answers")
+	game.ui._input(key_event(KEY_ESCAPE))
+	await frames(2)
+	game._on_command("back_title")
+	await frames(2)
+
+## Bindings saved before the skills had buttons: the Dash Slash lies where the secret arts used to be.
+func old_files() -> void:
+	var keys: Callable=func(action: String) -> Array:
+		return InputMap.action_get_events(action).filter(func(e) -> bool: return e is InputEventKey).map(func(e) -> int: return e.physical_keycode)
+	controls.controls_path=QA_CFG
+	var old: Callable=func(art_key: Key,change: Callable) -> void:
+		controls.use_defaults()
+		controls.save_controls()
+		var file:=ConfigFile.new()
+		file.load(QA_CFG)
+		for action in ["dash_slash","whirlwind"]:
+			file.erase_section_key("keyboard",action)
+			file.erase_section_key("gamepad",action)
+		file.set_value("keyboard","art",[{"key":art_key}])
+		file.set_value("gamepad","art",[{"axis":JOY_AXIS_TRIGGER_LEFT}])
+		change.call(file)
+		file.save(QA_CFG)
+		controls.use_defaults()
+		controls.load_controls()
+	old.call(KEY_I,func(_file: ConfigFile) -> void: pass)
+	check(keys.call("dash_slash")==[KEY_I] and keys.call("whirlwind")==[KEY_O] and keys.call("art")==[KEY_P],"Bindings of version 2.8: the arts move over to P")
+	check(has_axis("dash_slash",JOY_AXIS_TRIGGER_LEFT) and has_axis("whirlwind",JOY_AXIS_TRIGGER_RIGHT) and pad_buttons("art")==[JOY_BUTTON_RIGHT_STICK] and not has_axis("art",JOY_AXIS_TRIGGER_LEFT),"...and to R3")
+	old.call(KEY_T,func(_file: ConfigFile) -> void: pass)
+	check(keys.call("art")==[KEY_T] and keys.call("dash_slash")==[KEY_I],"Whoever had put them on another key keeps it")
+	old.call(KEY_I,func(file: ConfigFile) -> void: file.set_value("keyboard","attack",[{"key":KEY_O}]))
+	check(keys.call("attack")==[KEY_O] and keys.call("dash_slash")==[KEY_I] and keys.call("whirlwind").size()==1 and not keys.call("whirlwind").has(KEY_O),"A key of his own stays his: the Whirlwind takes one that is free (%s)" % str(keys.call("whirlwind")))
+	old.call(KEY_I,func(file: ConfigFile) -> void: file.set_value("gamepad","dash",[{"axis":JOY_AXIS_TRIGGER_RIGHT}]))
+	check(has_axis("dash",JOY_AXIS_TRIGGER_RIGHT) and not has_axis("whirlwind",JOY_AXIS_TRIGGER_RIGHT) and not controls.pad_names("whirlwind").is_empty(),"The same with a button: the dash keeps R2, the Whirlwind gets "+controls.pad_names("whirlwind"))
+	controls.use_defaults()
 	DirAccess.remove_absolute(QA_CFG)
 	controls.controls_path=controls.CONTROLS_FILE
 

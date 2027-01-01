@@ -187,7 +187,7 @@ func answers() -> void:
 	await until(func() -> bool: return plant.cut,30)
 	await frames(10)
 	check(plant.cut and bits("leaf")>0,"A cut goes through it, and the pieces fly")
-	check(is_equal_approx(p.ki,ki) and before==JSON.stringify([progress.flags,progress.skills,progress.keepsakes,progress.worn,p.health.current]),"...and it gives him nothing: no Ki, no health, no secret")
+	check(is_equal_approx(p.ki,ki) and before==JSON.stringify([progress.flags,progress.skills,progress.keepsakes,progress.worn,p.health.current]),"...and it gives him nothing: no Spirit, no health, no secret")
 	check(game.room.get_node("Traces").prints.is_empty(),"The grass keeps no footprints")
 	await game.load_room("forest_edge",Vector2(420,639))
 	check(game.room.get_node("Undergrowth").plants.all(func(one: Dictionary) -> bool: return not one.cut),"When he comes back it has grown again")

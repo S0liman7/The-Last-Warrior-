@@ -71,7 +71,7 @@ func run() -> void:
 	check(game.ui.mode=="controls" and get_tree().paused,"Packed Controls keeps play paused")
 	game.resume()
 	var pad_ready: bool=InputMap.has_action("toggle_fullscreen")
-	for action in ["move_left","move_right","jump","attack","heavy","parry","dash","skill","interact","map","pause_game","ui_accept","ui_cancel"]:
+	for action in ["move_left","move_right","jump","attack","heavy","parry","dash","skill","dash_slash","whirlwind","art","interact","map","pause_game","ui_accept","ui_cancel"]:
 		if not InputMap.action_get_events(action).any(func(event: InputEvent) -> bool: return event is InputEventJoypadButton or event is InputEventJoypadMotion): pad_ready=false
 	check(pad_ready,"Packed input map carries controller bindings for play and menus")
 	# Version 2.2: the identities, the ronin's looks, the character shader and the PS4 layout.
@@ -164,8 +164,23 @@ func run() -> void:
 	await tap("skill")
 	# The crescent leaves the blade 0.05 s into the swing.
 	await frames(4)
-	check(not get_tree().get_nodes_in_group("player_projectiles").is_empty(),"Packed skill key throws a Spirit Slash")
+	check(not get_tree().get_nodes_in_group("player_projectiles").is_empty(),"Packed skill key throws a Wind Blade")
 	await frames(30)
+	# The other two skills: through a foe and behind it, and six cuts all around.
+	Progress.unlock_skill("dash_slash")
+	Progress.unlock_skill("whirlwind")
+	quiet()
+	game.player.reset_at(Vector2(600,600));await frames(12)
+	game.player.add_ki(game.player.max_ki)
+	await tap("dash_slash")
+	await frames(20)
+	check(game.player.position.x>680 and is_equal_approx(game.player.ki,game.player.max_ki-game.player.ki_costs().dash_slash),"Packed Dash Slash carries him forward for its Spirit")
+	await frames(40)
+	game.player.add_ki(game.player.max_ki)
+	await tap("whirlwind")
+	await frames(20)
+	check(game.player.fsm.state_name=="Whirlwind" and not game.player.effects.ribbons.is_empty(),"Packed Whirlwind turns with its ring")
+	await frames(70)
 	# The five guardians: intro, a marked attack, defeat.
 	for pair in [["kagemaru_arena","kagemaru"],["tetsu_arena","tetsu_oni"],["chochin_arena","chochin"],["yukiko_arena","yukiko"],["kurogane_arena","kurogane"]]:
 		Progress.flags.erase(pair[1]+"_defeated")

@@ -1,7 +1,7 @@
 extends SamuraiBoss
 ## Kage, the ronin's own shadow: the secret duel behind the black mirror, which only opens to the
 ## five seals. He fights with what the ronin knows: three cuts, the Iaido Strike, kunai, the crescent of
-## the Spirit Slash, the Falling and the Rising Cut, a dash that comes out behind his back, a parry
+## the Wind Blade, the Falling and the Rising Cut, a dash that comes out behind his back, a parry
 ## stance that answers a careless cut, and, once, a Healing Breath that any blow breaks.
 ## And he watches: the technique the ronin used last is the likeliest to come back at him.
 @export var cut_speed: float=250.0
@@ -17,7 +17,7 @@ extends SamuraiBoss
 ## When each of his three cuts begins and ends.
 const CUTS: Array=[[0.0,.17],[.33,.5],[.7,.9]]
 ## What he makes of the ronin's techniques: state of the ronin -> his own answer.
-const ECHOES: Dictionary={"HeavyAttack":"iai","Throw":"kunai","Skill":"spirit","FallingCut":"falling","GroundSlam":"falling",
+const ECHOES: Dictionary={"HeavyAttack":"iai","Throw":"kunai","WindBlade":"spirit","DashSlash":"step","Whirlwind":"combo","FallingCut":"falling","GroundSlam":"falling",
 	"RisingCut":"rising","Parry":"stance","Dash":"step","Heal":"breath","Cut1":"combo","Cut2":"combo","Cut3":"combo","AirCut1":"combo","AirCut2":"combo","AirCut3":"combo"}
 ## The technique he saw last, and all he has seen in this duel.
 var echo: String=""

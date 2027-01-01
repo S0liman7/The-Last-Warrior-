@@ -280,7 +280,7 @@ func in_order() -> void:
 	await stand(300)
 	p.ki=100
 	seen=only_moves(await play([[0,"attack"],[5,"attack"],[10,"skill"]],70))
-	check(seen==["Cut1","Cut2","Skill"],"Cut, cut, skill, pressed at once: %s" % ", ".join(seen))
+	check(seen==["Cut1","Cut2","WindBlade"],"Cut, cut, skill, pressed at once: %s" % ", ".join(seen))
 	# The dash comes before everything, and what he pressed before it is out of date.
 	await stand(300)
 	seen=only_moves(await play([[0,"attack"],[4,"attack"],[7,"dash"]],60))
@@ -403,7 +403,9 @@ func attacks() -> Dictionary:
 			await high.call()
 			await aimed("ui_down","heavy"),
 		"HeavyAttack":func() -> void: await tap("heavy",18),
-		"Skill":func() -> void: await tap("skill",1),
+		"WindBlade":func() -> void: await tap("skill",1),
+		"DashSlash":func() -> void: await tap("dash_slash",1),
+		"Whirlwind":func() -> void: await tap("whirlwind",1),
 		"Throw":func() -> void: await aimed("ui_up","skill"),
 		"Art":func() -> void: await tap("art",1)}
 
@@ -520,8 +522,8 @@ func clean_exits() -> void:
 				await tap("attack",1)
 				if not await until(func() -> bool: return p.cutting(),3): rest.append("he cannot cut (%s)" % p.fsm.state_name)
 				if not rest.is_empty(): wrong.append("%s, %s: %s" % [name,part,", ".join(rest)])
-		# (The Spirit Slash, the kunai and the art have no active part: what they throw strikes on its own.)
-		var missed: Array=states.filter(func(name: String) -> bool: return not reached.has(name) and (name not in ["Skill","Throw","Art"] or way not in ["dead","in another room"]))
+		# (The Wind Blade, the kunai and the art have no active part: what they throw strikes on its own.)
+		var missed: Array=states.filter(func(name: String) -> bool: return not reached.has(name) and (name not in ["WindBlade","Throw","Art"] or way not in ["dead","in another room"]))
 		for name: String in missed: wrong.append("%s was never reached" % name)
 		check(wrong.is_empty(),"Out of every move, %s: nothing is left behind%s" % [way,"" if wrong.is_empty() else " ("+"; ".join(wrong)+")"])
 	check(tried>70,"(%d moves and parts were broken off)" % tried)

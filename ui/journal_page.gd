@@ -10,7 +10,7 @@ const TEAL:=Color("8edbca")
 const RED:=Color("d8432f")
 const ROW:=Vector2(548,62)
 const RIGHT: float=580.0
-const GIFTS: Dictionary={"breath":"+1 Healing Breath","ki":"+25 Ki","seal":"+1 health seal"}
+const GIFTS: Dictionary={"breath":"+1 Healing Breath","ki":"+25 Spirit","seal":"+1 health seal"}
 var rooms: Dictionary=RoninWorld.all_rooms()
 
 func _ready() -> void:

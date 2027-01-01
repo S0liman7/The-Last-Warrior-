@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 title = "Deep Well"
-text = "Every cut that lands gives 4 more Ki."
+text = "Every cut that lands gives 4 more Spirit."
 cloth = Color(0.1843, 0.4353, 0.5608, 1)
 ki_per_cut = 4.0

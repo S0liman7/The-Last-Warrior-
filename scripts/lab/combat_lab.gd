@@ -13,7 +13,7 @@ const DUMMY: PackedScene=preload("res://scenes/lab_dummy.tscn")
 ## The keys of the test room. They join the Input Map when it opens and leave it when it closes.
 const KEYS: Dictionary[String,Key]={"lab_boxes":KEY_1,"lab_dummy":KEY_2,"lab_spirit":KEY_3,"lab_slow":KEY_4}
 ## What the moves are called on the screen; the others go by the name of their state.
-const MOVES: Dictionary[String,String]={"Cut1":"Cut 1","Cut2":"Cut 2","Cut3":"Cut 3","AirCut1":"Air cut 1","AirCut2":"Air cut 2","AirCut3":"Air cut 3","RisingCut":"Rising Cut","FallingCut":"Slam","HeavyAttack":"Iaido Strike","Skill":"Spirit Slash",
+const MOVES: Dictionary[String,String]={"Cut1":"Cut 1","Cut2":"Cut 2","Cut3":"Cut 3","AirCut1":"Air cut 1","AirCut2":"Air cut 2","AirCut3":"Air cut 3","RisingCut":"Rising Cut","FallingCut":"Slam","HeavyAttack":"Iaido Strike","WindBlade":"Wind Blade","DashSlash":"Dash Slash",
 	"Throw":"Kunai","GroundSlam":"Earth Breaker","Heal":"Healing Breath","Art":"Secret Art","WallSlide":"Wall slide","Glide":"Lantern Drift"}
 ## States that are no move of a fight: they do not stand in the list of his last moves.
 const QUIET: Array[String]=["Idle","Run","Fall","WallSlide","Glide"]
@@ -23,7 +23,7 @@ const QUIET: Array[String]=["Idle","Run","Fall","WallSlide","Glide"]
 ## Blows that follow each other within this many seconds are one combo.
 @export var combo_pause: float=1.2
 ## How many of his last moves are listed: the whole way from the ground to the air and back down.
-@export var moves_listed: int=8
+@export var moves_listed: int=14
 
 var dummy: Node2D
 var boxes: BoxView
@@ -161,7 +161,8 @@ func _on_dummy_struck(hit: HitData) -> void:
 	var p=game.player
 	last_blow=move_name(p)
 	# What has left his hand is known by its own name: he may already be doing something else.
-	if hit.kind=="skill": last_blow="Kunai" if hit.thrown else "Spirit Slash"
+	if hit.thrown: last_blow="Kunai"
+	elif hit.kind=="wind": last_blow="Wind Blade"
 	elif hit.kind=="slam": last_blow="Earth Breaker"
 	elif hit.kind=="shock": last_blow="Shockwave"
 	elif QUIET.has(p.fsm.state_name): last_blow=hit.kind.capitalize()

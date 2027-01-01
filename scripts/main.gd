@@ -28,7 +28,7 @@ const GUARDIAN_FALLEN: Dictionary = {
 ## What a mini-boss leaves behind (see Progress.REWARD_FROM_BOSS).
 const REWARD_LESSONS: Dictionary = {
 	"seal":["SEAL OF ENDURANCE · +1 HEALTH SEAL","Its strength passes to you: one more health seal, already filled."],
-	"ki":["SPIRIT VESSEL · +25 KI","Your Ki bar grows. More techniques between your cuts."]}
+	"ki":["SPIRIT VESSEL · +25 SPIRIT","Your Spirit bar grows. More techniques between your cuts."]}
 @onready var ui = $Interface
 @onready var background = $BackgroundLayer/Background
 @onready var foreground = $ForegroundLayer/Foreground
@@ -193,10 +193,10 @@ func _on_command(action: String) -> void:
 			ui.pause_menu(rush_status(),"skin")
 		"pad_map_open":
 			ui.pad_map_menu(Controls.active_pad(),"controls_pause" if ui.return_to_pause else "controls_title")
-		"pad_map_start": ui.pad_map_menu(ui.map_device,ui.map_return)
+		"pad_map_start": ui.pad_map_menu(ui.map_device,ui.map_return,true)
 		"pad_map_keep":
-			Controls.waiting_for_mapping.erase(ui.map_device)
-			_leave_pad_map("The standard layout stays. You can map this controller any time from Controls.")
+			Controls.keep_layout(ui.map_device)
+			_leave_pad_map("The layout stays as it is. You can map this controller any time from Controls.")
 		"pad_map_done": _leave_pad_map("Controller mapped. Its buttons now follow the PlayStation layout.")
 		"pad_map_cancel": _leave_pad_map("Mapping cancelled. The previous layout is back.")
 		"pad_resume":
@@ -316,7 +316,7 @@ func _on_pad_disconnected(id: int,name: String) -> void:
 	else:
 		ui.toast("Controller disconnected: %s" % name,5)
 
-## A controller Godot does not know: offer to map it (play pauses first).
+## A controller Godot does not know, or one whose own mapping lacks a button: offer to map it (play pauses first).
 func _on_pad_needs_mapping(id: int) -> void:
 	if ui.mode in ["pad_map","pad_map_offer"] or not Controls.pads.has(id): return
 	if playing and not busy and ui.mode=="none" and ending_clock<0:
@@ -799,7 +799,7 @@ func _greet_jizo(statue: Node2D) -> void:
 	var gift: Array=RoninQuests.jizo_gift(met)
 	if not gift.is_empty(): _show_gift(gift)
 	elif met==1: speak(RoninWorld.text("jizo_first"))
-	else: ui.toast("You tie a red bib around the little Jizō. Health, breath and Ki restored.",4)
+	else: ui.toast("You tie a red bib around the little Jizō. Health, breath and Spirit restored.",4)
 
 ## The stone at the end of a trial: its seal masters one technique for good.
 func _take_seal(stone: Node2D) -> void:
@@ -887,7 +887,7 @@ func interact(object: Node2D) -> void:
 				var one: Omamori=Omamori.find(object.id)
 				var lines: Array[String]=RoninWorld.text(object.id)
 				lines.append("Worn: "+one.text+" It takes %d of your %d cords." % [one.cost,player.cords()])
-				if RoninWorld.CHARMS.has(object.id): lines[-1]+=" It is old and strong: even in your sleeve it gives 1 more Ki for every cut that lands."
+				if RoninWorld.CHARMS.has(object.id): lines[-1]+=" It is old and strong: even in your sleeve it gives 1 more Spirit for every cut that lands."
 				lines.append("Rest at a shrine, then press {interact} once more to tie it on. The pause menu shows them all.")
 				speak(lines)
 		"collectible":

@@ -1,6 +1,7 @@
 extends CutState
 ## A cut of the air combo: the states AirCut1, AirCut2 and AirCut3. He has three of them each time he leaves
-## the ground, whether they land or not, and only the ground gives them back (Player.air_cuts_made).
+## the ground, whether they land or not. Only the ground gives them back (Player.air_cuts_made), and once the
+## first skill he uses in the air (Player.spare_combo).
 ##
 ## A cut that lands stops both from falling for a moment, him and the foe in the air (KatanaCut.hang_time). A
 ## cut that meets nobody only slows his fall a little.
@@ -33,15 +34,14 @@ func leave() -> bool:
 	if p.is_on_floor():
 		finish()
 		return true
-	if p.jump_buffer>0.0 and _second_jump():
+	if p.jump_buffer>0.0 and p.can_second_jump():
 		machine.change("Jump",{"double":true})
 		return true
 	return try_attacks(true,elapsed>=cut.startup+cut.active+cut.chain_after)
 
-func cuts_ahead() -> int: return maxi(1,player.AIR_COMBO.size()-1-player.AIR_COMBO.find(String(name)))
-
-func _second_jump() -> bool: return player.air_jumps>0 and player.has_skill("double_jump")
+## (The cut counts as made when the blade comes out.)
+func cuts_ahead() -> int: return clampi(player.air_cuts_left()-(0 if drawn else 1),1,player.AIR_COMBO.size())
 
 ## A jump pressed under the cut waits for it only if there is a second jump to make.
 func keeps(action: String) -> bool:
-	return super(action) and (action!="jump" or _second_jump())
+	return super(action) and (action!="jump" or player.can_second_jump())

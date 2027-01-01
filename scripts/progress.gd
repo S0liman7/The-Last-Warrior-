@@ -26,7 +26,7 @@ const SKILL_FROM_BOSS: Dictionary = RoninSkills.FROM_BOSS
 const REWARD_FROM_BOSS: Dictionary = {"jorogumo":"seal","karasu_tengu":"ki","kappa":"seal","kamaitachi":"ki","wanyudo":"seal"}
 const BASE_KI: float = 100.0
 const KI_PER_VESSEL: float = 25.0
-## Schema 6: twelve skills, eight of them from stones. Schema 5 (four skills, all from guardians)
+## Schema 6: fourteen skills, ten of them from stones. Schema 5 (four skills, all from guardians)
 ## and schemas 1-4 (the courier city) migrate on load.
 const SAVE_VERSION: int = 6
 var checkpoint_room: String=RoninWorld.START_ROOM

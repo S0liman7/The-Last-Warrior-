@@ -102,7 +102,7 @@ func run() -> void:
 		await physics_frame
 	release_inputs()
 	check((not is_instance_valid(bandit) or bandit.health.dead) and not p.health.dead,"A bandit is defeated with ordinary movement, parries and cuts")
-	check(p.ki>0,"Landed cuts and parries filled the Ki bar during the duel")
+	check(p.ki>0,"Landed cuts and parries filled the Spirit bar during the duel")
 	print("RONIN SLICE: ",count," checks, ",errors," failures; duel HP ",p.health.current)
 	progress.in_adventure=false
 	game.queue_free()

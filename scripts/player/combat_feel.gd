@@ -71,8 +71,8 @@ func ring(at: Vector2) -> void:
 	p.effects.clang(at,p.facing)
 	Sound.play("blade_ring",-8)
 	if ring_stop>0.0: p.hit_stop.emit(ring_stop,.05)
-	# Nothing stops a slam on its way down.
-	if not p.fsm.is_in("FallingCut"): recoil(bounce_speed)
+	# Nothing stops a slam on its way down, nor a Whirlwind.
+	if not p.fsm.current.stands_firm(): recoil(bounce_speed)
 	if p.is_on_floor() and recoil_left>0.0: p.scuffed.emit(-p.facing,.5)
 	p.rang.emit(at)
 
@@ -89,22 +89,32 @@ func strike_wall(reach: float) -> bool:
 ## How far he can still go before he stands at arm's length of the nearest foe in front of him (px), as
 ## far as `reach` px ahead. Infinite if nobody is there.
 func room_ahead(reach: float) -> float:
-	var box:=RectangleShape2D.new()
-	box.size=Vector2(reach,44)
-	var query:=PhysicsShapeQueryParameters2D.new()
-	query.shape=box
-	query.transform=Transform2D(0.0,p.global_position+Vector2(p.facing*reach*.5,-26))
-	query.collision_mask=p.katana.target_mask
-	query.collide_with_areas=true
-	query.collide_with_bodies=false
 	var nearest: float=INF
-	for found in p.get_world_2d().direct_space_state.intersect_shape(query,16):
-		# (A bell or a lantern on the road does not stop him.)
-		if not found.collider is DeliveryHurtbox or found.collider.get_parent().is_in_group("road_traps"): continue
-		var body: Rect2=Hitbox.box_of(found.collider)
+	for foe in foes_ahead(reach):
+		var body: Rect2=Hitbox.box_of(foe)
 		var near: float=body.position.x-p.global_position.x if p.facing>0 else p.global_position.x-body.end.x
 		nearest=minf(nearest,near)
 	return nearest if is_inf(nearest) else maxf(0.0,nearest-arm_length)
+
+## The foes in front of him, as far as `reach` px ahead and as high as his own body.
+func foes_ahead(reach: float) -> Array[DeliveryHurtbox]:
+	var at: Vector2=p.global_position
+	return foes_in(Rect2(at.x if p.facing>0 else at.x-reach,at.y-48.0,reach,44.0))
+
+## The foes that touch this part of the world. (A bell or a lantern on the road is none.)
+func foes_in(area: Rect2) -> Array[DeliveryHurtbox]:
+	var box:=RectangleShape2D.new()
+	box.size=area.size
+	var query:=PhysicsShapeQueryParameters2D.new()
+	query.shape=box
+	query.transform=Transform2D(0.0,area.get_center())
+	query.collision_mask=p.katana.target_mask
+	query.collide_with_areas=true
+	query.collide_with_bodies=false
+	var foes: Array[DeliveryHurtbox]=[]
+	for found in p.get_world_2d().direct_space_state.intersect_shape(query,16):
+		if found.collider is DeliveryHurtbox and not found.collider.get_parent().is_in_group("road_traps"): foes.append(found.collider)
+	return foes
 
 # --- Crossed blades -------------------------------------------------------------------------------
 ## The katana met other blades. A sword in the middle of its swing throws a plain cut back; the
@@ -157,9 +167,9 @@ func wound(side: float) -> void:
 	Sound.dull(dull_time,dull_pitch)
 	p.hit_stop.emit(hurt_stop,.02)
 
-## The ink of a cut that landed, thrown the way the blade went (degrees, facing right).
-func bleed(at: Vector2,slant: float) -> void:
-	spill(at,Vector2.from_angle(deg_to_rad(slant))*Vector2(p.facing,1),ink_drops,ink_speed)
+## The ink of a cut that landed, thrown the way the blade went (degrees, facing right) to this `side`.
+func bleed(at: Vector2,slant: float,side: int) -> void:
+	spill(at,Vector2.from_angle(deg_to_rad(slant))*Vector2(side,1),ink_drops,ink_speed)
 
 ## Ink from a wound, his own or another's (the room draws it, so it stays when he moves on).
 func spill(at: Vector2,way: Vector2,drops: int,speed: float) -> void:

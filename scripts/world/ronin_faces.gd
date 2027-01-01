@@ -157,7 +157,7 @@ static func gift(progress: Node,id: String) -> String:
 	if progress.SKILL_FROM_BOSS.has(id): return "the skill %s, and one more cord" % RoninSkills.title(progress.SKILL_FROM_BOSS[id])
 	match str(progress.REWARD_FROM_BOSS.get(id,"")):
 		"seal": return "one more health seal"
-		"ki": return "+25 Ki"
+		"ki": return "+25 Spirit"
 	return "the road to the dawn, and one more cord"
 
 static func clock(seconds: float) -> String: return "%d:%02d" % [int(seconds)/60,int(seconds)%60]

@@ -166,7 +166,7 @@ func wall() -> void:
 	for tick in 24:
 		await physics_frame
 		back=maxf(back,from-p.position.x)
-	check(rings==1 and back>15.0 and back<32.0 and is_equal_approx(p.ki,0.0),"A cut on a wall rings once and bounces him back (%.0f px), with no Ki for it" % back)
+	check(rings==1 and back>15.0 and back<32.0 and is_equal_approx(p.ki,0.0),"A cut on a wall rings once and bounces him back (%.0f px), with no Spirit for it" % back)
 	# Somebody stands in front of the wall: the blade stops in him.
 	await stand(380)
 	var foe=await target("bandit",432)

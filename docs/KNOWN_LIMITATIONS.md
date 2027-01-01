@@ -27,7 +27,7 @@
 
 **The bot fights with the plain moves.** It cuts, dashes, parries one attack and uses the Iaido Strike. It does not heal in an opening, throws no kunai and wears no omamori, so its numbers compare guardians and versions with each other; they do not say how hard a guardian is for a person. A second bot, which knows nothing but the Falling Cut, only proves that this one technique no longer wins by itself; other tricks a person may find are not covered by it.
 
-**The secret arts and the bot.** The bot that weighs the bosses uses no secret art. Another one spends all its Ki on a single art; it only shows that no art wins a fight by itself. How three of them work together with omamori and techniques is for a person to find out.
+**The secret arts and the bot.** The bot that weighs the bosses uses no secret art. Another one spends all its Spirit on a single art; it only shows that no art wins a fight by itself. How three of them work together with omamori and techniques is for a person to find out.
 
 **The night parade stands beside the road.** Its bosses are not part of the Boss Rush, and nobody has to beat them to finish the story.
 
@@ -43,4 +43,4 @@
 
 **Skipping ahead.** The Rising Cut, the second jump, the springs and the umbrella carry him high. Every duel, exit and passage still holds (gates and borders cannot be climbed), but a good player will find shortcuts over parts of the rooms. That is intended.
 
-**Older saves.** Saves of versions 2.4 to 2.7 load as they are (fights from before version 2.8 have no record on the scroll, only their colours); the new rooms take over, and an old journey finds the thieves, trials, Jizō and night gates still waiting. An older version can still read a newer save (it ignores what it does not know). Saves of versions 2.0 to 2.3 load too; the skills of the stones already behind the ronin and of the guardians already beaten are added. The five charms of version 2.1 keep their +1 Ki for every cut. Courier-era saves (schemas 1–4) migrate to the matching region, keeping beaten guardians, skills, deaths and time. Their letters and courier rooms no longer exist.
+**Older saves.** Saves of versions 2.4 to 2.8 load as they are (fights from before version 2.8 have no record on the scroll, only their colours; the two new skills are known if their stones in the Whispering Grove are already behind him); the new rooms take over, and an old journey finds the thieves, trials, Jizō and night gates still waiting. An older version can still read a newer save (it ignores what it does not know). Saves of versions 2.0 to 2.3 load too; the skills of the stones already behind the ronin and of the guardians already beaten are added. The five charms of version 2.1 keep their +1 Spirit for every cut. Courier-era saves (schemas 1–4) migrate to the matching region, keeping beaten guardians, skills, deaths and time. Their letters and courier rooms no longer exist.

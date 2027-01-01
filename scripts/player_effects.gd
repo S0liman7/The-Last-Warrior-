@@ -19,6 +19,13 @@ extends Node2D
 ## How long the mark of a cut stays on what it struck, and how thick it is (px).
 @export var mark_life: float=0.26
 @export var mark_width: float=9.0
+@export_group("Whirlwind")
+## The ribbons that go round him: the height of each over the middle of the hitbox and its radius (shares of
+## the box), its thickness (px), how far it reaches back and how far it follows behind the blade (turns).
+## The first one is the blade itself, the others are the wind it makes.
+@export var ribbons: Array[PackedFloat32Array]=[PackedFloat32Array([0.0,1.0,13.0,.62,0.0]),PackedFloat32Array([-.25,.72,6.0,.5,.16]),PackedFloat32Array([.25,.68,6.0,.5,.34])]
+## How flat the ring lies (share of its breadth).
+@export_range(0.05,0.5) var ring_tilt: float=0.17
 @export_group("Wound")
 ## The strokes of ink that burst out of him when he is struck: the longest one (px) and how long
 ## they last after the freeze (seconds).
@@ -57,6 +64,12 @@ var accumulated_distance: float=0
 var serial: int=0
 ## Iaido charge progress 0..1, or -1 when not charging.
 var charge_ratio: float=-1.0
+## The ring of a Whirlwind: the way the blade has come since it began (in turns), the side it went to first, its
+## hitbox, and the seconds it still shows.
+var whirl_turn: float=0.0
+var whirl_way: int=1
+var whirl_box:=Rect2()
+var whirl_left: float=0.0
 ## Healing Breath progress 0..1, or -1 when he is not breathing.
 var breath_ratio: float=-1.0
 ## The lantern under the open umbrella is lit.
@@ -125,6 +138,7 @@ func clear_effects() -> void:
 	accumulated_distance=0
 	charge_ratio=-1.0
 	breath_ratio=-1.0
+	whirl_left=0.0
 	lantern_lit=false
 	for list in [afterimages,particles,flashes,slashes,marks,sparks,cut_lines,petals,glints,motes]: list.clear()
 	queue_redraw()
@@ -232,6 +246,21 @@ func iaido(at: Vector2,facing: int,cold: bool=false) -> void:
 func shadow_line(from: Vector2,to: Vector2) -> void:
 	cut_lines.append({"from":from+Vector2(0,-28),"to":to+Vector2(0,-28),"life":.22,"max":.22,"color":slash_colour})
 
+## The Dash Slash opens: one cut from end to end of its hitbox, on everybody he has passed.
+func line_cut(box: Rect2) -> void:
+	var middle: Vector2=box.get_center()
+	var half:=Vector2(box.size.x*.5,0)
+	cut_lines.append({"from":middle-half,"to":middle+half,"life":.3,"max":.3,"color":EMBER if get_parent().burning() else slash_colour})
+	marks.append({"at":middle,"angle":0.0 if get_parent().facing>0 else PI,"length":box.size.x,"life":mark_life,"max":mark_life})
+
+## The Whirlwind: the blade has come `turned` times round him since it set off behind his back. Called in
+## every frame of it; when it ends, the ring burns out where it is.
+func whirl(turned: float,facing: int,box: Rect2) -> void:
+	whirl_turn=turned
+	whirl_way=facing
+	whirl_box=box
+	whirl_left=slash_fade*1.3
+
 ## A Falling Cut that struck something: sparks fly down from the point as he springs up.
 func spring(at: Vector2) -> void:
 	flashes.append({"at":at,"life":.11})
@@ -298,10 +327,11 @@ func _physics_process(delta: float) -> void:
 			var from: Vector2=Vector2.from_angle(_chance()*TAU)*Vector2(44,34)
 			_mote(get_parent().global_position+Vector2(4,-26)+from,-from*1.7,.5,JADE if serial%3 else Color.WHITE)
 	# Nothing to show and nothing shown last frame: no redraw at all (most of the time).
-	var showing: bool=dashing or recovery_left>0 or charge_ratio>=0 or breath_ratio>=0 or lantern_lit or not (motes.is_empty() and afterimages.is_empty() and particles.is_empty() and flashes.is_empty() and slashes.is_empty() and marks.is_empty() and sparks.is_empty() and cut_lines.is_empty() and petals.is_empty() and glints.is_empty())
+	var showing: bool=dashing or recovery_left>0 or charge_ratio>=0 or breath_ratio>=0 or whirl_left>0 or lantern_lit or not (motes.is_empty() and afterimages.is_empty() and particles.is_empty() and flashes.is_empty() and slashes.is_empty() and marks.is_empty() and sparks.is_empty() and cut_lines.is_empty() and petals.is_empty() and glints.is_empty())
 	if not showing and not _shown_last:
 		return
 	_shown_last=showing
+	whirl_left=maxf(0.0,whirl_left-delta)
 	for list in [afterimages,particles,flashes,marks,sparks,cut_lines,petals,glints,motes]:
 		for item in list: item.life-=delta
 	for item in slashes: _follow(item,delta)
@@ -338,8 +368,29 @@ func _draw_trail() -> void:
 		trail.draw_texture(texture,Vector2(0,-43)-texture.get_size()/2,Color(afterimage_colour,alpha))
 	trail.draw_set_transform_matrix(Transform2D.IDENTITY)
 
+## One half of the ring that a Whirlwind draws round him: what passes before him, or what is behind him.
+func _draw_ring(canvas: Node2D,before: bool) -> void:
+	if whirl_left<=0.0: return
+	var left: float=minf(1.0,whirl_left/slash_fade)
+	for index in ribbons.size():
+		var ribbon: PackedFloat32Array=ribbons[index]
+		var middle: Vector2=whirl_box.get_center()+Vector2(0,whirl_box.size.y*ribbon[0])
+		var radius:=Vector2(whirl_box.size.x*.5*ribbon[1]*whirl_way,whirl_box.size.x*ring_tilt*ribbon[1])
+		# (It sets off behind him, comes round to where he looks, and passes before him.)
+		var tip: float=((whirl_turn-ribbon[4])*TAU-PI*.5)*whirl_way+(PI if whirl_way<0 else 0.0)
+		# (In the first turn there is only as much of it as the blade has come.)
+		var length: float=minf(ribbon[3],maxf(0.0,whirl_turn-ribbon[4]))*TAU
+		if length<=0.0: continue
+		var edges:=BladeArt.ring(middle,radius,tip,length,ribbon[2]*left)
+		if index>0:
+			BladeArt.paint_half(canvas,edges,Color(1,1,1,.45*left),middle.y,before)
+			continue
+		BladeArt.paint_half(canvas,edges,Color(EMBER if get_parent().burning() else slash_colour,slash_alpha),middle.y,before)
+		BladeArt.paint_half(canvas,BladeArt.within(edges,slash_edge),Color(1,1,1,slash_alpha),middle.y,before)
+
 ## The strokes of a wound: thick ink with a white heart. He stands out white before them.
 func _draw_back() -> void:
+	_draw_ring(back,false)
 	for item in marks:
 		if not item.has("wound"): continue
 		var age: float=1.0-item.life/item.max
@@ -383,6 +434,7 @@ func _draw_front() -> void:
 		var weight: float=cut.life/cut.max
 		front.draw_line(cut.from,cut.to,Color(BLADE,weight),3.0*weight+1.0)
 		front.draw_line(cut.from+Vector2(0,2),cut.to+Vector2(0,2),Color(cut.color,weight*.8),1.0)
+	_draw_ring(front,true)
 	for item in slashes: _draw_crescent(item)
 	for item in marks: _draw_mark(item)
 	for spark in sparks:

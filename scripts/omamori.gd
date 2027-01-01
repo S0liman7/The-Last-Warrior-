@@ -24,8 +24,8 @@ const ORDER: Array[String]=["charm_well","charm_reed","charm_swallow","charm_wat
 @export_range(0.0,1.0) var recoil: float=1.0
 ## While only one health seal is left, his blows are this many times as strong.
 @export var last_seal: int=1
-@export_group("Ki")
-## Ki added to every cut that lands, and the share he pays of what a Ki move costs.
+@export_group("Spirit (Ki)")
+## Spirit added to every cut that lands, and the share he pays of what a move costs.
 @export var ki_per_cut: float=0.0
 @export var ki_price: float=1.0
 @export_group("Body")

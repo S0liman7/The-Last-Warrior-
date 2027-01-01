@@ -46,7 +46,7 @@ func crossed() -> void:
 		await process_frame
 	check(clashes==1 and p.health.current==p.health.maximum and foe.health.current==20,"Two blades at the same moment: they meet once and nobody is hurt")
 	check(spark and held>=5 and held<=7,"...with sparks, and the world stops for a tenth of a second (%d frames)" % held)
-	check(is_equal_approx(p.ki,p.feel.ki_per_clash),"...he gains a little Ki (%d)" % int(p.ki))
+	check(is_equal_approx(p.ki,p.feel.ki_per_clash),"...he gains a little Spirit (%d)" % int(p.ki))
 	check(p.invulnerable_left>.2 and p.hurtbox.receive_hit(1,Vector2.LEFT)==false,"...and has a moment of safety (%.2f s)" % p.invulnerable_left)
 	await frames(12)
 	check(p.position.x<his-12 and foe.position.x>its+12,"Both are thrown back (he %.0f px, the bandit %.0f)" % [his-p.position.x,foe.position.x-its])
@@ -59,7 +59,7 @@ func parry_is_better() -> void:
 	var foe=await striker("bandit",372,6)
 	await tap("parry")
 	await until(func() -> bool: return foe.state=="stunned",20)
-	check(foe.state=="stunned" and p.ki>=p.feel.ki_per_clash*3.0 and foe.stun_left>foe.clash_time*3.0,"A perfect parry stays the better reward: %d Ki against %d, and the enemy reels for %.1f s against %.1f" % [int(p.ki),int(p.feel.ki_per_clash),foe.stun_left,foe.clash_time])
+	check(foe.state=="stunned" and p.ki>=p.feel.ki_per_clash*3.0 and foe.stun_left>foe.clash_time*3.0,"A perfect parry stays the better reward: %d Spirit against %d, and the enemy reels for %.1f s against %.1f" % [int(p.ki),int(p.feel.ki_per_clash),foe.stun_left,foe.clash_time])
 	await clear_enemies()
 
 func not_everything() -> void:
@@ -126,14 +126,14 @@ func arrows() -> void:
 		release("attack")
 		await frames(12)
 		check(p.health.current==p.health.maximum and stopped and halves==2,"He cuts an arrow out of the air, %s: it falls in two" % case[0])
-	check(is_equal_approx(p.ki,0.0) and clashes==0,"...which gives no Ki")
+	check(is_equal_approx(p.ki,0.0) and clashes==0,"...which gives no Spirit")
 	# A parry still sends it back.
 	await ready_to_fight()
 	var back=shoot("arrow",110)
 	await frames(8)
 	await tap("parry")
 	await until(func() -> bool: return back.deflected,14)
-	check(back.deflected and back.motion.x>0 and p.ki>=25,"A parry still sends the arrow back, for more Ki")
+	check(back.deflected and back.motion.x>0 and p.ki>=25,"A parry still sends the arrow back, for more Spirit")
 	back.queue_free()
 	await frames(20)
 	# The cut goes on through the arrow into whoever stands behind it.
