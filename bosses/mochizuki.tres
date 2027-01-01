@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/mochizuki.tres" id="1_63vj4"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_6vkfy"]
+
+[resource]
+script = ExtResource("2_6vkfy")
+id = "mochizuki"
+display_name = "Mochizuki"
+title = "The Hare of the Moon"
+phase_message = "The moon leans closer to watch."
+accent = Color(1, 0.9411765, 0.7529412, 1)
+identity = ExtResource("1_63vj4")
+health_points = 74
+intro_seconds = 2.2
+defeat_seconds = 2.1
+body_size = Vector2(38, 72)
+body_center = Vector2(0, -36)
+hurt_size = Vector2(46, 80)
+hurt_center = Vector2(0, -40)
+weight = 2.4
+strings = Array[int]([3, 2, 3])
+opening_seconds = 2.0

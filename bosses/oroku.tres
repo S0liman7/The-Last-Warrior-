@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/oroku.tres" id="1_tpsvb"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_lut3y"]
+
+[resource]
+script = ExtResource("2_lut3y")
+id = "oroku"
+display_name = "Oroku"
+title = "The Long-Necked Innkeeper"
+phase_message = "Her head leaves for the night. The body stays."
+accent = Color(0.9490196, 0.627451, 0.72156864, 1)
+identity = ExtResource("1_tpsvb")
+health_points = 70
+intro_seconds = 2.2
+defeat_seconds = 2.1
+body_size = Vector2(38, 76)
+body_center = Vector2(0, -38)
+hurt_size = Vector2(46, 82)
+hurt_center = Vector2(0, -41)
+weight = 2.4
+strings = Array[int]([2, 3, 3])
+opening_seconds = 2.1

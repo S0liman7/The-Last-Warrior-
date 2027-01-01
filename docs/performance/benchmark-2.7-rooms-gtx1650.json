@@ -1,0 +1,265 @@
+{
+	"engine": "4.7.2-stable (official)",
+	"label": "2.7-rooms-gtx1650",
+	"renderer": "NVIDIA GeForce GTX 1650",
+	"results": {
+		"ape_quarry": {
+			"at": 1280,
+			"draw_calls": 322,
+			"median_ms": 5.87,
+			"slowest_ms": 12.999
+		},
+		"bamboo_grove": {
+			"at": 460,
+			"draw_calls": 231,
+			"median_ms": 8.841,
+			"slowest_ms": 12.104
+		},
+		"bell_court": {
+			"at": 3020,
+			"draw_calls": 208,
+			"median_ms": 7.002,
+			"slowest_ms": 10.88
+		},
+		"black_shallows": {
+			"at": 1355,
+			"draw_calls": 297,
+			"median_ms": 5.675,
+			"slowest_ms": 10.059
+		},
+		"castle_gate": {
+			"at": 2220,
+			"draw_calls": 484,
+			"median_ms": 9.801,
+			"slowest_ms": 13.975
+		},
+		"castle_keep": {
+			"at": 1680,
+			"draw_calls": 290,
+			"median_ms": 7.363,
+			"slowest_ms": 13.348
+		},
+		"centipede_pit": {
+			"at": 680,
+			"draw_calls": 263,
+			"median_ms": 5.321,
+			"slowest_ms": 7.483
+		},
+		"chochin_arena": {
+			"at": 950,
+			"draw_calls": 178,
+			"median_ms": 4.289,
+			"slowest_ms": 7.632
+		},
+		"dawn": {
+			"at": 900,
+			"draw_calls": 153,
+			"median_ms": 3.449,
+			"slowest_ms": 5.53
+		},
+		"dojo": {
+			"at": 1665,
+			"draw_calls": 158,
+			"median_ms": 4.644,
+			"slowest_ms": 6.926
+		},
+		"drowned_fields": {
+			"at": 2460,
+			"draw_calls": 375,
+			"median_ms": 8.217,
+			"slowest_ms": 15.421
+		},
+		"forest_edge": {
+			"at": 1505,
+			"draw_calls": 269,
+			"median_ms": 8.738,
+			"slowest_ms": 21.235
+		},
+		"fox_shrine": {
+			"at": 730,
+			"draw_calls": 293,
+			"median_ms": 5.847,
+			"slowest_ms": 11.718
+		},
+		"glacier_cliffs": {
+			"at": 1410,
+			"draw_calls": 200,
+			"median_ms": 6.258,
+			"slowest_ms": 11.441
+		},
+		"kagemaru_arena": {
+			"at": 1445,
+			"draw_calls": 166,
+			"median_ms": 5.433,
+			"slowest_ms": 10.421
+		},
+		"kappa_pool": {
+			"at": 1570,
+			"draw_calls": 165,
+			"median_ms": 4.04,
+			"slowest_ms": 8.243
+		},
+		"kettle_hollow": {
+			"at": 720,
+			"draw_calls": 273,
+			"median_ms": 6.873,
+			"slowest_ms": 12.378
+		},
+		"kurogane_arena": {
+			"at": 1220,
+			"draw_calls": 124,
+			"median_ms": 3.843,
+			"slowest_ms": 8.119
+		},
+		"lantern_village": {
+			"at": 430,
+			"draw_calls": 312,
+			"median_ms": 7.563,
+			"slowest_ms": 10.796
+		},
+		"last_lantern": {
+			"at": 700,
+			"draw_calls": 346,
+			"median_ms": 6.974,
+			"slowest_ms": 11.301
+		},
+		"mirror_hall": {
+			"at": 950,
+			"draw_calls": 135,
+			"median_ms": 3.42,
+			"slowest_ms": 6.35
+		},
+		"moon_field": {
+			"at": 695,
+			"draw_calls": 328,
+			"median_ms": 7.243,
+			"slowest_ms": 12.182
+		},
+		"quiet_inn": {
+			"at": 1300,
+			"draw_calls": 289,
+			"median_ms": 5.836,
+			"slowest_ms": 10.99
+		},
+		"reed_marsh": {
+			"at": 1795,
+			"draw_calls": 217,
+			"median_ms": 6.318,
+			"slowest_ms": 13.654
+		},
+		"smoldering_store": {
+			"at": 3070,
+			"draw_calls": 171,
+			"median_ms": 5.208,
+			"slowest_ms": 7.259
+		},
+		"snow_trail": {
+			"at": 1520,
+			"draw_calls": 333,
+			"median_ms": 8.965,
+			"slowest_ms": 14.308
+		},
+		"spider_hollow": {
+			"at": 1775,
+			"draw_calls": 250,
+			"median_ms": 7.4,
+			"slowest_ms": 10.405
+		},
+		"spider_nest": {
+			"at": 775,
+			"draw_calls": 153,
+			"median_ms": 4.905,
+			"slowest_ms": 10.383
+		},
+		"temple_steps": {
+			"at": 3150,
+			"draw_calls": 294,
+			"median_ms": 8.563,
+			"slowest_ms": 17.573
+		},
+		"tengu_ascent": {
+			"at": 1469,
+			"draw_calls": 192,
+			"median_ms": 5.502,
+			"slowest_ms": 9.124
+		},
+		"tengu_perch": {
+			"at": 950,
+			"draw_calls": 127,
+			"median_ms": 3.538,
+			"slowest_ms": 8.248
+		},
+		"tetsu_arena": {
+			"at": 950,
+			"draw_calls": 151,
+			"median_ms": 3.428,
+			"slowest_ms": 8.426
+		},
+		"thunder_terrace": {
+			"at": 1000,
+			"draw_calls": 273,
+			"median_ms": 6.072,
+			"slowest_ms": 8.846
+		},
+		"trial_bell": {
+			"at": 2980,
+			"draw_calls": 335,
+			"median_ms": 6.804,
+			"slowest_ms": 11.925
+		},
+		"trial_ember": {
+			"at": 625,
+			"draw_calls": 136,
+			"median_ms": 8.27,
+			"slowest_ms": 12.944
+		},
+		"trial_lantern": {
+			"at": 1490,
+			"draw_calls": 425,
+			"median_ms": 8.946,
+			"slowest_ms": 14.607
+		},
+		"trial_leaf": {
+			"at": 3240,
+			"draw_calls": 570,
+			"median_ms": 8.794,
+			"slowest_ms": 14.544
+		},
+		"trial_wind": {
+			"at": 2615,
+			"draw_calls": 382,
+			"median_ms": 7.435,
+			"slowest_ms": 11.694
+		},
+		"unburied_field": {
+			"at": 1350,
+			"draw_calls": 334,
+			"median_ms": 6.197,
+			"slowest_ms": 10.264
+		},
+		"weasel_den": {
+			"at": 1175,
+			"draw_calls": 134,
+			"median_ms": 3.514,
+			"slowest_ms": 8.294
+		},
+		"wheel_yard": {
+			"at": 1240,
+			"draw_calls": 126,
+			"median_ms": 3.734,
+			"slowest_ms": 7.804
+		},
+		"wind_gorge": {
+			"at": 2060,
+			"draw_calls": 179,
+			"median_ms": 6.979,
+			"slowest_ms": 15.304
+		},
+		"yukiko_arena": {
+			"at": 950,
+			"draw_calls": 140,
+			"median_ms": 3.784,
+			"slowest_ms": 8.167
+		}
+	}
+}

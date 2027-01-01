@@ -1,10 +1,14 @@
 extends SceneTree
-## Lifecycle of the five guardians on the shared SamuraiBoss framework: intro (name card and
+## Lifecycle of the guardians, the mini-bosses, the ronin's own shadow and the ten of the night parade on
+## the shared SamuraiBoss framework (BOT_ONLY=kage,kappa checks only those): intro (name card and
 ## camera pan), every attack's 0.4-0.8 s telegraph and recovery, each signature mechanic, the
 ## stagger meter, phase changes, death and retry, victory, reward and save. Damage here is
 ## injected; victories by real input are checked by boss_input_test.gd.
 const GUARDIANS: Array=[["kagemaru_arena","kagemaru"],["tetsu_arena","tetsu_oni"],["chochin_arena","chochin"],["yukiko_arena","yukiko"],["kurogane_arena","kurogane"],
-	["spider_nest","jorogumo"],["tengu_perch","karasu_tengu"],["kappa_pool","kappa"],["weasel_den","kamaitachi"],["wheel_yard","wanyudo"]]
+	["spider_nest","jorogumo"],["tengu_perch","karasu_tengu"],["kappa_pool","kappa"],["weasel_den","kamaitachi"],["wheel_yard","wanyudo"],
+	["mirror_hall","kage"],
+	["kettle_hollow","bunbuku"],["fox_shrine","okon"],["thunder_terrace","raitaro"],["centipede_pit","omukade"],["black_shallows","umibozu"],
+	["quiet_inn","oroku"],["ape_quarry","iwao"],["moon_field","mochizuki"],["unburied_field","gashadokuro"],["last_lantern","nurarihyon"]]
 var game
 var progress
 var checks: int=0
@@ -52,9 +56,14 @@ func force(b,action: String) -> void:
 	neutral(b)
 	# A few attacks are measured from a known distance.
 	match action:
-		"dash_slash","charge","ice_spikes","roll","whirl_dash": b.position.x=1300.0
+		"dash_slash","charge","ice_spikes","roll","whirl_dash","iai": b.position.x=1300.0
+		"step","falling": b.position.x=game.player.position.x+280.0
 		"frost_breath": b.position.x=clampf(game.player.position.x+150.0,b.arena_left,b.arena_right)
+		# (A row of marks ends at the gate: it is counted in the middle of the field.)
+		"rain","rockfall","roar","hands","venom","mochi","moonbeam": if in_corner==0.0: game.player.position.x=1000.0
 	b.action=action
+	# (A move that only prepares another never ends a string: something of its own always follows.)
+	b.string_left=1 if b.attack_tags(action).has("opener") else 0
 	b.state="telegraph"
 	b.clock=0
 	b.extra_recovery=0
@@ -84,7 +93,8 @@ func exercise(b,identity: String,action: String) -> void:
 	paused=false
 	check(is_equal_approx(clock,b.clock),label+" telegraph freezes while paused")
 	check(await state_until(b,["attack"],80),label+" releases its strike on time")
-	await signature(b,identity,action)
+	if b.has_method("landing"): await parade(b,identity,action)
+	else: await signature(b,identity,action)
 	if b.state=="attack":
 		check(await state_until(b,["recover","staggered","idle"],620),label+" ends in a recovery window")
 	if b.state=="recover": check(not b.strike.enabled and b.strike.collision_layer==0,label+" strike is off during recovery")
@@ -94,7 +104,8 @@ func signature(b,identity: String,action: String) -> void:
 	match identity+"/"+action:
 		"kagemaru/kunai":
 			await frames(2)
-			check(dangers().filter(func(d) -> bool: return d.kind=="kunai").size()==3,"Kagemaru throws a spread of three kunai")
+			var fan: int=5 if b.phase>0 else 3
+			check(dangers().filter(func(d) -> bool: return d.kind=="kunai").size()==fan,"Kagemaru throws a spread of %d kunai" % fan)
 			var kunai=dangers().filter(func(d) -> bool: return d.kind=="kunai")[0]
 			kunai.on_parried(game.player)
 			check(kunai.deflected and kunai.motion.dot(kunai.spec.velocity)<0,"A parried kunai flies back at its thrower")
@@ -300,9 +311,256 @@ func signature(b,identity: String,action: String) -> void:
 		"wanyudo/flame_ring":
 			await frames(2)
 			check(dangers().filter(func(d) -> bool: return d.kind=="wisp").size()==8,"It bursts into a ring of flame")
+		# --- The ronin's own shadow ------------------------------------------------------
+		"kage/combo":
+			var cuts: int=0
+			var swinging: bool=false
+			for i in 66:
+				if b.strike.enabled and not swinging: cuts+=1
+				swinging=b.strike.enabled
+				await physics_frame
+			check(cuts==3,"Kage cuts three times, as the ronin was taught (%d)" % cuts)
+		"kage/iai":
+			var start: float=b.position.x
+			await frames(16)
+			check(absf(b.position.x-start)>180 and b.heavy("iai"),"His Iaido Strike crosses the water, and breaks a guard that is not perfect")
+		"kage/kunai":
+			await frames(2)
+			var kunai: Array=dangers().filter(func(d) -> bool: return d.kind=="kunai")
+			check(kunai.size()==(3 if b.phase==0 else 4),"He throws a fan of kunai (%d)" % kunai.size())
+			if kunai.size()>0:
+				kunai[0].on_parried(game.player)
+				check(kunai[0].deflected,"A parried kunai flies back at him")
+		"kage/spirit":
+			await frames(10)
+			var waves: Array=dangers().filter(func(d) -> bool: return d.kind=="shockwave" and d.style=="crescent")
+			check(waves.size()==1 and waves[0].dimensions.y<=70,"His crescent runs along the water, low enough to jump")
+			if b.phase>0:
+				await frames(18)
+				check(b.stage==2 and dangers().filter(func(d) -> bool: return d.kind=="shockwave" and d.style=="crescent").size()>=1,"Phase 2: a second crescent follows the first")
+		"kage/falling":
+			for i in 90:
+				if b.stage==2: break
+				await physics_frame
+			check(b.stage==2 and b.is_on_floor() and absf(b.position.x-game.player.position.x)<70,"He comes down, blade first, where the ronin stood (%.0f px beside him)" % absf(b.position.x-game.player.position.x))
+			await frames(1)
+			check(dangers().any(func(d) -> bool: return d.style=="crescent")==(b.phase>0),"The water leaps from under him only in phase 2")
+		"kage/rising":
+			await frames(4)
+			check(b.velocity.y<-200 and b.strike.enabled and b.strike.shape.size.y>=100,"His Rising Cut reaches whoever jumps over him")
+		"kage/stance":
+			await frames(3)
+			check(b.guarding(),"He waits with a still blade")
+			var hp: int=b.health.current
+			b.health.immune_left=0
+			var result: int=hit(b,1,Vector2(-b.facing,0))
+			check(result==HitData.Result.BLOCKED and b.health.current==hp and b.action=="riposte" and b.state=="telegraph","A careless cut into the stance is turned, and answered")
+			check(await state_until(b,["attack"],60) and b.action=="riposte","The answer comes after a fair warning")
+			await frames(2)
+			check(b.strike.enabled,"...and it cuts")
+		"kage/step":
+			var side: float=signf(b.position.x-game.player.position.x)
+			await frames(2)
+			check(not b.accepts_hit(),"Nothing touches him on his way through")
+			for i in 40:
+				if b.stage>=1: break
+				await physics_frame
+			check(signf(b.position.x-game.player.position.x)==-side and b.facing==signf(game.player.position.x-b.position.x),"He comes out behind the ronin")
+			for i in 30:
+				if b.strike.enabled: break
+				await physics_frame
+			check(b.strike.enabled,"...and cuts from there")
+		"kage/breath":
+			var hp: int=b.health.current
+			b.breaths=1
+			b.health.immune_left=0
+			await frames(20)
+			hit(b,1,Vector2(b.facing,0))
+			check(b.health.current==hp-1 and b.state=="recover" and b.breaths==0,"Phase 2: any blow breaks his Healing Breath")
+			check(b.attack_weight("breath",400.0)==0.0,"...and he has no other")
+			# Undisturbed it would have worked.
+			b.breaths=1
+			neutral(b)
+			b.action="breath"
+			b.end_attack("breath")
+			check(b.health.current>hp and b.breaths==0,"Left alone, he would have been stronger")
+			b.health.current=hp
 		"wanyudo/inferno":
 			await frames(2)
 			check(dangers().filter(func(d) -> bool: return d.kind=="falling" and d.style=="fireball").size()==6,"Phase 2: fireballs fall on marked spots")
+
+## How many attacks of one kind (and style) are in the arena.
+func count(kind: String,style: String="") -> int:
+	return dangers().filter(func(d) -> bool: return d.kind==kind and (style.is_empty() or d.style==style)).size()
+
+## Waits until something is true, while the move goes on.
+func meanwhile(b,condition: Callable,limit: int=150) -> bool:
+	for i in limit:
+		if condition.call(): return true
+		if b.state!="attack": return condition.call()
+		await physics_frame
+	return condition.call()
+
+## How often the strike of its body begins during the move.
+func blows(b) -> int:
+	var number: int=0
+	var before: bool=false
+	while b.state=="attack":
+		if b.strike.enabled and not before: number+=1
+		before=b.strike.enabled
+		await physics_frame
+	return number
+
+## In a corner. A row of marks ends at the gate; pushed back into the arena, its marks would close the very
+## gap in which he stands. And what is aimed at him has to reach him there, or a corner would be a safe place.
+const ROWS: Dictionary={"okon":["rain",110.0],"omukade":["rockfall",84.0],"iwao":["roar",90.0],"mochizuki":["mochi",110.0],"gashadokuro":["hands",80.0]}
+var in_corner: float=0.0
+func corners(b,identity: String) -> void:
+	if not ROWS.has(identity): return
+	for corner in [376.0,1688.0]:
+		in_corner=corner
+		game.room.set_arena_wind(0.0,0.0)
+		game.player.reset_player_state(Vector2(corner,b.floor_y-1))
+		game.player.health.immune_left=1000
+		await force(b,ROWS[identity][0])
+		await state_until(b,["attack"])
+		await frames(2)
+		var row: Array=dangers().filter(func(d) -> bool: return d.kind!="gust").map(func(d) -> float: return d.spec.to.x if d.spec.has("to") else d.position.x)
+		row.sort()
+		var apart: bool=true
+		for k in range(1,row.size()): if row[k]-row[k-1]<ROWS[identity][1]: apart=false
+		var nearest: float=9999.0
+		for x: float in row: nearest=minf(nearest,absf(x-corner))
+		check(row.size()>=2 and apart and nearest<70.0,"%s / %s: at the %s gate the row ends, its gaps stay open, and the corner is no hiding place" % [identity,ROWS[identity][0],"left" if corner<1000.0 else "right"])
+	in_corner=0.0
+	neutral(b)
+	game.player.reset_player_state(Vector2(1000,b.floor_y-1))
+	game.player.health.immune_left=1000
+
+## The moves of the ten yokai, each one with what its words promise.
+func parade(b,identity: String,action: String) -> void:
+	var p=game.player
+	var later: int=mini(b.phase,1)
+	match identity+"/"+action:
+		"bunbuku/roll":
+			var first: int=b.way
+			check(await meanwhile(b,func() -> bool: return b.bounced==1) and b.way==-first,"The wall sends the kettle back")
+		"bunbuku/lid":
+			var lid=dangers().filter(func(d) -> bool: return d.kind=="disc")[0]
+			var out: float=signf(lid.motion.x)
+			check(await meanwhile(b,func() -> bool: return is_instance_valid(lid) and signf(lid.motion.x)==-out,90) or is_instance_valid(lid) and signf(lid.motion.x)==-out,"His lid flies out and turns back to him")
+		"bunbuku/steam": check(count("gust","steam")==1,"Steam blows in front of the spout")
+		"bunbuku/drop": check(await meanwhile(b,func() -> bool: return count("shockwave")==2),"He comes down on his kettle, and the ground answers to both sides")
+		"bunbuku/hide":
+			var hp: int=b.health.current
+			b.health.immune_left=0
+			hit(b,2,Vector2(1,0))
+			await frames(2)
+			check(b.health.current==hp and count("blast")==1,"Shut in, he is iron: the cut rings and does nothing, and the ring strikes back")
+		"bunbuku/scald": check(count("gust","steam")==2,"...and the steam comes out on both sides")
+		"okon/pounce": check(absf(b.velocity.x)>600.0 and b.strike.enabled,"She leaps at the ronin")
+		"okon/foxfire":
+			check(count("foxfire","fox")==(3 if later==0 else 5),"%d blue fires circle her" % count("foxfire","fox"))
+			var fires: Array=dangers()
+			check(await meanwhile(b,func() -> bool: return fires.any(func(d) -> bool: return is_instance_valid(d) and d.is_dangerous())),"...and leave her one by one")
+		"okon/tails":
+			var marks: Array=dangers().map(func(d) -> float: return d.position.x)
+			marks.sort()
+			var room_between: bool=true
+			for k in range(1,marks.size()): if marks[k]-marks[k-1]<60.0 and marks[k]-marks[k-1]>1.0: room_between=false
+			var fit: int=range(6+2*later).filter(func(k: int) -> bool:
+				var x: float=b.position.x+b.facing*(64+k*b.tail_step)
+				return x>=b.arena_left-40.0 and x<=b.arena_right+40.0).size()
+			check(count("hand","tail")==fit and fit>=2 and room_between,"%d tails come up in a row, with room for a man between them" % count("hand","tail"))
+		"okon/gate": check(not await meanwhile(b,func() -> bool: return b.strike.enabled) and b.vanished,"She steps through the gate and is gone")
+		"okon/ambush": check(not b.vanished and absf(b.position.x-b.gate_to)<90.0 and absf(b.gate_to-p.position.x)>120.0,"She leaps out of the other gate, on his far side")
+		"okon/rain": check(count("falling","foxfire")==b.rain_marks+b.phase,"Phase 2: the wedding of the foxes rains %d fires" % count("falling","foxfire"))
+		"raitaro/drums":
+			await frames(2)
+			check(count("bolt","thunder")==1 and absf(dangers()[0].position.x-p.position.x)<30.0,"A bolt is marked where the ronin stands")
+			check(await meanwhile(b,func() -> bool: return b.beaten==(b.beats if later==0 else b.beats_later),200),"...with every one of his %d beats" % b.beaten)
+		"raitaro/dive": check(await meanwhile(b,func() -> bool: return b.grounded) and b.position.y>b.floor_y-30.0,"He comes down with his whole cloud, to where a blade reaches him")
+		"raitaro/ground": check(count("current")==1+later and dangers().filter(func(d) -> bool: return d.kind=="current").all(func(d) -> bool: return d.dimensions.x>1000.0 and d.dimensions.y<=40.0),"The whole floor is charged, no higher than a jump")
+		"raitaro/ball": check(count("rank","ball")==b.balls+later and dangers().filter(func(d) -> bool: return d.style=="ball").all(func(d) -> bool: return d.dimensions.y<=50.0),"%d balls of lightning run along the floor, each low enough to jump" % count("rank","ball"))
+		"raitaro/ride":
+			var from: float=b.position.x
+			await meanwhile(b,func() -> bool: return absf(b.position.x-from)>330.0)
+			var bolts: Array=dangers().filter(func(d) -> bool: return d.kind=="bolt").map(func(d) -> float: return d.position.x)
+			bolts.sort()
+			check(bolts.size()>=2 and bolts[1]-bolts[0]>b.bolt_width+30.0,"He rides across, and between two of his bolts there is room for one man")
+		"omukade/burrow": check(not await meanwhile(b,func() -> bool: return b.strike.enabled) and b.vanished,"It goes into the earth")
+		"omukade/burst": check(not b.vanished and b.strike.enabled and b.strike.shape.size.y>=140.0,"It breaks out of the ground, as high as a house")
+		"omukade/race":
+			var from: float=b.position.x
+			await frames(24)
+			check(absf(b.position.x-from)>180.0 or b.turned,"It races along the floor")
+		"omukade/venom": check(count("lob","venom")==3+b.phase and dangers().all(func(d) -> bool: return d.kind!="lob" or float(d.spec.stays)>1.0),"Its venom stays where it falls")
+		"omukade/rockfall": check(count("falling","rock")==b.rocks+2*b.phase,"Stones come loose")
+		"omukade/coil":
+			var loops: Array=dangers().filter(func(d) -> bool: return d.style=="coil")
+			check(loops.size()==2 and loops.all(func(d) -> bool: return signf(d.motion.x)==signf(p.position.x-d.position.x) and d.dimensions.y<=60.0),"Two loops of its body close in on him from both sides")
+		"umibozu/slam":
+			check(await meanwhile(b,func() -> bool: return b.fallen) and absf(b.position.x+b.facing*b.hand.x-b.goal_x)<6.0,"His hand falls where it hung")
+			await frames(12)
+			check(absf(b.wrist.global_position.x-b.goal_x)<40.0 or b.blows>1,"...and lies there, for a blade to reach")
+		"umibozu/sweep": check(await meanwhile(b,func() -> bool: return b.strike.enabled) and b.hand.x>150.0,"His arm sweeps the floor from far out")
+		"umibozu/wave": check(count("wave","sea")==1+b.phase and dangers().all(func(d) -> bool: return d.dimensions.y>=80.0),"The sea stands up, higher than his head")
+		"umibozu/sink": check(not await meanwhile(b,func() -> bool: return b.strike.enabled) and b.vanished,"He sinks into the black water")
+		"umibozu/clap": check(count("rank","palm")==2 and not b.vanished,"Two palms rise on both sides, and he behind them")
+		"umibozu/pull":
+			await frames(4)
+			check(signf(game.room.wind_at(p.position+Vector2(0,-20)))==signf(b.position.x-p.position.x),"The undertow drags the ronin toward him")
+			check(await meanwhile(b,func() -> bool: return count("hand","sea")>=2),"...while hands come up out of it")
+		"oroku/bite":
+			await frames(9)
+			check((b.position+b.head).distance_to(b.position+b.bite_to)<12.0,"Her head bites from across the room")
+			b.on_parried(p)
+			check(b.extra_recovery>=b.knot_seconds,"...and a parry ties a knot into her neck")
+		"oroku/lash":
+			check(await meanwhile(b,func() -> bool: return b.strike.enabled and b.head.y>-30.0),"Her neck lashes low")
+			check(await meanwhile(b,func() -> bool: return b.strike.enabled and b.head.y<-90.0),"...and then high")
+		"oroku/noose": check(count("blast")==1 and absf(dangers()[0].position.x-p.position.x)<4.0,"A noose lies around the ronin")
+		"oroku/pins": check(count("needle","pin")==(3 if later==0 else 5) and dangers().all(func(d) -> bool: return d.spec.get("parryable",false)),"%d hairpins fly, and every one can be sent back" % count("needle","pin"))
+		"oroku/night_head":
+			check(await meanwhile(b,func() -> bool: return b.head.y<-150.0) and absf(b.velocity.x)<5.0,"Phase 2: her head flies alone, and the body stays where it is")
+			check(await blows(b)==b.dives,"...and dives %d times" % b.dives)
+		"iwao/fists": check(await blows(b)==3,"Three blows of his fists")
+		"iwao/boulder": check(count("lob","boulder")==1+later,"He throws what the quarrymen threw at him")
+		"iwao/leap": check(await meanwhile(b,func() -> bool: return count("shockwave","ice")==2),"He lands, and the ice cracks to both sides")
+		"iwao/roar":
+			await frames(4)
+			check(signf(game.room.wind_at(p.position+Vector2(0,-20)))==signf(p.position.x-b.position.x) and count("falling","icicle")==b.icicles+2*b.phase,"His roar pushes the ronin away and shakes the icicles down")
+		"iwao/wall_leap": check(await meanwhile(b,func() -> bool: return b.climb==2) and b.position.y<b.floor_y-120.0,"He hangs on the bars of the gate, and comes down from there")
+		"mochizuki/mallet": check(await blows(b)==1+later,"The mallet falls %s" % ("once" if later==0 else "and comes back"))
+		"mochizuki/whirl": check(absf(b.velocity.x)>300.0 or await meanwhile(b,func() -> bool: return absf(b.velocity.x)>300.0),"He whirls across the field")
+		"mochizuki/mochi":
+			var lumps: Array=dangers().filter(func(d) -> bool: return d.style=="mochi")
+			check(lumps.size()==3+b.phase and lumps.all(func(d) -> bool: return float(d.spec.stays)>1.0),"%d lumps of dough fly, and stay where they fall" % lumps.size())
+		"mochizuki/moonbeam": check(await meanwhile(b,func() -> bool: return b.beams==3) and count("bolt","moon")>=2,"The moonlight falls in columns, from the middle outward")
+		"mochizuki/moon_leap": check(not await meanwhile(b,func() -> bool: return b.strike.enabled) and b.vanished,"He jumps out of the picture")
+		"mochizuki/moon_fall": check(not b.vanished and await meanwhile(b,func() -> bool: return b.landed) and count("shockwave","crescent")==2,"He falls out of the moon, and two crescents run away from him")
+		"gashadokuro/hands": check(count("hand","bone")==b.hands+2*b.phase,"%d hands come out of the graves" % count("hand","bone"))
+		"gashadokuro/bite":
+			check(await meanwhile(b,func() -> bool: return b.stuck) and absf(b.position.x+b.facing*b.skull.x-b.goal_x)<6.0,"Its skull drops on its mark and is stuck there")
+			await frames(3)
+			check(absf(b.jaw.global_position.x-b.goal_x)<12.0,"...where a blade can reach it")
+		"gashadokuro/ribs": check(count("rank","ribs")==2 and dangers().filter(func(d) -> bool: return d.style=="ribs").all(func(d) -> bool: return d.dimensions.y>=140.0),"Two rows of ribs close, too high to jump")
+		"gashadokuro/skulls": check(await meanwhile(b,func() -> bool: return b.fallen_skulls==b.skulls+2*b.phase),"It shakes %d skulls loose" % b.fallen_skulls)
+		"gashadokuro/fall_apart": check(not await meanwhile(b,func() -> bool: return b.strike.enabled) and b.vanished,"It falls to pieces")
+		"gashadokuro/gather": check(not b.vanished and await meanwhile(b,func() -> bool: return b.strike.enabled) and absf(b.position.x-p.position.x)<220.0,"The bones come together beside him")
+		"nurarihyon/cane": check(absf(b.velocity.x)>600.0 and b.strike.enabled,"There is a blade in his cane")
+		"nurarihyon/stroll": check(not await meanwhile(b,func() -> bool: return b.strike.enabled) and b.vanished,"He walks past, and is not there any more")
+		"nurarihyon/tap": check(not b.vanished and signf(p.position.x-b.position.x)==p.facing and absf(p.position.x-b.position.x)<110.0,"He stands behind the ronin's back")
+		"nurarihyon/parade":
+			var rows: Array=dangers().filter(func(d) -> bool: return d.style=="parade")
+			check(rows.size()==b.ranks+later and rows.all(func(d) -> bool: return d.dimensions.y<=50.0),"%d rows of the parade run through, each low enough to jump" % rows.size())
+			check(rows.map(func(d) -> float: return signf(d.motion.x)).count(signf(rows[0].motion.x))==(rows.size() if later==0 else 2),"...%s" % ("all from one side" if later==0 else "from both sides"))
+		"nurarihyon/lanterns": check(count("foxfire","lantern")==b.ring_lanterns*(1+int(b.phase>=2)),"%d lanterns hang around the place where he stood" % count("foxfire","lantern"))
+		"nurarihyon/borrow":
+			await frames(2)
+			check(b.loans.size()==(1 if b.phase<2 else 2) and not dangers().is_empty(),"He borrows from "+" and ".join(b.loans))
+		"nurarihyon/long_cut": check(b.strike.enabled and b.strike.shape.size.x>1200.0 and b.strike.shape.size.y<=40.0,"One cut across the whole square, low enough to jump")
+		_: check(false,"%s / %s has no check of its own" % [identity,action])
 
 func run() -> void:
 	progress=root.get_node("Progress")
@@ -311,8 +569,9 @@ func run() -> void:
 	game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await game.begin_session("forest_edge",Vector2(170,600))
+	var only: PackedStringArray=OS.get_environment("BOT_ONLY").split(",",false)
 	for pair in GUARDIANS:
-		await guardian(pair[0],pair[1])
+		if only.is_empty() or only.has(pair[1]): await guardian(pair[0],pair[1])
 	DirAccess.remove_absolute("user://qa-samurai-bosses.json")
 	progress.in_adventure=false
 	game.show_title()
@@ -332,7 +591,7 @@ func guardian(room_id: String,identity: String) -> void:
 	var b=game.room.boss
 	check(b.has_method("stagger_ratio") and b.profile.id==identity and b.state=="intro" and game.player.locked,identity+" intro begins and holds the ronin")
 	if not b.pre_dialogue.is_empty():
-		check(paused and game.ui.mode=="dialog" and game.ui.pages[0]=="LORD KUROGANE","Kurogane speaks before the duel")
+		check(paused and game.ui.mode=="dialog" and game.ui.pages[0]==("LORD KUROGANE" if identity=="kurogane" else "YOUR OWN SHADOW"),identity+" speaks before the duel")
 		game.resume()
 		await frames(2)
 	check(game.ui.boss_bar.visible and game.ui.boss_card.visible and game.ui.boss_card.display_name==b.profile.display_name and not b.profile.title.is_empty(),identity+" name card and bottom health bar appear")
@@ -348,6 +607,16 @@ func guardian(room_id: String,identity: String) -> void:
 	check(b.active and not game.player.locked and b.state in ["idle","telegraph"],identity+" fight starts once the intro ends")
 	await frames(60)
 	check(absf(game.player.camera.position.x)<4,identity+" camera returns to the ronin")
+	# However high he jumps, the guardian stays in sight, and its health bar lies below the floor.
+	for i in 40:
+		game.player.position=Vector2(530,b.floor_y-190)
+		game.player.velocity=Vector2.ZERO
+		await physics_frame
+	await process_frame
+	var top: float=game.player.camera.get_screen_center_position().y-360.0
+	check(b.floor_y-top<game.ui.boss_name.position.y-20 and game.player.position.y-top>120,identity+" stays in sight when the ronin is high above, with the bar below the floor")
+	game.player.position=Vector2(530,b.floor_y-1)
+	await frames(10)
 	# Every attack of every phase.
 	for phase_index in b.phase_thresholds.size()+1:
 		if phase_index>0:
@@ -374,6 +643,7 @@ func guardian(room_id: String,identity: String) -> void:
 		check(unique.size()>=3,identity+" phase %d has at least three attacks" % (phase_index+1))
 		for action in unique:
 			await exercise(b,identity,action)
+	await corners(b,identity)
 	if identity=="yukiko":
 		neutral(b)
 		b.state="recover"
@@ -443,6 +713,15 @@ func guardian(room_id: String,identity: String) -> void:
 		check(game.player.health.maximum==progress.max_health() and is_equal_approx(game.player.max_ki,progress.max_ki()),identity+" reward raises the ronin's maximum at once")
 	elif not skill.is_empty():
 		check(progress.has_skill(skill) and game.ui.skill_card.visible and game.ui.skill_card.skill==skill and not paused,identity+" reward: the "+skill+" skill, shown on its card without pausing play")
+	elif b.has_method("landing"):
+		var art: String=RoninArts.of_boss(identity)
+		check(RoninArts.known(progress).has(art) and game.ui.skill_card.visible and game.ui.skill_card.skill==art and not paused,identity+" reward: the secret art "+RoninArts.title(art)+", shown on its card without pausing play")
+	elif identity=="kage":
+		await frames(40)
+		check(paused and game.ui.mode=="dialog" and game.ui.pages[0]=="YOUR OWN SHADOW","The shadow bows, and says one last thing")
+		game._on_command("resume")
+		await frames(3)
+		check(not paused and game.ui.banner.text.begins_with("DAWN RONIN") and progress.skin_unlocked("ronin_dawn") and progress.current_skin()=="ronin","kage reward: a new look, announced and not forced upon him")
 	else:
 		await frames(40)
 		check(paused and game.ui.mode=="cutscene" and game.ui.cutscene_stage.panels.size()==4,"Kurogane's defeat plays the ending cutscene")

@@ -1,12 +1,18 @@
 extends SceneTree
-## Frame-rate benchmark of the characters. Five scenes heavy in characters, each measured for a
+## Frame-rate benchmark of the characters. Six scenes heavy in characters, each measured for a
 ## few seconds with the frame rate uncapped (no vsync): frames per second, the 1% slowest frames,
-## the engine's process and physics time, the time spent drawing pixel figures, and draw calls.
+## the engine's process and physics time, the time spent handing pixel figures to the renderer, and draw calls.
 ## Not a test. Run with graphics, optionally naming the run:
 ##   godot --path . --audio-driver Dummy --script res://tests/perf_benchmark.gd -- --label=before
+## With --rooms it visits every room of the road instead, five places in each, and names the slowest
+## (--rooms --only=castle_gate,dojo: these rooms only).
+## With --yokai it watches the ten of the night parade fight, the last one with a parade against him.
 ## Results go to docs/performance/benchmark-<label>.json. Test mode: nothing of the player's is written.
 const OUT:="res://docs/performance/"
 const SECONDS: float=3.0
+const ROOM_PLACES: int=5
+const ROOM_FRAMES: int=60
+const YOKAI_SECONDS: float=8.0
 var game
 var progress
 var label: String="run"
@@ -104,7 +110,87 @@ func enter_arena(room_id: String,id: String):
 		await process_frame
 	return b
 
+## He cuts again and again, and whoever falls is replaced.
+func cut_on() -> void:
+	var tick: int=Engine.get_physics_frames()
+	if tick%8==0: Input.action_press("attack")
+	if tick%8==2: Input.action_release("attack")
+	if tick%40==0: game.player.facing=-game.player.facing
+	var standing: int=get_nodes_in_group("enemies").filter(func(enemy) -> bool: return not enemy.health.dead).size()
+	if tick%6==0 and standing<10: game.room.spawn_enemy("bandit",game.player.position+Vector2(randf_range(-90,90),0))
+
+## Every room as it is when the ronin walks in, foes, traps and landmarks included: five places spread
+## over its ground. A room is as fast as its slowest place.
+func measure_rooms() -> void:
+	var world=load("res://scripts/world/ronin_world.gd")
+	var only: PackedStringArray=[]
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--only="): only=argument.trim_prefix("--only=").split(",")
+	for room_id: String in world.ROOM_IDS:
+		if not only.is_empty() and room_id not in only: continue
+		var data: Dictionary=world.room(room_id)
+		if data.has("boss_id"): progress.set_flag(str(data.boss_id)+"_defeated")
+		await game.load_room(room_id,world.entry_point(data,true))
+		if paused: game.resume()
+		var ground: Array=data.platforms.filter(func(piece: Rect2) -> bool: return piece.size.x>120.0)
+		ground.sort_custom(func(a: Rect2,b: Rect2) -> bool: return a.position.x<b.position.x)
+		var slowest: Dictionary={"median_ms":0.0}
+		for k in mini(ROOM_PLACES,ground.size()):
+			var piece: Rect2=ground[k*(ground.size()-1)/maxi(1,mini(ROOM_PLACES,ground.size())-1)]
+			game.player.reset_at(Vector2(piece.get_center().x,piece.position.y-2))
+			game.player.health.immune_left=1000000
+			game.player.get_node("Hurtbox").collision_layer=0
+			await frames(20)
+			var times: Array[float]=[]
+			var last: int=Time.get_ticks_usec()
+			for i in ROOM_FRAMES:
+				await process_frame
+				var now: int=Time.get_ticks_usec()
+				times.append((now-last)/1000.0)
+				last=now
+			times.sort()
+			if times[ROOM_FRAMES/2]>slowest.median_ms:
+				slowest={"median_ms":snappedf(times[ROOM_FRAMES/2],.001),"slowest_ms":snappedf(times[-1],.001),"at":int(piece.get_center().x),
+					"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))}
+		results[room_id]=slowest
+		print("BENCH %-18s %5.1f fps at x=%d (median %.2f ms, slowest %.2f ms, %d draw calls)" % [room_id,1000.0/slowest.median_ms,slowest.at,slowest.median_ms,slowest.slowest_ms,slowest.draw_calls])
+
+## The ten arenas of the night parade while their owners fight, in their second phase, when they send the
+## most. The ronin stands there and cannot be hurt; against the last one he calls his own parade.
+func measure_yokai() -> void:
+	var arts=load("res://scripts/arts.gd")
+	for id: String in arts.PARADE:
+		var b=await enter_arena(arts.YOKAI[id].room,id)
+		b.phase=1
+		b.phase_pending=1
+		b.on_phase(1)
+		var last_one: bool=id=="nurarihyon"
+		if last_one:
+			progress.set_flag(id+"_defeated")
+			progress.wear_art("night_parade",0)
+		await frames(10)
+		var times: Array[float]=[]
+		var calls: int=0
+		var last: int=Time.get_ticks_usec()
+		var until: int=last+int(YOKAI_SECONDS*1000000)
+		while last<until:
+			if last_one:
+				game.player.ki=game.player.max_ki
+				if Engine.get_process_frames()%30==0: Input.action_press("art")
+				else: Input.action_release("art")
+			await process_frame
+			var now: int=Time.get_ticks_usec()
+			times.append((now-last)/1000.0)
+			last=now
+			calls=maxi(calls,int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+		Input.action_release("art")
+		times.sort()
+		var slow: int=maxi(1,times.size()/100)
+		results["night_"+id]={"median_ms":snappedf(times[times.size()/2],.001),"slowest_1pct_ms":snappedf(times[times.size()-slow],.001),"draw_calls":calls}
+		print("BENCH %-18s %5.1f fps (median %.2f ms, 1%% slowest from %.2f ms, up to %d draw calls)" % [id,1000.0/times[times.size()/2],times[times.size()/2],times[times.size()-slow],calls])
+
 func run() -> void:
+	var rooms_only: bool="--rooms" in OS.get_cmdline_user_args()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--label="): label=argument.trim_prefix("--label=")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -119,6 +205,14 @@ func run() -> void:
 	await frames(10)
 	# 1. A road room with its enemies.
 	await game.begin_session("forest_edge",Vector2(400,600))
+	if rooms_only:
+		await measure_rooms()
+		await finish()
+		return
+	if "--yokai" in OS.get_cmdline_user_args():
+		await measure_yokai()
+		await finish()
+		return
 	game.player.health.immune_left=1000000
 	game.player.get_node("Hurtbox").collision_layer=0
 	await measure("forest_road")
@@ -160,6 +254,18 @@ func run() -> void:
 	neutral(b)
 	b.position.x=820.0
 	await measure("kurogane_demon")
+	# 6. The ronin in a crowd, cutting without a pause: crescents, marks, ink and falling bodies.
+	await game.load_room("dojo",Vector2(640,600))
+	game.player.health.immune_left=1000000
+	game.player.get_node("Hurtbox").collision_layer=0
+	physics_frame.connect(cut_on)
+	await frames(120)
+	await measure("cut_storm")
+	physics_frame.disconnect(cut_on)
+	Input.action_release("attack")
+	await finish()
+
+func finish() -> void:
 	var file:=FileAccess.open(OUT+"benchmark-%s.json" % label,FileAccess.WRITE)
 	file.store_string(JSON.stringify({"label":label,"engine":Engine.get_version_info().string,"renderer":RenderingServer.get_video_adapter_name(),"results":results},"\t"))
 	file.close()

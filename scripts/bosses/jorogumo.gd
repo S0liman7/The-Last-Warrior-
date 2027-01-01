@@ -1,7 +1,7 @@
 extends SamuraiBoss
 ## Jorōgumo, the Spider of the Hollow (mini-boss): a spider woman hanging from her thread above
 ## the nest. She spits web balls that slow the ronin, creeps along her thread and drops onto
-## his spot to slam the floor (low, and open, while she climbs back), and sends spiderlings
+## his spot to slam the floor (low, and open, if her string ends there), and sends spiderlings
 ## scuttling along the ground. Below half health, web strands rain from the canopy.
 @export var hang_height: float=130.0
 @export var drop_speed: float=900.0
@@ -31,10 +31,12 @@ func attack_time(name: String) -> float:
 	return {"web_spit":.3,"drop":1.0,"spiderlings":.4,"web_rain":.5}[name]
 
 func recovery_time(name: String) -> float:
-	return {"web_spit":.7,"drop":1.2,"spiderlings":.7,"web_rain":.8}[name]
+	return {"web_spit":.55,"drop":1.05,"spiderlings":.55,"web_rain":.65}[name]
 
 func parryable(name: String) -> bool:
 	return name=="drop"
+
+func heavy(name: String) -> bool: return name=="drop"
 
 func attack_sound(name: String) -> String:
 	return {"web_spit":"projectile","drop":"pounce","spiderlings":"ghost_dive","web_rain":"blade_warn"}[name]
@@ -92,22 +94,19 @@ func step_attack(delta: float) -> void:
 	else:
 		velocity=velocity.lerp(Vector2.ZERO,minf(1.0,delta*6))
 
-func step_recover(delta: float) -> void:
-	velocity.x=0
-	if action=="drop":
-		# Low and open; she climbs her thread slowly.
-		velocity.y=-90.0 if clock>.5 else 0.0
-	else:
-		velocity.y=move_toward(velocity.y,0,600*delta)
+func step_recover(_delta: float) -> void:
+	# Inside a string she climbs her thread at once; after the last drop she stays low.
+	velocity=Vector2(0,-climb_speed if string_left>0 and not in_position() else 0.0)
+
+func in_position() -> bool: return position.y<=floor_y-hang_height*.85
 
 func step_idle(delta: float) -> void:
 	_face_player()
-	var goal:=Vector2(clampf(player.position.x-facing*150,arena_left,arena_right),floor_y-hang_height+sin(age*1.4)*10)
-	velocity=velocity.lerp((goal-position).limit_length(160.0),minf(1.0,delta*3))
+	hover_to(Vector2(clampf(player.position.x-facing*150,arena_left,arena_right),floor_y-hang_height+sin(age*1.4)*10),160.0,delta)
 
 func on_phase(index: int) -> void:
 	if index==1: tempo=.88
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"web_spit":["ranged"],"drop":["reach","anti_air"],"spiderlings":["area"],"web_rain":["area"]}.get(name,[])
+	return {"web_spit":["ranged"],"drop":["reach","anti_air"],"spiderlings":["area","opener"],"web_rain":["area","opener"]}.get(name,[])

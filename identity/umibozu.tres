@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_on7pd"]
+
+[resource]
+script = ExtResource("1_on7pd")
+id = "umibozu"
+display_name = "Umibōzu"
+palette = PackedColorArray(0.101960786, 0.15294118, 0.2509804, 1, 0.20784314, 0.3137255, 0.47843137, 1, 1, 0.9490196, 0.6901961, 1, 0.8117647, 0.9019608, 0.95686275, 1, 0.5411765, 0.3529412, 0.22745098, 1, 0.22745098, 0.078431375, 0.1254902, 1)
+palette_names = PackedStringArray("deep", "deep_light", "eye", "foam", "bead", "mouth")
+outline = Color(0.015686275, 0.02745098, 0.050980393, 1)
+signature = Color(0.43529412, 0.6901961, 0.8784314, 1)
+slash = Color(0.62352943, 0.8156863, 0.9411765, 1)
+spark = Color(0.8745098, 0.9490196, 1, 1)
+vfx = Color(0.8117647, 0.9019608, 0.95686275, 1)
+afterimage = Color(0.2901961, 0.47058824, 0.65882355, 1)
+dissolve_edge = Color(0.62352943, 0.8156863, 0.9411765, 1)
+phase_signatures = PackedColorArray()
+frame_style = "tide"
+card_band = Color(0.015686275, 0.03137255, 0.05882353, 1)
+card_name = Color(0.93333334, 0.972549, 1, 1)
+card_stroke = Color(0.24705882, 0.49803922, 0.6901961, 1)
+card_title = Color(0.7490196, 0.8784314, 0.95686275, 1)
+intro_pose = "rise"
+taunt = "stare"
+taunt_seconds = 1.3
+fighting_style = "A black shape as big as a boat with two pale eyes: it slams and sweeps with its hands, sends tall waves, pulls the water back and sinks to rise elsewhere."

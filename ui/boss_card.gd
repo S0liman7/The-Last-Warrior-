@@ -11,8 +11,11 @@ var stroke_colour:=Color(.78,.14,.12)
 var title_colour:=Color("f2ce91")
 var life: float=0.0
 var span: float=2.6
+## The small card of a named foe: a narrow band above the fight, which goes on under it.
+var small: bool=false
 
-func show_card(profile: BossProfile) -> void:
+func show_card(profile: BossProfile,named_foe: bool=false) -> void:
+	small=named_foe
 	display_name=profile.display_name
 	title=profile.title
 	accent=profile.accent
@@ -43,6 +46,9 @@ func _draw() -> void:
 	var age: float=span-life
 	var sweep: float=clampf(age/.35,0,1)
 	var alpha: float=minf(1.0,life/.4)
+	if small:
+		_draw_small(age,sweep,alpha)
+		return
 	var band_width: float=1280*sweep
 	draw_rect(Rect2(640-band_width/2,250,band_width,170),Color(band,.82*alpha))
 	draw_rect(Rect2(640-band_width/2,250,band_width,3),Color(stroke_colour,.7*alpha))
@@ -68,3 +74,18 @@ func _draw() -> void:
 		var title_width: float=font.get_string_size(subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,size_title).x
 		var fade: float=clampf((age-.8)/.4,0,1)*alpha
 		draw_string(font,Vector2(640-title_width/2,396),subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,size_title,Color(title_colour,fade))
+## Name and epithet on a narrow band that opens from the middle.
+func _draw_small(age: float,sweep: float,alpha: float) -> void:
+	var font: Font=ThemeDB.fallback_font
+	var name_text: String=display_name.to_upper()
+	var wide: float=maxf(font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,32).x+110.0,460.0)*sweep
+	var top: float=178.0
+	draw_rect(Rect2(640-wide/2,top,wide,78),Color(band,.8*alpha))
+	for y in [top,top+76]: draw_rect(Rect2(640-wide/2,y,wide,2),Color(stroke_colour,.85*alpha))
+	if sweep<1: return
+	var shown: String=name_text.substr(0,int(ceil(name_text.length()*clampf((age-.35)/.35,0,1))))
+	var x: float=640-font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,32).x/2
+	draw_string(font,Vector2(x+2,top+42),shown,HORIZONTAL_ALIGNMENT_LEFT,-1,32,Color(0,0,0,.7*alpha))
+	draw_string(font,Vector2(x,top+40),shown,HORIZONTAL_ALIGNMENT_LEFT,-1,32,Color(name_colour,alpha))
+	var title_width: float=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+	draw_string(font,Vector2(640-title_width/2,top+65),title,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color(title_colour,clampf((age-.6)/.3,0,1)*alpha))

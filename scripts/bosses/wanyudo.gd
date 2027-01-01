@@ -28,6 +28,8 @@ func recovery_time(name: String) -> float:
 func parryable(name: String) -> bool:
 	return name=="roll"
 
+func heavy(name: String) -> bool: return name=="roll"
+
 func attack_sound(name: String) -> String:
 	return {"roll":"heavy_swing","bounce":"pounce","flame_ring":"fire_burst","inferno":"fire_burst"}[name]
 
@@ -113,4 +115,4 @@ func on_phase(index: int) -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"roll":["reach","area"],"bounce":["reach","anti_air"],"flame_ring":["close","area"],"inferno":["area","finisher"]}.get(name,[])
+	return {"roll":["reach","area"],"bounce":["reach","anti_air"],"flame_ring":["close","area"],"inferno":["area","finisher","opener"]}.get(name,[])

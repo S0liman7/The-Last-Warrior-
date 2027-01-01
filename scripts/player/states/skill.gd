@@ -18,12 +18,12 @@ func enter(_previous: String,_data: Dictionary) -> void:
 func _throw() -> void:
 	var p=player
 	thrown=true
-	p.spend_ki(p.skill_ki_cost)
+	p.pay("spirit_slash")
 	var slash=SLASH.new()
 	slash.direction=p.facing
 	slash.speed=speed
 	slash.lifetime=lifetime
-	slash.damage=damage
+	slash.damage=p.power(damage)
 	slash.source=p
 	slash.position=p.position+Vector2(p.facing*26,-30)
 	p.get_parent().add_child(slash)

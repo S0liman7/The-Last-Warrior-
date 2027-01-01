@@ -9,6 +9,7 @@ var deflected: bool = false
 
 func _ready() -> void:
 	add_to_group("projectiles")
+	add_to_group("blades")
 	if wave: style = "wave"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var collider := CollisionShape2D.new()
@@ -36,6 +37,20 @@ func _physics_process(delta: float) -> void:
 	if life > 7:
 		queue_free()
 
+## His blade can cut an arrow or a ghost light out of the air; a wave along the ground it cannot.
+func crossable() -> bool:
+	return style!="wave" and not deflected and not is_queued_for_deletion()
+
+func box() -> Rect2:
+	return Rect2(global_position-Vector2(9,9),Vector2(18,18))
+
+func cut_down() -> void:
+	var fx=get_parent().get("fx")
+	if fx!=null:
+		if style=="orb": fx.burst(position,Color("a3d8b2"),9,130)
+		else: fx.halves(position,motion.normalized(),Color("d8f1ff") if style=="ice_arrow" else Color("e0bd84"),16.0)
+	queue_free()
+
 func on_parried(_by: Node) -> void:
 	deflected = true
 	motion = -motion*1.35
@@ -46,7 +61,7 @@ func on_parried(_by: Node) -> void:
 	set_deferred("collision_mask",17)
 
 func _on_area(area: Area2D) -> void:
-	if not area is DeliveryHurtbox: return
+	if not area is DeliveryHurtbox or is_queued_for_deletion(): return
 	if deflected:
 		if area.collision_layer & 16:
 			var hit:=HitData.make(1,Vector2(signf(motion.x),0),null,false)
@@ -58,25 +73,11 @@ func _on_area(area: Area2D) -> void:
 	if outcome != HitData.Result.PARRIED:
 		queue_free()
 
+## Painted by tools/generate_missile_art.gd: one cell for every direction, golden after a parry.
 func _draw() -> void:
 	if style in ["arrow","ice_arrow"]:
-		# A shaft, a head and fletching, pointing along the flight.
-		var ice: bool = style=="ice_arrow"
-		draw_set_transform(Vector2.ZERO,motion.angle())
-		if ice: draw_rect(Rect2(-26,-2,22,4),Color(.75,.92,1,.25))
-		draw_rect(Rect2(-12,-1,22,2),Color("cfe9fb") if ice else Color("8a6a3c"))
-		draw_colored_polygon(PackedVector2Array([Vector2(10,-3),Vector2(16,0),Vector2(10,3)]),Color("ffffff") if ice else Color("c9ccd3"))
-		draw_colored_polygon(PackedVector2Array([Vector2(-12,-1),Vector2(-16,-4),Vector2(-9,-1)]),Color("e9e1cf"))
-		draw_colored_polygon(PackedVector2Array([Vector2(-12,1),Vector2(-16,4),Vector2(-9,1)]),Color("e9e1cf"))
-		if deflected: draw_rect(Rect2(-14,-3,30,6),Color(1,.95,.7,.35))
-		draw_set_transform(Vector2.ZERO)
-		return
-	var color := Color("efbd83") if wave else Color("a3d8b2")
-	if deflected: color = Color("fff1c2")
-	DeliveryArt.glow(self,Vector2.ZERO,color,35,.16)
-	if wave:
-		DeliveryArt.line_polygon(self,PackedVector2Array([Vector2(-22,10),Vector2(-12,-1),Vector2(-5,-15),Vector2(2,-8),Vector2(10,-20),Vector2(20,10)]),Color("c68b65"),color)
-	else:
-		draw_circle(Vector2.ZERO,7,color)
-		draw_circle(Vector2(-2,-2),3,Color("f1f0cf"))
-		draw_line(Vector2.ZERO,-motion.normalized()*22,Color(color,.35),4,true)
+		var back: Vector2=-motion.normalized()
+		draw_line(back*18,back*34,Color(.75,.92,1,.4) if style=="ice_arrow" else Color(1,1,1,.22),2)
+		BlowArt.aimed(self,style,motion,Vector2.ZERO,1 if deflected else 0)
+	elif style=="wave": BlowArt.draw(self,"stone_low",int(life*13.0),Vector2(0,11),signf(motion.x))
+	else: BlowArt.draw(self,"foxfire",int(life*13.0),Vector2.ZERO,1.0,Color(1.4,1.2,.9) if deflected else Color.WHITE)

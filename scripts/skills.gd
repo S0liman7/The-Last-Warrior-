@@ -18,10 +18,10 @@ const TABLE: Dictionary={
 		"text":"Dash once while you are in the air, straight through a blow. It returns when you land or touch a wall.",
 		"word":"\"Do not wait for the ground to save you.\""},
 	"falling_cut":{"name":"Falling Cut","keys":"{down} + {attack} in the air",
-		"text":"Drop blade first. Striking a foe, or even spikes, throws you back up with your second jump and air dash ready again.",
+		"text":"Drop blade first. The first strike cuts deepest. Striking a foe, or even spikes, throws you back up with your second jump and air dash ready again.",
 		"word":"\"Fall like a hawk, and rise from what you strike.\""},
 	"healing_breath":{"name":"Healing Breath","keys":"hold {down} + {skill}",
-		"text":"Kneel and breathe until a health seal returns. A blow breaks the breath, so find a quiet moment.",
+		"text":"Kneel and breathe until a health seal returns. You have only a few breaths until the next shrine, and foes will not let you kneel in peace.",
 		"word":"\"A long road is walked one breath at a time.\""},
 	"rising_cut":{"name":"Rising Cut","keys":"{up} + {attack}",
 		"text":"Leap up behind the blade and throw a foe into the air, where your cuts hold it up. It works once in each jump, too.",
@@ -71,7 +71,7 @@ static func from_stone(id: String) -> bool:
 ## The skills whose stones stand in a room.
 static func stones_in(room_id: String) -> Array[String]:
 	var found: Array[String]=[]
-	for object: Array in RoninWorld.all_rooms().get(room_id,{}).get("objects",[]):
+	for object: Array in RoninWorld.room(room_id).get("objects",[]):
 		if object[0]=="stone": found.append(str(object[2]))
 	return found
 
@@ -104,8 +104,11 @@ const ICONS: Dictionary={
 
 ## Draws a skill's icon around a point; `size` is the width of its 16 x 16 grid on screen.
 static func draw_icon(canvas: CanvasItem,id: String,at: Vector2,size: float,colour: Color) -> void:
+	draw_strokes(canvas,ICONS.get(id,[]),at,size,colour)
+
+static func draw_strokes(canvas: CanvasItem,strokes: Array,at: Vector2,size: float,colour: Color) -> void:
 	var scale: float=size/16.0
-	for stroke: Array in ICONS.get(id,[]):
+	for stroke: Array in strokes:
 		var points:=PackedVector2Array()
 		for k in range(1,stroke.size(),2): points.append(at+Vector2(stroke[k],stroke[k+1])*scale)
 		canvas.draw_polyline(points,colour,maxf(1.0,float(stroke[0])*scale))

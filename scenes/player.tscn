@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/player_effects.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/player/scarf.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/player/state_machine.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/player/combat_feel.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/player/states/idle.gd" id="s1"]
 [ext_resource type="Script" path="res://scripts/player/states/run.gd" id="s2"]
 [ext_resource type="Script" path="res://scripts/player/states/jump.gd" id="s3"]
@@ -26,6 +27,7 @@
 [ext_resource type="Script" path="res://scripts/player/states/heal.gd" id="s16"]
 [ext_resource type="Script" path="res://scripts/player/states/ground_slam.gd" id="s17"]
 [ext_resource type="Script" path="res://scripts/player/states/glide.gd" id="s18"]
+[ext_resource type="Script" path="res://scripts/player/states/art.gd" id="s19"]
 
 [sub_resource type="CapsuleShape2D" id="Body"]
 radius = 12.0
@@ -49,6 +51,7 @@ shape = SubResource("Body")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2")
+invulnerability = 1.3
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 8
@@ -63,6 +66,10 @@ shape = SubResource("Hurt")
 [node name="Katana" type="Area2D" parent="."]
 script = ExtResource("4")
 target_mask = 16
+meets_blades = true
+
+[node name="CombatFeel" type="Node" parent="."]
+script = ExtResource("9")
 
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("7")
@@ -120,6 +127,9 @@ script = ExtResource("s17")
 
 [node name="Glide" type="Node" parent="StateMachine"]
 script = ExtResource("s18")
+
+[node name="Art" type="Node" parent="StateMachine"]
+script = ExtResource("s19")
 
 [node name="Scarf" type="Node2D" parent="."]
 script = ExtResource("8")

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_pl3nh"]
+
+[resource]
+script = ExtResource("1_pl3nh")
+id = "okon"
+display_name = "Okon"
+palette = PackedColorArray(0.95686275, 0.9372549, 0.9019608, 1, 0.72156864, 0.19607843, 0.18039216, 1, 0.9411765, 0.78039217, 0.5411765, 1, 0.7882353, 0.5411765, 0.29803923, 1, 0.9843137, 0.96862745, 0.93333334, 1, 0.56078434, 0.84705883, 1, 1)
+palette_names = PackedStringArray("robe", "skirt", "fur", "fur_shade", "mask", "fire")
+outline = Color(0.078431375, 0.039215688, 0.078431375, 1)
+signature = Color(0.49803922, 0.8156863, 1, 1)
+slash = Color(0.6509804, 0.8862745, 1, 1)
+spark = Color(0.8745098, 0.9607843, 1, 1)
+vfx = Color(0.7882353, 0.627451, 1, 1)
+afterimage = Color(0.56078434, 0.84705883, 1, 1)
+dissolve_edge = Color(0.7882353, 0.627451, 1, 1)
+phase_signatures = PackedColorArray()
+frame_style = "fox"
+card_band = Color(0.07058824, 0.03137255, 0.10980392, 1)
+card_name = Color(1, 0.9647059, 0.93333334, 1)
+card_stroke = Color(0.72156864, 0.19607843, 0.18039216, 1)
+card_title = Color(0.62352943, 0.8627451, 1, 1)
+intro_pose = "unfold"
+taunt = "sleeve"
+taunt_seconds = 1.2
+fighting_style = "A fox in the dress of a shrine maiden: she pounces through her red gates, lets blue fires circle and fly, and stabs with nine tails out of the ground."

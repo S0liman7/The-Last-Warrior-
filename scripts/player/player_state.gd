@@ -23,6 +23,7 @@ func try_actions(airborne: bool) -> bool:
 		machine.change("Parry")
 		return true
 	if p.wants("skill") and _ki_move("skill",_skill_move(airborne)): return true
+	if p.wants("art") and _secret_art(airborne): return true
 	if p.wants("heavy") and _ki_move("heavy",_heavy_move(airborne)): return true
 	if p.wants("attack"):
 		machine.change(_cut_for(airborne))
@@ -47,6 +48,10 @@ func _heavy_move(airborne: bool) -> String:
 func _ki_move(action: String,state: String) -> bool:
 	var p=player
 	if state.is_empty(): return false
+	if state=="Heal" and p.breaths<=0:
+		p.take(action)
+		p.deny_breath()
+		return false
 	if p.ki<p.ki_costs()[KI_NAMES[state]]:
 		# Up may still make a skill press a cheaper move (the kunai), so that answer waits a moment.
 		if action=="skill" and p.aim_undecided(action): return false
@@ -55,6 +60,21 @@ func _ki_move(action: String,state: String) -> bool:
 		return false
 	p.take(action)
 	machine.change(state)
+	return true
+
+## The art button: the secret art he wears for this direction. The press waits a moment in case up or
+## down is still coming, and an art that needs the ground waits for it while he falls.
+func _secret_art(airborne: bool) -> bool:
+	var p=player
+	if p.aim_undecided("art"): return false
+	var art: String=Progress.worn_art(RoninArts.slot(p.aim_of("art")))
+	var state: PlayerState=machine.get_state("Art")
+	if art.is_empty() or (airborne and state.needs_ground(art)) or not state.ready_for(art): return false
+	p.take("art")
+	if p.ki<p.ki_costs()[art]:
+		p.deny_ki()
+		return false
+	machine.change("Art",{"art":art})
 	return true
 
 ## The attack button: up leaps into a Rising Cut (once per jump), down in the air drops into a

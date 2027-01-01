@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/okon.tres" id="1_cw21u"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_5pa2a"]
+
+[resource]
+script = ExtResource("2_5pa2a")
+id = "okon"
+display_name = "Okon"
+title = "The Nine-Tailed Fox"
+phase_message = "All nine tails unfold, and every one of them burns."
+accent = Color(0.56078434, 0.84705883, 1, 1)
+identity = ExtResource("1_cw21u")
+health_points = 62
+intro_seconds = 2.2
+defeat_seconds = 2.1
+body_size = Vector2(38, 84)
+body_center = Vector2(0, -42)
+hurt_size = Vector2(46, 90)
+hurt_center = Vector2(0, -45)
+weight = 2.2
+strings = Array[int]([2, 3, 3])
+opening_seconds = 2.0

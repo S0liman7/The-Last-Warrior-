@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/raitaro.tres" id="1_tmvcx"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_q7sm8"]
+
+[resource]
+script = ExtResource("2_q7sm8")
+id = "raitaro"
+display_name = "Raitarō"
+title = "The Child of Thunder"
+phase_message = "He beats all his drums at once. The storm comes down."
+accent = Color(1, 0.8862745, 0.47843137, 1)
+identity = ExtResource("1_tmvcx")
+health_points = 70
+intro_seconds = 2.2
+defeat_seconds = 2.1
+body_size = Vector2(54, 60)
+body_center = Vector2(0, -30)
+hurt_size = Vector2(66, 70)
+hurt_center = Vector2(0, -35)
+weight = 2.4
+flying = true
+hover = 158.0
+strings = Array[int]([2, 3, 2])
+opening_seconds = 2.1
+rest_height = 6.0

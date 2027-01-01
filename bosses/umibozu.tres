@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/umibozu.tres" id="1_xupkg"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_oa1ja"]
+
+[resource]
+script = ExtResource("2_oa1ja")
+id = "umibozu"
+display_name = "Umibōzu"
+title = "The Monk of the Black Sea"
+phase_message = "The sea rises to its knees."
+accent = Color(0.43529412, 0.6901961, 0.8784314, 1)
+identity = ExtResource("1_xupkg")
+health_points = 70
+intro_seconds = 2.2
+defeat_seconds = 2.6
+body_size = Vector2(92, 132)
+body_center = Vector2(0, -66)
+hurt_size = Vector2(104, 140)
+hurt_center = Vector2(0, -70)
+weight = 9.0
+strings = Array[int]([2, 2, 3])
+opening_seconds = 2.2

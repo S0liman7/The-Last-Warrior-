@@ -265,7 +265,7 @@ func run() -> void:
 	await frames(1)
 	check(p.fsm.state_name=="Hurt" and p.velocity.x<0 and p.visual.animation==&"hurt","A hit knocks the ronin back in the Hurt state")
 	var flickered:=false
-	for i in 30:
+	for i in 60:
 		await process_frame
 		if p.visual.modulate.a<1: flickered=true
 	check(flickered and p.health.immune_left>0,"Invulnerability after a hit is shown by a flicker")

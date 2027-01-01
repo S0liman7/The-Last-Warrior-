@@ -8,30 +8,52 @@ signal announcement(text: String)
 signal impact(strength: float)
 ## A light camera shake with no rumble (an ogre's footfalls).
 signal tremor(strength: float)
+## An ambush closes the road, and opens it again once every wave has fallen.
+signal ambush_began(id: String)
+signal ambush_won(id: String)
+## A named foe has seen the ronin; has let him go; has fallen, with a letter on him.
+signal champion_met(champion: Node)
+signal champion_left(champion: Node)
+signal champion_fallen(who: String,at: Vector2)
 const TERRAIN := preload("res://scripts/terrain.gd")
 const WORLD_FX := preload("res://scripts/world_fx.gd")
 const CRUMBLE:=preload("res://scripts/world/crumble_platform.gd")
 const ENEMY_SPORE=preload("res://scripts/enemy_spore.gd")
 const SAMURAI_ENEMY:=preload("res://scenes/enemy_samurai.tscn")
+const CHAMPION:=preload("res://scenes/champion.tscn")
 const OBJECT := preload("res://scenes/interactable.tscn")
 const MOVING := preload("res://scenes/moving_platform.tscn")
 const PROJECTILE := preload("res://scenes/projectile.tscn")
 const BOSS_HAZARD:=preload("res://scripts/boss_hazard.gd")
 const BOSS_ATTACK:=preload("res://scripts/bosses/boss_attack.gd")
+const NIGHT_ATTACK:=preload("res://scripts/bosses/night_attack.gd")
 const BRIDE_LANTERN:=preload("res://scripts/bosses/bride_lantern.gd")
-const BOSS_ATTACK_KINDS: Array[String]=["kunai","shockwave","falling","spikes","wisp","blast","breath","smoke","fire"]
+const BOSS_ATTACK_KINDS: Array[String]=["kunai","shockwave","falling","spikes","wisp","blast","breath","smoke","fire","shout"]
 ## The five guardians and the five side-area mini-bosses, by the boss_id of their arenas.
 const BOSS_SCENES: Dictionary={"kagemaru":preload("res://scenes/bosses/kagemaru.tscn"),"tetsu_oni":preload("res://scenes/bosses/tetsu_oni.tscn"),
 	"chochin":preload("res://scenes/bosses/chochin.tscn"),"yukiko":preload("res://scenes/bosses/yukiko.tscn"),"kurogane":preload("res://scenes/bosses/kurogane.tscn"),
 	"jorogumo":preload("res://scenes/bosses/jorogumo.tscn"),"karasu_tengu":preload("res://scenes/bosses/karasu_tengu.tscn"),"kappa":preload("res://scenes/bosses/kappa.tscn"),
-	"kamaitachi":preload("res://scenes/bosses/kamaitachi.tscn"),"wanyudo":preload("res://scenes/bosses/wanyudo.tscn")}
+	"kamaitachi":preload("res://scenes/bosses/kamaitachi.tscn"),"wanyudo":preload("res://scenes/bosses/wanyudo.tscn"),"kage":preload("res://scenes/bosses/kage.tscn")}
+const LAKE:=preload("res://scripts/world/mirror_lake.gd")
 const BREAKABLE:=preload("res://scripts/world/breakable_wall.gd")
+const GATES:=preload("res://scripts/world/room_gates.gd")
 const AMBIENT_LIFE:=preload("res://scripts/world/ambient_life.gd")
+## Small plants at his feet, and the traces he leaves.
+const UNDERGROWTH:=preload("res://scripts/world/undergrowth.gd")
+const TRACES:=preload("res://scripts/world/traces.gd")
+## How strongly the grass gives way under him: standing, and at a run.
+const TREAD:=Vector2(.45,1.0)
+const CAVE:=preload("res://scripts/world/hidden_cave.gd")
+## The moving parts of the road (see RoadTrap), by the name a room's "traps" list uses.
+const TRAPS: Dictionary={"log":preload("res://scripts/world/traps/swinging_log.gd"),"spring":preload("res://scripts/world/traps/spring.gd"),
+	"dart":preload("res://scripts/world/traps/dart_mask.gd"),"bell":preload("res://scripts/world/traps/gate_bell.gd"),"gate":preload("res://scripts/world/traps/bell_gate.gd"),
+	"jet":preload("res://scripts/world/traps/fire_jet.gd"),"lantern":preload("res://scripts/world/traps/drifting_lantern.gd"),"wisp":preload("res://scripts/world/traps/will_o_wisp.gd"),
+	"icicle":preload("res://scripts/world/traps/icicle.gd"),"updraft":preload("res://scripts/world/traps/updraft.gd"),"rising_fire":preload("res://scripts/world/traps/rising_fire.gd"),
+	"ambush":preload("res://scripts/world/traps/ambush.gd")}
 ## The arena's walkable span between its two gates.
 const ARENA_LEFT: float=364.0
 const ARENA_RIGHT: float=1700.0
 ## The arena gates: 250 px of lattice, and above it a seal of talismans that nobody can leap over.
-const GATE_TOP: float=390.0
 ## Gates and room borders reach this high, and give no hold to climb by (the "sealed" group).
 const SKY: float=-1200.0
 ## Physics layer of the invisible floor only guardians stand on (over collapsed floor).
@@ -44,12 +66,19 @@ var moving: Array[AnimatableBody2D] = []
 var arena_gates: Array[Node] = []
 var boss: Node2D
 var encounter: bool = false
+## The named foe of this room, until he has fallen (RoninQuests.CHAMPIONS).
+var champion: Node2D
 var fx: Node2D
+## Exits, barriers and spikes as they are seen (see room_gates.gd).
+var gates: Node2D
 var palette: Dictionary
 ## Floor pieces a guardian can bring down (the keep summit).
 var collapsible: Array[Node]=[]
 ## A guardian's wind (Yukiko's blizzard): push in px/s and seconds left.
 var arena_wind: float=0.0
+## Columns of rising air ([rectangle, px/s]), and the traps placed so far.
+var updrafts: Array=[]
+var traps: Array[Node2D]=[]
 var arena_wind_left: float=0.0
 ## Clock of the breeze, and the shader that bends the grass with it.
 var air_time: float=0.0
@@ -57,9 +86,10 @@ var grass:=ShaderMaterial.new()
 
 func build(room_id: String) -> void:
 	id = room_id
-	data = RoninWorld.all_rooms()[id]
+	data = RoninWorld.room(id)
 	room_size = data.size
-	palette = RoninWorld.region(data.region)
+	var beyond: bool=data.get("view","open")=="mirror"
+	palette = RoninWorld.palette_of(data.region,data.get("view","open"))
 	grass.shader=preload("res://art/grass.gdshader")
 	# Decorative dust, sparks and notes live and die with their room.
 	fx = Node2D.new()
@@ -70,7 +100,23 @@ func build(room_id: String) -> void:
 	details.data=data
 	details.seed_value=id.hash()
 	details.z_index=-2
+	# At night a cool light lies over everything that was built for the day.
+	var tint: Color=palette.get("tint",Color.WHITE)
+	details.modulate=tint
 	add_child(details)
+	gates = Node2D.new()
+	gates.name = "Gates"
+	gates.set_script(GATES)
+	gates.data = data
+	gates.modulate = tint
+	add_child(gates)
+	var growth:=Node2D.new()
+	growth.name="Undergrowth"
+	growth.set_script(UNDERGROWTH)
+	growth.data=data
+	growth.seed_value=id.hash()
+	growth.modulate=tint
+	add_child(growth)
 	var icy: Array=data.get("ice",[])
 	for index in data.platforms.size():
 		var rect: Rect2 = data.platforms[index]
@@ -80,11 +126,36 @@ func build(room_id: String) -> void:
 		terrain.dimensions = rect.size
 		terrain.region = data.region
 		terrain.decoration_seed = index*7919+id.hash()
-		terrain.interior = data.get("view","open")=="interior"
+		terrain.interior = data.get("view","open") in ["interior","quiet_inn"]
+		terrain.modulate = tint
+		terrain.ledge = data.get("ledges",[]).has(rect)
+		terrain.inner = data.get("inner",[]).has(rect)
+		terrain.glass = beyond
 		terrain.grass_material = grass
+		terrain.neighbours = data.platforms+data.get("caves",[])
 		terrain.icy =icy.any(func(ice: Rect2) -> bool: return absf(ice.position.y-rect.position.y)<4 and ice.position.x<rect.end.x and ice.end.x>rect.position.x)
 		terrain.ice_spans = icy.filter(func(ice: Rect2) -> bool: return absf(ice.position.y-rect.position.y)<4 and ice.position.x<rect.end.x and ice.end.x>rect.position.x)
 		add_child(terrain)
+	var traces:=Node2D.new()
+	traces.name="Traces"
+	traces.set_script(TRACES)
+	traces.data=data
+	traces.modulate=tint
+	add_child(traces)
+	if beyond:
+		var lake:=Node2D.new()
+		lake.name="Lake"
+		lake.set_script(LAKE)
+		lake.width=room_size.x
+		add_child(lake)
+	for rect: Rect2 in data.get("caves",[]):
+		# Behind this piece of cliff there is a cave.
+		var cave:=Node2D.new()
+		cave.set_script(CAVE)
+		cave.position=rect.position
+		cave.dimensions=rect.size
+		cave.region=data.region
+		add_child(cave)
 	for rect: Rect2 in data.get("crumble",[]):
 		var floor_piece:=StaticBody2D.new()
 		floor_piece.set_script(CRUMBLE)
@@ -120,6 +191,9 @@ func build(room_id: String) -> void:
 		boss_floor.collision_layer=BOSS_FLOOR_LAYER
 	for spec in data.enemies:
 		spawn_enemy(spec[0],spec[1])
+	var post: Array=data.get("champion",[])
+	if post.size()>1 and not Progress.flags.has("bounty_"+str(post[0])): spawn_champion(post[0],post[1])
+	for spec in data.get("traps",[]): place_trap(spec[0],spec[1],spec[2] if spec.size()>2 else {})
 	for spec in data.get("walls",[]):
 		# Cracked walls closing an alcove; a broken one stays broken.
 		if not Progress.flags.has("wall_"+str(spec[1])): _breakable(spec[0],spec[1],spec[2],true)
@@ -150,8 +224,10 @@ func build(room_id: String) -> void:
 			if body.has_method("hazard_return"): body.call_deferred("hazard_return"))
 		add_child(hazard)
 	var boss_id: String=data.get("boss_id","")
-	if BOSS_SCENES.has(boss_id) and not Progress.flags.has(boss_id+"_defeated"):
-		boss = BOSS_SCENES[boss_id].instantiate()
+	var yokai: String="res://scenes/bosses/%s.tscn" % boss_id
+	if (BOSS_SCENES.has(boss_id) or RoninArts.YOKAI.has(boss_id) and ResourceLoader.exists(yokai)) and not Progress.flags.has(boss_id+"_defeated"):
+		# (The ten of the night parade are only loaded behind their own gates.)
+		boss = BOSS_SCENES[boss_id].instantiate() if BOSS_SCENES.has(boss_id) else load(yokai).instantiate()
 		boss.position = Vector2(1120,640-boss.profile.hover)
 		boss.projectile_requested.connect(spawn_projectile)
 		boss.hazard_requested.connect(spawn_boss_hazard)
@@ -162,16 +238,59 @@ func build(room_id: String) -> void:
 		arena_gates.append(_sealed(1700))
 	# Back and forward boundaries exist beyond the transition strips.
 	for x in [-45.0,room_size.x+15]: _wall(Rect2(x,SKY,30,room_size.y+300-SKY)).add_to_group("sealed")
-	queue_redraw()
+	if data.get("dark",false):
+		for item in data.get("decor",[]):
+			if item[0]=="lantern_post": _light(self,item[1]+Vector2(0,-84),1.3)
+		# (Once the ronin is here as well, with his own faint glow.)
+		set_darkness.call_deferred(true)
+	gates.queue_redraw()
 
 func _spawn_object(spec: Array) -> Node2D:
 	var object = OBJECT.instantiate()
 	object.kind = spec[0]
 	object.position = spec[1]
 	object.id = spec[2]
+	object.land = SceneryArt.land_of(data)
 	objects.append(object)
 	add_child(object)
+	if data.get("dark",false) and spec[0] in ["checkpoint","seal","door","sign"]: _light(object,Vector2(0,-46),1.5 if spec[0]!="sign" else .9)
 	return object
+
+func place_trap(kind: String,at: Vector2,options: Dictionary={}) -> Node2D:
+	var trap: RoadTrap=TRAPS[kind].new()
+	trap.kind=kind
+	trap.position=at
+	trap.options=options
+	trap.region=int(data.region)
+	trap.land=SceneryArt.land_of(data)
+	trap.room=self
+	traps.append(trap)
+	add_child(trap)
+	if data.get("dark",false) and kind in ["lantern","wisp"]: _light(trap,Vector2.ZERO,1.7 if kind=="lantern" else .9,Color(1,.72,.38) if kind=="lantern" else Color(.5,.95,1))
+	return trap
+
+## In a dark room whatever burns gives real light.
+func _light(on: Node2D,at: Vector2,size: float,colour: Color=Color(1,.78,.46)) -> void:
+	if glow_picture==null: glow_picture=BRIDE_LANTERN._glow_texture()
+	var light:=PointLight2D.new()
+	light.name="Glow"
+	light.texture=glow_picture
+	light.texture_scale=size
+	light.color=colour
+	light.energy=1.15
+	light.position=at
+	on.add_child(light)
+
+## A bell of this name has rung: its gates open for a while.
+func open_gates(gate: String,seconds: float) -> void:
+	for trap in traps:
+		if trap.kind=="gate" and str(trap.opt("gate","a"))==gate: trap.open(seconds)
+
+## Closes the road with a wall nobody can climb (an ambush).
+func seal_road(rect: Rect2) -> StaticBody2D:
+	var wall:=_wall(rect)
+	wall.add_to_group("sealed")
+	return wall
 
 func _breakable(rect: Rect2,wall_id: String,style: String,solid: bool) -> Node:
 	var wall:=StaticBody2D.new()
@@ -187,12 +306,31 @@ func _breakable(rect: Rect2,wall_id: String,style: String,solid: bool) -> Node:
 func spawn_enemy(kind: String,at: Vector2) -> Node:
 	var enemy=SAMURAI_ENEMY.instantiate()
 	enemy.profile=load("res://enemies/"+kind+".tres")
+	return _place_enemy(enemy,at)
+
+func _place_enemy(enemy: Node,at: Vector2) -> Node:
 	enemy.position = at
 	enemy.projectile_requested.connect(spawn_projectile)
 	enemy.hazard_requested.connect(spawn_enemy_hazard)
 	enemy.shot_requested.connect(spawn_shot)
 	add_child(enemy)
 	return enemy
+
+## One of the five thieves, at his post.
+func spawn_champion(who: String,at: Vector2) -> Node:
+	champion=CHAMPION.instantiate()
+	champion.prepare(who)
+	champion.met.connect(func(foe: Node) -> void:
+		Sound.music("boss")
+		champion_met.emit(foe))
+	champion.let_go.connect(func(foe: Node) -> void:
+		Sound.music(palette.music)
+		champion_left.emit(foe))
+	champion.beaten.connect(func(foe: Node) -> void:
+		Progress.set_flag("bounty_"+foe.who)
+		Sound.music(palette.music)
+		champion_fallen.emit(foe.who,foe.position))
+	return _place_enemy(champion,at)
 
 ## An arena gate: a wall from the floor to the sky that cannot be climbed.
 func _sealed(x: float) -> StaticBody2D:
@@ -217,6 +355,7 @@ func exit_locked() -> bool:
 	# The far exit of an arena stays shut while its guardian stands.
 	return is_instance_valid(boss) and not boss.health.dead
 
+var glow_picture: Texture2D
 var darkness: CanvasModulate
 var dark_light: PointLight2D
 
@@ -260,6 +399,12 @@ func wind_at(at: Vector2) -> float:
 		if rect.has_point(at): return float(zone[1])+push
 	return push
 
+## How fast the air rises at a point (px/s); only an open umbrella feels it.
+func lift_at(at: Vector2) -> float:
+	for column in updrafts:
+		if column[0].has_point(at): return column[1]
+	return 0.0
+
 ## The same wind for everything that is only drawn (banners, flags, reeds, grass, bamboo): the
 ## push above plus a light breeze whose gusts travel through the room. It never moves a body.
 func air_at(at: Vector2) -> float:
@@ -293,6 +438,7 @@ func _process(delta: float) -> void:
 	var ronin=get_tree().get_first_node_in_group("player")
 	grass.set_shader_parameter("clock",air_time)
 	grass.set_shader_parameter("air",air_at(ronin.position if is_instance_valid(ronin) else Vector2.ZERO))
+	if is_instance_valid(ronin): grass.set_shader_parameter("walker",Vector3(ronin.global_position.x,ronin.global_position.y,lerpf(TREAD.x,TREAD.y,minf(1.0,absf(ronin.velocity.x)/300.0))))
 
 func _physics_process(delta: float) -> void:
 	arena_wind_left=maxf(0.0,arena_wind_left-delta)
@@ -306,7 +452,7 @@ func _physics_process(delta: float) -> void:
 			boss.awaken()
 			boss_started.emit()
 			Sound.play("gate_close",-6)
-			queue_redraw()
+			gates.queue_redraw()
 
 func _on_boss_defeated() -> void:
 	Progress.set_flag(data.boss_id+"_defeated")
@@ -315,9 +461,9 @@ func _on_boss_defeated() -> void:
 	for wall in arena_gates:
 		wall.queue_free()
 	arena_gates.clear()
-	Sound.music(palette.music)
+	Sound.music(palette.get("after",palette.music))
 	boss_won.emit()
-	queue_redraw()
+	gates.queue_redraw()
 
 func clear_boss_dangers() -> void:
 	for child in get_children():
@@ -333,7 +479,8 @@ func spawn_boss_hazard(spec: Dictionary) -> void:
 	if get_tree().get_nodes_in_group("boss_dangers").size()>=24: return
 	var effect:=Area2D.new()
 	# The guardians' attacks; the older marked hazards remain for generic kinds.
-	effect.set_script(BOSS_ATTACK if spec.get("kind","") in BOSS_ATTACK_KINDS else BOSS_HAZARD)
+	var what: String=spec.get("kind","")
+	effect.set_script(BOSS_ATTACK if what in BOSS_ATTACK_KINDS else NIGHT_ATTACK if what in NIGHT_ATTACK.NIGHT_KINDS else BOSS_HAZARD)
 	effect.spec=spec
 	effect.position=spec.at
 	add_child(effect)
@@ -414,76 +561,9 @@ func nearest_object(at: Vector2) -> Node2D:
 		if object.kind=="charm" and (Progress.flags.has(object.id) or _walled_off(at,object.position)): continue
 		if object.kind=="collectible" and Progress.keepsakes.has(object.id):
 			continue
+		if object.is_hidden(): continue
 		var d: float = at.distance_to(object.position)
 		if d < distance:
 			distance = d
 			nearest = object
 	return nearest
-
-func _draw() -> void:
-	if data.is_empty():
-		return
-	var dark: Color=palette.dark
-	var light: Color=palette.edge
-	for rect in data.spikes:
-		_draw_hazard_strip(rect)
-	# Each exit is framed by a pair of weathered posts with a hanging paper charm, or by a torii.
-	for side in [0,1]:
-		var gate: Rect2=Scenery.exit_gate(data,side)
-		if not gate.has_area() or Scenery.torii_in(data,gate): continue
-		var x: float=gate.get_center().x
-		var floor_y: float=gate.end.y
-		draw_rect(Rect2(x-46,floor_y-128,10,128),dark)
-		draw_rect(Rect2(x+36,floor_y-128,10,128),dark)
-		draw_rect(Rect2(x-56,floor_y-136,112,10),Color(palette.trim,.9))
-		draw_rect(Rect2(x-6,floor_y-126,12,26),Color(palette.edge,.75))
-	for wall in arena_gates:
-		var shape_node: CollisionShape2D=wall.get_child(0)
-		var x: float=shape_node.position.x
-		_draw_lattice(x-12,GATE_TOP,640)
-		_draw_seal(x)
-
-## Above the gate: a thread of light with paper talismans, fading into the sky.
-func _draw_seal(x: float) -> void:
-	for k in 13:
-		var y: float=GATE_TOP-26-k*44
-		var fade: float=1.0-k/13.0
-		draw_line(Vector2(x,y+22),Vector2(x,y-22),Color(palette.accent,.34*fade),2.0)
-		if k%2: continue
-		draw_rect(Rect2(x-5,y-10,10,20),Color(.95,.91,.81,.75*fade))
-		draw_rect(Rect2(x-3,y-6,6,3),Color(.72,.22,.17,.8*fade))
-		draw_rect(Rect2(x-1,y-2,2,8),Color(.72,.22,.17,.8*fade))
-
-func _draw_lattice(x: float,top: float,bottom: float) -> void:
-	# A wooden arena gate bound with rope and paper talismans.
-	var wood: Color=palette.trim.darkened(.25)
-	draw_rect(Rect2(x-4,top-14,32,bottom-top+14),Color(palette.dark,.6))
-	for offset in [0,10,20]:
-		draw_rect(Rect2(x+offset-2,top,6,bottom-top),wood)
-	for y in range(int(top)+20,int(bottom),46):
-		draw_rect(Rect2(x-4,y,32,5),wood.darkened(.2))
-	draw_rect(Rect2(x-8,top-16,40,8),palette.trim)
-	for i in 3:
-		draw_rect(Rect2(x+2+i*9,top+40+i*70,7,20),Color("f1e7cf"))
-		draw_rect(Rect2(x+3+i*9,top+44+i*70,5,3),Color("b8392c"))
-
-func _draw_hazard_strip(rect: Rect2) -> void:
-	# Sharpened bamboo, iron spikes, thorny reeds, icicles or embers, by region.
-	var top: float=rect.position.y-3
-	match data.region:
-		0:
-			for x in range(int(rect.position.x),int(rect.end.x),12):
-				draw_colored_polygon(PackedVector2Array([Vector2(x,rect.end.y),Vector2(x+5,top-6),Vector2(x+10,rect.end.y)]),palette.trim)
-				draw_rect(Rect2(x+4,top+2,2,6),palette.edge)
-		3:
-			for x in range(int(rect.position.x),int(rect.end.x),10):
-				draw_colored_polygon(PackedVector2Array([Vector2(x,rect.end.y),Vector2(x+5,top-8),Vector2(x+10,rect.end.y)]),Color("cfe9fb"))
-		4:
-			draw_rect(Rect2(rect.position.x,rect.position.y+4,rect.size.x,rect.size.y-4),Color("2a1210"))
-			for x in range(int(rect.position.x),int(rect.end.x),14):
-				var flick: float=sin(Time.get_ticks_msec()*.012+x)*3
-				draw_colored_polygon(PackedVector2Array([Vector2(x,rect.end.y),Vector2(x+7,top-8+flick),Vector2(x+14,rect.end.y)]),Color("ff7a1f"))
-				draw_colored_polygon(PackedVector2Array([Vector2(x+3,rect.end.y),Vector2(x+7,top+flick),Vector2(x+11,rect.end.y)]),Color("ffd27a"))
-		_:
-			for x in range(int(rect.position.x),int(rect.end.x),14):
-				draw_colored_polygon(PackedVector2Array([Vector2(x,rect.end.y),Vector2(x+7,top-4),Vector2(x+14,rect.end.y)]),Color("8b8f99"))

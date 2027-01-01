@@ -1,8 +1,8 @@
 extends SamuraiBoss
 ## Kagemaru, the Bamboo Shadow. A ninja in Kurogane's service.
 ## Phase 1: a spread of three kunai, a dash slash across the clearing, and a vanish into the
-## bamboo that brings him out behind the ronin. Phase 2 (half health): two shadow clones (only
-## the real one casts a ground shadow) and smoke bombs that hide the clearing.
+## bamboo that brings him out behind the ronin. Phase 2 (half health): five kunai instead of three,
+## two shadow clones (only the real one casts a ground shadow) and smoke bombs that hide the clearing.
 const CLONE:=preload("res://scripts/bosses/shadow_clone.gd")
 @export var kunai_speed: float=430.0
 @export var dash_speed: float=900.0
@@ -26,11 +26,14 @@ func recovery_time(name: String) -> float:
 func parryable(name: String) -> bool:
 	return name in ["dash_slash","ambush"]
 
+## His dash is a lesson at first; once he fights in earnest it costs two seals.
+func heavy(name: String) -> bool: return name=="dash_slash" and phase>0
+
 func attack_sound(name: String) -> String:
 	return {"kunai":"kunai","dash_slash":"dash","vanish":"smoke","ambush":"katana_2","clones":"smoke","smoke":"smoke"}[name]
 
 func warning(name: String) -> String:
-	return {"kunai":"Kagemaru fans three kunai. Parry one back, or slip between them.",
+	return {"kunai":"Kagemaru fans his kunai. Parry one back, or slip between them.",
 		"dash_slash":"He sinks low, blade back: the dash will cross the whole clearing.",
 		"vanish":"Smoke! He is gone into the bamboo.",
 		"ambush":"Behind you! The blade is already rising.",
@@ -53,7 +56,7 @@ func begin_attack(name: String) -> void:
 		"kunai":
 			var from: Vector2=position+Vector2(facing*18,-38)
 			var aim: Vector2=(player.position+Vector2(0,-28)-from).normalized()
-			for spread in [-.2,0.0,.2]:
+			for spread: float in ([-.36,-.18,0.0,.18,.36] if phase>0 else [-.2,0.0,.2]):
 				emit_hazard({"kind":"kunai","at":from,"warning":0.0,"duration":1.4,"size":Vector2(18,8),"velocity":aim.rotated(spread)*kunai_speed,"parryable":true})
 		"dash_slash":
 			velocity.x=facing*dash_speed
@@ -132,13 +135,16 @@ func on_death() -> void:
 		if is_instance_valid(clone): clone.vanish()
 	clones.clear()
 
+## Out of breath, he cannot keep his shadows.
+func on_rest() -> void: on_death()
+
 func abort_encounter() -> void:
 	super()
 	on_death()
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"kunai":["ranged"],"dash_slash":["reach"],"vanish":["reach","counter"],"clones":["ranged","area","finisher"],"smoke":["area"]}.get(name,[])
+	return {"kunai":["ranged"],"dash_slash":["reach"],"vanish":["reach","counter"],"clones":["ranged","area","finisher","opener"],"smoke":["area","opener"]}.get(name,[])
 
 ## Attacks that follow another at once.
 func chains() -> Dictionary:

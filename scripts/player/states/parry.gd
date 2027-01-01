@@ -27,7 +27,7 @@ func enter(_previous: String,_data: Dictionary) -> void:
 	Sound.play("parry_whiff",-12)
 
 func parrying() -> bool:
-	return elapsed<=window
+	return elapsed<=window+player.omamori.parry_window
 
 func deflect(hit: HitData) -> void:
 	var p=player

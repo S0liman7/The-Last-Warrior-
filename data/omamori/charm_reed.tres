@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Omamori" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/omamori.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Long Reed"
+cost = 2
+text = "Your blade reaches a quarter further."
+cloth = Color(0.4353, 0.5608, 0.2275, 1)
+reach = 1.25

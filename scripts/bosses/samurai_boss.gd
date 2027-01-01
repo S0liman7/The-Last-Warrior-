@@ -1,9 +1,10 @@
 class_name SamuraiBoss
 extends CharacterBody2D
-## Shared lifecycle of the five guardians. An intro (name card and camera pan, handled by Main
-## when the room reports the encounter), telegraphed attacks (0.4-0.8 s of warning), phases at
-## health thresholds, a stagger meter that parries and heavy blows fill (full: a free-hit
-## window), and a death sequence. Each guardian script supplies its attacks.
+## Shared lifecycle of the guardians. An intro (name card and camera pan, handled by Main when the
+## room reports the encounter), telegraphed attacks (0.4-0.8 s of warning) in strings of two or
+## three with a clear opening after each string, phases at health thresholds, a stagger meter that
+## parries and heavy blows fill (full: a free-hit window), and a death sequence. Each guardian
+## script supplies its attacks; its profile (bosses/<id>.tres) holds its rhythm.
 signal defeated
 signal intro_finished
 signal projectile_requested(at: Vector2,motion: Vector2,wave: bool)
@@ -11,6 +12,7 @@ signal hazard_requested(spec: Dictionary)
 signal attack_announced(text: String)
 signal phase_changed(index: int)
 signal staggered
+signal last_stand_began
 @export var profile: BossProfile
 @export_group("Stagger")
 @export var stagger_max: float=100.0
@@ -20,6 +22,19 @@ signal staggered
 @export var parry_stagger: float=34.0
 ## Stagger lost per second while it is not being hit.
 @export var stagger_decay: float=5.0
+## The push when its blade is crossed by the ronin's (px/s, divided by the weight in the profile).
+@export var clash_push: float=420.0
+@export_group("Rhythm")
+## After the last attack of a string, whatever still runs or flies gets at most this long to spend
+## itself; then it is put out and the opening begins (seconds).
+@export var settle_seconds: float=.8
+## A parry breaks the string: the opening comes at once, and lasts this much longer (seconds).
+@export var parry_opening: float=.5
+## How fast a guardian that flies sinks into its opening, and climbs out of it (px/s).
+@export var climb_speed: float=300.0
+## Share of a blow's stagger that counts during the opening. It stands open already: it is shaken by
+## parries and by cuts made while it fights, not by those made while it catches its breath.
+@export_range(0.0,1.0) var rest_stagger: float=.25
 @export_group("Phases")
 ## Health fractions at which the next phase begins, highest first.
 @export var phase_thresholds: Array[float]=[0.5]
@@ -38,6 +53,24 @@ signal staggered
 @export var rhythm_bonus: float=3.0
 ## Attacks tagged "finisher" (a guardian's big moves) need this many others in between.
 @export var finisher_gap: int=4
+@export_group("Last stand")
+## Below this share of its health a guardian fights with everything it has left: quicker, and with
+## breath for more attacks in every string. (Never on the Traveller's path.)
+@export_range(0.0,1.0) var last_stand_at: float=.25
+@export var last_stand_tempo: float=.88
+## Attacks added to each of its strings in the last stand.
+@export var last_stand_extra: int=1
+## Each time it has been brought to its knees, its balance needs this much more to break again.
+@export var stagger_growth: float=25.0
+@export_group("Shout")
+## Whoever stays on its head is thrown off. It remembers a strike from above for this long; how many
+## it puts up with is a matter of the path (RoninPath, "head").
+@export var shout_memory: float=5.0
+## How long it draws breath (the warning), and how long the shout lasts (seconds).
+@export var shout_warning: float=.55
+@export var shout_seconds: float=.14
+## How far it carries beyond its body (px).
+@export var shout_reach: float=100.0
 ## What the guardian has noticed about the ronin, each 0..1, fading if he stops doing it:
 ## parry (he parries its attacks), dash (he dashes through them), far (he keeps his distance),
 ## air (he fights from the air), press (he keeps cutting at close range).
@@ -68,8 +101,21 @@ var pattern_index: int=0
 var vanished: bool=false
 ## Telegraph and recovery times are multiplied by this (an enraged guardian is quicker).
 var tempo: float=1.0
+## The same from the path the player has chosen (RoninPath), and the attacks that path adds to every
+## string.
+var pace: float=1.0
+var string_extra: int=0
+var last_stand: bool=false
 var extra_recovery: float=0.0
+## Attacks still to come in this string (0: the next one begins a new string).
+var string_left: int=0
+## Strings begun so far: they take the lengths in the profile in turn.
+var strings_begun: int=0
+## True during the opening: the string is over and it stands there, out of breath.
+var resting: bool=false
 var death_angle: float=0.0
+## The push of the last cut (px/s): it shifts a guardian by a few pixels, whatever it is doing.
+var shove: float=0.0
 ## Lines spoken before the fight, if any (Main shows them before the name card).
 var pre_dialogue: Array[String]=[]
 ## Seconds left of the taunt (one of its blows landed, or the ronin fell). Purely visual: the
@@ -77,6 +123,10 @@ var pre_dialogue: Array[String]=[]
 var taunt_left: float=0.0
 ## Taunts played so far (read by the tests).
 var taunts: int=0
+## When it was struck from above lately, and its shouts so far.
+var head_strikes: Array[float]=[]
+var shouts: int=0
+var ember_clock: float=0.0
 
 # Compatibility with the room, the HUD and older fixtures.
 var phase_two: bool:
@@ -88,7 +138,9 @@ func _ready() -> void:
 	add_to_group("boss")
 	# Every duel against the same guardian starts from the same dice, so fights replay alike.
 	tactics_rng.seed=hash(profile.id)
-	health.configure(profile.health_points)
+	health.configure(RoninPath.boss_health(profile.health_points,Progress.path()))
+	pace=float(RoninPath.info(Progress.path()).boss_pace)
+	string_extra=int(RoninPath.info(Progress.path()).string)
 	var shape: RectangleShape2D=$CollisionShape2D.shape.duplicate()
 	shape.size=profile.body_size
 	$CollisionShape2D.shape=shape
@@ -101,6 +153,10 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_die)
 	strike.damage=1
+	var mark:=Node2D.new()
+	mark.name="HeavyMark"
+	mark.set_script(preload("res://scripts/bosses/heavy_mark.gd"))
+	add_child(mark)
 
 func _set_hurt(enabled: bool) -> void:
 	$Hurtbox.collision_layer=16 if enabled else 0
@@ -122,6 +178,8 @@ func end_attack(_name: String) -> void: pass
 func step_recover(delta: float) -> void: velocity.x=move_toward(velocity.x,0,2400*delta)
 func step_idle(delta: float) -> void: velocity.x=move_toward(velocity.x,0,2400*delta)
 func parryable(_name: String) -> bool: return true
+## Its heavy blows cost two health seals; a red mark hangs over it while it winds one up.
+func heavy(_name: String) -> bool: return false
 func warning(_name: String) -> String: return "Watch the warning, then strike while it recovers."
 func on_phase(_index: int) -> void: pass
 func flying() -> bool: return profile.flying
@@ -129,7 +187,8 @@ func defeat_seconds() -> float: return profile.defeat_seconds
 ## What each attack is good for, used to pick the next one: "close" (needs the ronin near),
 ## "reach" (closes a gap), "ranged" (from afar), "area" (covers ground, cannot be parried away),
 ## "anti_air" (catches a jumping ronin), "counter" (punishes a ronin who keeps cutting),
-## "finisher" (a big move that needs a few others in between).
+## "finisher" (a big move that needs a few others in between), "opener" (it only sets something
+## going for the attack after it, so it never ends a string).
 func attack_tags(_name: String) -> Array: return []
 ## Attacks that must follow another at once: {first: second} (vanish, then the ambush).
 func chains() -> Dictionary: return {}
@@ -187,10 +246,34 @@ func accepts_directional_hit(_direction: Vector2) -> bool: return true
 ## Standing in a guard that answers frontal blows.
 func guarding() -> bool: return false
 
+## Whether the harder ways of fighting are on (everywhere but on the Traveller's path).
+func fierce() -> bool: return bool(RoninPath.info(Progress.path()).brace)
+
+## Between two attacks a guardian has its eyes on the ronin: it knocks a thrown blade out of the air.
+## While it winds up, strikes, reels or stands open, the kunai finds its mark.
+func turns_aside(_hit: HitData) -> bool:
+	if not active or vanished or not fierce(): return false
+	if state!="idle" and (state!="recover" or resting): return false
+	Sound.play("guard_block",-9,1.25)
+	var r=room()
+	if is_instance_valid(r) and r.get("fx")!=null: r.fx.burst(position+profile.body_center+Vector2(facing*profile.body_size.x*.5,0),spark_colour(),6,150)
+	return true
+
+## Everything that makes it quicker or slower: its phase, the path, and its last stand.
+func quickness() -> float:
+	return tempo*pace*(last_stand_tempo if last_stand else 1.0)
+
+## True while the ronin kneels for a Healing Breath in front of a guardian that will not wait.
+func ronin_kneels() -> bool:
+	return fierce() and is_instance_valid(player) and player.has_method("kneeling") and player.kneeling()
+
 func _face_player() -> void:
 	if is_instance_valid(player) and absf(player.position.x-position.x)>4: facing=1 if player.position.x>position.x else -1
 
 func _choose() -> void:
+	if string_left<=0:
+		string_left=string_length()
+		strings_begun+=1
 	var sequence: Array=attacks()
 	var follow: String=str(chains().get(action,""))
 	if not follow.is_empty() and sequence.has(follow) and not history.is_empty() and history[-1]==action:
@@ -200,6 +283,7 @@ func _choose() -> void:
 		action=pick_attack(sequence)
 	else:
 		action=sequence[pattern_index%sequence.size()]
+	string_left-=1
 	pattern_index+=1
 	history.append(action)
 	if history.size()>6: history.pop_front()
@@ -212,6 +296,12 @@ func _choose() -> void:
 	begin_telegraph(action)
 	attack_announced.emit(warning(action))
 	sfx("warning",-12)
+
+## How many attacks the string that begins now has: the number in its profile, what the path adds, and
+## one more in its last stand.
+func string_length() -> int:
+	var length: int=profile.strings[strings_begun%profile.strings.size()] if not profile.strings.is_empty() else 1
+	return length+string_extra+(last_stand_extra if last_stand else 0)
 
 ## Weighs every attack of the phase (attack_weight()) and draws one. Attacks that only come as a
 ## follow-up (the ambush after the vanish) are never drawn on their own.
@@ -243,6 +333,8 @@ func attack_weight(name: String,distance: float) -> float:
 	# The designed rhythm stays the likeliest: the attack that comes next in the list is favoured;
 	# what the guardian has learned only bends it.
 	if name==sequence[pattern_index%sequence.size()]: weight*=rhythm_bonus
+	# The last attack of a string is a blow of its own, never a move that only prepares another.
+	if string_left==1 and (tags.has("opener") or chains().has(name)): return 0.0
 	# Its big moves come back only after a few others.
 	if tags.has("finisher") and history.has(name) and history.size()-1-history.rfind(name)<finisher_gap: return 0.0
 	# Reading the ronin bends the choice, never more than twice either way: the distance first...
@@ -259,6 +351,8 @@ func attack_weight(name: String,distance: float) -> float:
 	if not parryable(name): bonus+=.5*habits.parry
 	lean*=1.0+minf(bonus,.8)
 	if name==last_parried: lean*=.5
+	# Kneeling in front of a guardian calls for the attack that gets there first.
+	if ronin_kneels(): lean*=1.7 if tags.has("reach") or tags.has("ranged") else .7
 	weight*=clampf(lean,.4,2.0)
 	# Variety: rarely twice in a row, never three times.
 	if not history.is_empty() and history[-1]==name: weight*=.3
@@ -289,11 +383,18 @@ func ronin_whiffed(reach: float) -> bool:
 
 func current_telegraph() -> float:
 	# Every warning lasts between 0.4 and 0.8 seconds, even when the guardian is enraged.
-	return clampf(telegraph_time(action)*tempo,.4,.8)
+	return clampf(telegraph_time(action)*quickness(),.4,.8)
 
 func _physics_process(delta: float) -> void:
 	if state=="aborted": return
 	taunt_left=maxf(0.0,taunt_left-delta)
+	if last_stand and active and not vanished:
+		# Its strength burns away in sparks.
+		ember_clock-=delta
+		if ember_clock<=0:
+			ember_clock=.16
+			var r=room()
+			if is_instance_valid(r) and r.get("fx")!=null: r.fx.burst(position+profile.body_center+Vector2(randf_range(-14,14),0),signature(),1,70)
 	# Always the ronin of the "player" group, never a stale reference.
 	var found=get_tree().get_first_node_in_group("player")
 	if found!=null and state!="dormant": player=found
@@ -321,17 +422,20 @@ func _physics_process(delta: float) -> void:
 		return
 	if since_hit>1.2: stagger=maxf(0.0,stagger-stagger_decay*delta)
 	_learn(delta)
+	if not head_strikes.is_empty(): _look_up()
 	match state:
 		"idle":
 			step_idle(delta)
 			# A cut that misses close by is answered sooner (the warning still comes in full).
 			if ronin_whiffed(170.0): clock+=delta*1.5
-			if clock>=idle_seconds*tempo: _choose()
+			if ronin_kneels(): clock+=delta*2.0
+			if clock>=idle_seconds*quickness(): _choose()
 		"telegraph":
 			step_telegraph(delta)
 			if clock>=current_telegraph():
 				state="attack"
 				clock=0
+				strike.damage=RoninPath.blow(heavy(action),Progress.path())
 				begin_attack(action)
 				Sound.play(attack_sound(action),-7)
 				# The controller feels every guardian attack as it is released.
@@ -342,19 +446,10 @@ func _physics_process(delta: float) -> void:
 				strike.disable()
 				end_attack(action)
 				state="recover"
+				resting=false
 				clock=0
 		"recover":
-			step_recover(delta)
-			# A ronin who dashes through to its back is followed with the eyes at once.
-			var side: float=signf(player.position.x-position.x)
-			if side!=0.0 and _side!=0.0 and side!=_side: _face_player()
-			_side=side
-			if clock>=recovery_time(action)*tempo+extra_recovery:
-				if phase_pending>phase:
-					_begin_phase(phase_pending)
-				else:
-					state="idle"
-					clock=0
+			_recover(delta)
 		"staggered":
 			velocity.x=move_toward(velocity.x,0,1800*delta)
 			if clock>=stagger_time:
@@ -369,10 +464,88 @@ func _physics_process(delta: float) -> void:
 				state="idle"
 				clock=0
 	if not flying(): velocity.y=minf(780,velocity.y+1450*delta)
+	if shove!=0.0:
+		move_and_collide(Vector2(shove*delta,0))
+		shove=move_toward(shove,0.0,1600.0*delta)
 	move_and_slide()
 	position.x=clampf(position.x,arena_left,arena_right)
 
+# --- The rhythm: two or three attacks, then an opening ----------------------------------------------
+## After an attack. Inside a string it only catches its balance and goes on; after the last attack it
+## stands open.
+func _recover(delta: float) -> void:
+	if resting: step_rest(delta)
+	else: step_recover(delta)
+	# A ronin who dashes through to its back is followed with the eyes at once.
+	var side: float=signf(player.position.x-position.x)
+	if side!=0.0 and _side!=0.0 and side!=_side: _face_player()
+	_side=side
+	var pause: float=profile.opening_seconds*pace if resting else recovery_time(action)*quickness()*profile.link_share
+	if clock<pause+extra_recovery: return
+	if phase_pending>phase:
+		_begin_phase(phase_pending)
+	elif resting:
+		state="idle"
+		resting=false
+		clock=0
+	elif string_left>0:
+		# On to the next attack, once the marks of this one have struck. A blow that landed is worth a
+		# taunt first.
+		if taunt_left<=0.0 and in_position() and not _dangers_left(false): _choose()
+	elif clock>=settle_seconds or not _dangers_left(true):
+		_open(profile.display_name+" is out of breath. Cut now, or heal.")
+
+## The opening begins: it lowers its weapon, and nothing it left behind may hurt him any more.
+func _open(words: String) -> void:
+	string_left=0
+	state="recover"
+	resting=true
+	clock=0
+	_put_out()
+	on_rest()
+	sfx("rest",-9)
+	attack_announced.emit(words)
+
+## A parry breaks the string: the opening comes at once.
+func break_string() -> void:
+	end_attack(action)
+	extra_recovery=parry_opening
+	_open("Parried! "+profile.display_name+" is open. Cut now, or heal.")
+
+## The opening: it stands where it is; a guardian that flies sinks within reach of a cut.
+func step_rest(delta: float) -> void:
+	velocity.x=move_toward(velocity.x,0,2400*delta)
+	if flying(): velocity.y=clampf((floor_y-profile.rest_height-position.y)*8.0,-climb_speed,climb_speed)
+
+## What else its string left behind (clones, wind, pillars) goes when the opening begins.
+func on_rest() -> void: pass
+
+## Ready for the next attack of the string (a flyer that came down climbs back first).
+func in_position() -> bool: return true
+
+## A flyer on its way to `goal`: it drifts there, and climbs fast while it is still low.
+func hover_to(goal: Vector2,drift: float,delta: float) -> void:
+	var low: bool=position.y>goal.y+40.0
+	velocity=velocity.lerp((goal-position).limit_length(climb_speed if low else drift),minf(1.0,delta*(6.0 if low else 3.0)))
+
+## Marks of its attacks that have not struck yet; with `running`, also whatever still burns or flies.
+## (A blade that was parried back at it is no danger to the ronin.)
+func _dangers_left(running: bool) -> bool:
+	for danger in get_tree().get_nodes_in_group("boss_dangers"):
+		if danger.cancelled or danger.get("deflected")==true: continue
+		if danger.age<danger.warning_seconds or (running and danger.is_dangerous()): return true
+	return false
+
+func _put_out() -> void:
+	var r=room()
+	for danger in get_tree().get_nodes_in_group("boss_dangers"):
+		if danger.cancelled or danger.get("deflected")==true: continue
+		if is_instance_valid(r) and r.get("fx")!=null: r.fx.burst(danger.position+Vector2(0,-8),Color("8d8794"),4,50)
+		danger.cancel()
+
 func _begin_phase(index: int) -> void:
+	string_left=0
+	resting=false
 	phase=index
 	phase_pending=index
 	state="phase_shift"
@@ -395,9 +568,13 @@ func add_stagger(amount: float) -> void:
 	if stagger>=stagger_max: _enter_stagger()
 
 func _enter_stagger() -> void:
+	string_left=0
+	resting=false
 	state="staggered"
 	clock=0
 	stagger=0.0
+	# Brought down once, it is on its guard: the next time takes more.
+	if fierce(): stagger_max+=stagger_growth
 	strike.disable()
 	if vanished: _set_hurt(true)
 	vanished=false
@@ -415,16 +592,26 @@ func on_parried(_by: Node) -> void:
 	if not active or health.dead or state!="attack" or not parryable(action): return
 	strike.disable()
 	add_stagger(parry_stagger)
-	if state=="attack":
-		state="recover"
-		clock=0
-		extra_recovery=.5
-		end_attack(action)
+	if state=="attack": break_string()
 	_sparks(10,190)
+
+## Only an attack that a parry can turn is a blade that his cut can meet.
+func swings_blade() -> bool:
+	return active and state=="attack" and parryable(action)
+
+## The swing was turned aside. The guardian loses nothing but that swing: no wound, no stagger.
+func on_clash(by: Node2D) -> void:
+	shove=(1.0 if position.x>=by.position.x else -1.0)*clash_push/profile.weight
+	_sparks(8,190)
 
 func on_hit(hit: HitData) -> void:
 	since_hit=0.0
-	add_stagger(hit.stagger)
+	shove=hit.direction.x*hit.knockback/profile.weight
+	add_stagger(hit.stagger*(rest_stagger if resting else 1.0))
+	# Struck from above again and again, it learns to look up.
+	if hit.from_above:
+		habits.air=minf(1.0,habits.air+.25)
+		head_strikes.append(age)
 	if hit.chill>0:
 		# A Frozen Cut does not hold a guardian; it only bites deeper into its balance.
 		var r=room()
@@ -434,8 +621,19 @@ func _on_damaged(_amount: int,_direction: Vector2) -> void:
 	var fraction: float=float(health.current)/float(health.maximum)
 	for index in phase_thresholds.size():
 		if fraction<=phase_thresholds[index] and phase_pending<index+1: phase_pending=index+1
+	if not last_stand and not health.dead and fraction<=last_stand_at and bool(RoninPath.info(Progress.path()).last_stand): _make_last_stand()
 	sfx("hit",-12)
 	if not health.dead: _sparks(6,150)
+
+func _make_last_stand() -> void:
+	last_stand=true
+	sfx("phase",-9)
+	attack_announced.emit(profile.display_name+" makes a last stand.")
+	last_stand_began.emit()
+	var r=room()
+	if is_instance_valid(r) and r.get("fx")!=null:
+		r.fx.ring(position+profile.body_center,signature(),120,.6)
+		r.fx.burst(position+profile.body_center,spark_colour(),18,240)
 
 func _sparks(amount: int,speed: float) -> void:
 	var r=room()
@@ -469,6 +667,23 @@ func abort_encounter() -> void:
 	velocity=Vector2.ZERO
 	strike.disable()
 	_set_hurt(false)
+
+# --- The shout -------------------------------------------------------------------------------
+## Every Falling Cut throws the ronin up again. Without an answer to it a guardian could be beaten from
+## above by somebody who never looks at what it does. So it draws breath, a sign is painted over its head
+## stroke by stroke, and with the last stroke it shouts: whoever is still near is thrown off.
+## Out of breath, reeling or out of sight it cannot; then it does so as soon as it can.
+func _look_up() -> void:
+	head_strikes=head_strikes.filter(func(at: float) -> bool: return age-at<shout_memory)
+	var patience: int=int(RoninPath.info(Progress.path()).head)
+	if patience<=0 or head_strikes.size()<patience: return
+	if resting or vanished or state in ["staggered","phase_shift"]: return
+	head_strikes.clear()
+	shouts+=1
+	var reach: float=maxf(profile.body_size.x,profile.body_size.y)+shout_reach*2.0
+	emit_hazard({"kind":"shout","at":position+profile.body_center,"warning":shout_warning,"duration":shout_seconds,"size":Vector2(reach,reach)})
+	attack_announced.emit(profile.display_name+" draws breath to shout. Get off its head!")
+	sfx("warning",-6)
 
 # --- Helpers for the guardians -------------------------------------------------------------
 func emit_hazard(spec: Dictionary) -> void:

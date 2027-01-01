@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_qlvpu"]
+
+[resource]
+script = ExtResource("1_qlvpu")
+id = "bunbuku"
+display_name = "Bunbuku"
+palette = PackedColorArray(0.5411765, 0.3529412, 0.20392157, 1, 0.8156863, 0.64705884, 0.43137255, 1, 0.29411766, 0.2784314, 0.30588236, 1, 0.49411765, 0.47058824, 0.50980395, 1, 0.91764706, 0.8509804, 0.6901961, 1, 0.41568628, 0.627451, 0.23529412, 1)
+palette_names = PackedStringArray("fur", "fur_light", "iron", "iron_light", "belly", "leaf")
+outline = Color(0.07058824, 0.047058824, 0.03137255, 1)
+signature = Color(0.9411765, 0.627451, 0.2901961, 1)
+slash = Color(1, 0.7254902, 0.41568628, 1)
+spark = Color(1, 0.8509804, 0.627451, 1)
+vfx = Color(0.93333334, 0.95686275, 0.9647059, 1)
+afterimage = Color(0.9411765, 0.627451, 0.2901961, 1)
+dissolve_edge = Color(1, 0.8117647, 0.5411765, 1)
+phase_signatures = PackedColorArray()
+frame_style = "kettle"
+card_band = Color(0.07058824, 0.043137256, 0.02745098, 1)
+card_name = Color(1, 0.94509804, 0.85490197, 1)
+card_stroke = Color(0.84705883, 0.47843137, 0.19607843, 1)
+card_title = Color(1, 0.8117647, 0.5411765, 1)
+intro_pose = "drum"
+taunt = "belly"
+fighting_style = "A tanuki who lives in an iron tea kettle: he rolls and bounces off the walls, blows steam, throws his lid like a disc and shuts himself in when he is pressed."

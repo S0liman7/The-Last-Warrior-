@@ -13,7 +13,18 @@ const GUARDIAN_FALLEN: Dictionary = {
 	"karasu_tengu":"The tengu bows, and flies off into the clouds.",
 	"kappa":"The kappa slips back into its pool, still bowing.",
 	"kamaitachi":"The wind dies down in the gorge.",
-	"wanyudo":"The burning wheel crumbles into ash."}
+	"wanyudo":"The burning wheel crumbles into ash.",
+	"kage":"The water lies still again.",
+	"bunbuku":"The kettle cools down. Somewhere a monk will find it, and make tea.",
+	"okon":"Nine fires go out, one after the other. The last one winks.",
+	"raitaro":"The cloud drifts away without him. His father is waiting.",
+	"omukade":"A hundred legs stop, one by one. It takes a while.",
+	"umibozu":"The sea is only a sea again. You can see the ground.",
+	"oroku":"The inn is quiet now. It really is.",
+	"iwao":"The ape sits down in the snow and lets you pass.",
+	"mochizuki":"Somebody is in the moon again.",
+	"gashadokuro":"The bones lie down. You stay until the last one is still.",
+	"nurarihyon":"The last lantern is out. The parade goes home before the sun comes up."}
 ## What a mini-boss leaves behind (see Progress.REWARD_FROM_BOSS).
 const REWARD_LESSONS: Dictionary = {
 	"seal":["SEAL OF ENDURANCE · +1 HEALTH SEAL","Its strength passes to you: one more health seal, already filled."],
@@ -28,6 +39,8 @@ var playing: bool = false
 var busy: bool = false
 var transition_cooldown: float = 0
 var shake: float = 0
+## The upper limit of the view (px), see _hold_view().
+var view_top: float = 0.0
 ## A short push of the camera that settles back: toward a landed cut, away from a blow taken.
 var kick := Vector2.ZERO
 ## Real seconds of hit-stop left; Engine.time_scale stays low until it runs out.
@@ -40,6 +53,8 @@ var gate_notice: bool = false
 var beacon_position := Vector2(1100,640)
 var quitting: bool = false
 var touched_terminal: Node2D
+## The path picked for a new journey; it counts from the moment that journey begins.
+var chosen_path: String = ""
 var retry_room: String = ""
 var retry_streak: int = 0
 ## Region of the previous room; a change shows the region's title card.
@@ -47,8 +62,19 @@ var last_region: int = -1
 ## The intro's camera pan toward a guardian and back.
 var camera_tween: Tween
 const CAMERA_HOME := Vector2(0,-140)
+## In a duel the view keeps to the ground: the floor stays this far down the screen (px), as when he
+## stands on it. So both fighters are always in sight, and the health bar lies in the earth below them.
+## Only somebody who climbs this near to the upper edge pulls the view up with him.
+const DUEL_FLOOR: float=500.0
+const DUEL_HEADROOM: float=130.0
+## How fast the view settles there, and lets go again (px/s).
+const DUEL_VIEW_SPEED: float=420.0
 ## Guardians whose pre-fight words were already heard this session (not repeated on a retry).
 var heard_dialogue: Array[String] = []
+## What happens when the conversation on screen is closed (a gift changes hands).
+var after_words: Callable
+## The shrine he has just rested at: from there he can walk the old roads (see _roads_open()).
+var rested_at: Node2D
 
 func _ready() -> void:
 	get_tree().auto_accept_quit=false
@@ -93,19 +119,29 @@ func show_title() -> void:
 	foreground.view_kind = "open"
 	foreground.wind = 0
 	ui.boss_visible(false)
+	after_words=Callable()
 	ui.title()
 	Sound.music("bamboo")
 	Sound.ambience("forest",-33)
 
 func _on_command(action: String) -> void:
+	if action.begins_with("travel:"):
+		travel(action.trim_prefix("travel:"))
+		return
 	match action:
-		"new":
+		"new": ui.path_menu()
+		"path_traveller","path_ronin","path_master":
+			chosen_path=action.trim_prefix("path_")
 			if FileAccess.file_exists(Progress.save_path): ui.confirm_new()
 			else: begin_new()
 		"new_confirm": begin_new()
+		"path_next":
+			Progress.set_setting("path",RoninPath.next(Progress.path()))
+			ui.settings_menu(ui.return_to_pause,"path")
 		"continue":
 			if Progress.load_game():
 				await begin_session(Progress.checkpoint_room,Progress.checkpoint_position)
+				_tell_of_the_parade()
 			else:
 				ui.title()
 				ui.toast("The save could not be read. You can begin a new journey.",8)
@@ -132,6 +168,17 @@ func _on_command(action: String) -> void:
 		"settings_pause": ui.settings_menu(true)
 		"skills": ui.skills_menu()
 		"back_pause_skills": ui.pause_menu(rush_status(),"skills")
+		"arts": ui.arts_menu(not _foe_near())
+		"back_pause_arts": ui.pause_menu(rush_status(),"arts")
+		"faces": ui.faces_menu()
+		"back_pause_faces": ui.pause_menu(rush_status(),"faces")
+		"omamori": ui.omamori_menu(player.cords(),_shrine_here()!=null,true)
+		"back_pause_omamori": ui.pause_menu(rush_status(),"omamori")
+		"roads": ui.travel_menu(room_id,known_shrines())
+		"journal": ui.journal_menu("back_pause_journal")
+		"journal_map": ui.journal_menu("back_map")
+		"back_pause_journal": ui.pause_menu(rush_status(),"journal")
+		"back_map": ui.map_menu(room_id,"journal")
 		"controls_title": ui.controls_menu(false)
 		"controls_pause": ui.controls_menu(true)
 		"back_title": show_title()
@@ -180,6 +227,8 @@ func quit_game() -> void:
 	get_tree().quit()
 
 func begin_new() -> void:
+	if not chosen_path.is_empty(): Progress.set_setting("path",chosen_path)
+	chosen_path=""
 	Progress.new_adventure()
 	await begin_session(RoninWorld.START_ROOM,RoninWorld.START_POSITION)
 	get_tree().paused=true
@@ -197,12 +246,15 @@ func begin_session(id: String, at: Vector2) -> void:
 	player.hit_confirmed.connect(_on_hit_confirmed)
 	player.hit_stop.connect(_hit_stop)
 	player.parried.connect(_on_player_parried)
+	player.rang.connect(_on_player_rang)
+	player.clashed.connect(_on_player_clashed)
 	player.damaged.connect(_on_player_damaged)
 	player.jumped.connect(func() -> void: room.fx.dust(player.position,0,3,.7))
 	player.dashed.connect(_on_player_dashed)
 	player.scuffed.connect(func(direction: float,strength: float) -> void: room.fx.dust(player.position,-direction,2+int(strength*3.0),strength*.9))
 	player.landed.connect(_on_player_landed)
 	player.ki_short.connect(func() -> void: ui.stamp_art.deny())
+	player.breath_short.connect(_on_breath_short)
 	player.slammed.connect(_on_player_slammed)
 	player.healed.connect(_on_player_healed)
 	ui.set_ki_costs(player.ki_costs())
@@ -222,6 +274,16 @@ func begin_session(id: String, at: Vector2) -> void:
 	apply_look()
 	if Progress.completed and not Progress.rush:
 		ui.toast("The road is quiet now. The letter rests beneath the cherry tree.",7)
+
+## Older journeys passed the night gates before their lanterns burned: whoever goes on beyond the first
+## one without having beaten anybody behind them hears where to look.
+func _tell_of_the_parade() -> void:
+	if RoninArts.beaten_count(Progress)>0 or not Progress.checkpoints.has("bamboo_grove"): return
+	# (Two short lines: the name of the land passes just below them.)
+	var news: String="The Night Parade walks: its lanterns are on your map (%s)." % Controls.label("map")
+	# Whoever has finished the road on the gentlest path may not know that there are others.
+	if Progress.completed and Progress.path()==RoninPath.ORDER[0]: news+="\nYou walk the %s's path, the gentlest of three. The others are in Settings." % RoninPath.info(Progress.path()).name
+	ui.toast(news,9)
 
 ## Where "Map your controller" returns to, with a word about what happened.
 func _leave_pad_map(message: String) -> void:
@@ -279,12 +341,21 @@ func resume() -> void:
 	# The press that closed a menu or conversation must not also jump, dash or swing.
 	if is_instance_valid(player): player.action_block=.1
 	ui.dismiss()
+	if after_words.is_valid():
+		var next: Callable=after_words
+		after_words=Callable()
+		next.call()
 
 func _sync_health() -> void:
-	# The relaxed route can be switched while paused, and mini-bosses add seals and Ki; the
-	# ronin's maximums follow at once.
+	# The path can be changed while paused; mini-bosses, letters and some omamori add seals, Ki or
+	# breaths. The ronin's maximums follow at once.
 	if not playing or not is_instance_valid(player) or player.health==null or player.health.dead: return
 	player.max_ki=Progress.max_ki()
+	ui.set_ki_costs(player.ki_costs())
+	var most: int=Progress.max_breaths()
+	if most!=player.breath_limit:
+		player.breaths=clampi(player.breaths+maxi(0,most-player.breath_limit),0,most)
+		player.breath_limit=most
 	var wanted: int=Progress.max_health()
 	if player.health.maximum==wanted: return
 	var gained: int=maxi(0,wanted-player.health.maximum)
@@ -292,14 +363,20 @@ func _sync_health() -> void:
 	player.health.current=clampi(player.health.current+gained,1,wanted)
 	player.health.changed.emit(player.health.current,wanted)
 
+## His seals, his Ki and the name of the room in the corners of the screen.
+func _show_state() -> void:
+	ui.update_hud(player.health.current,player.health.maximum,player.ki,player.max_ki,player.dash_cooldown_left<=0,rush_status() if rush_active else room.data.name)
+
 func load_room(id: String, at: Vector2) -> void:
 	busy=true
+	duel=""
 	player.locked=true
 	player.cancel_actions(true)
 	# A locked ronin cannot be struck while the screen fades; a hit here used to leave a
 	# defeated ronin in the next room with no retry.
 	if player.health!=null: player.health.immune_left=maxf(player.health.immune_left,1.2)
 	await ui.fade(1,.16)
+	ui.banner_left=0.0
 	if is_instance_valid(player.get_parent()):
 		player.get_parent().remove_child(player)
 	if is_instance_valid(room):
@@ -315,10 +392,17 @@ func load_room(id: String, at: Vector2) -> void:
 	room.boss_won.connect(_on_boss_won)
 	if is_instance_valid(camera_tween): camera_tween.kill()
 	player.camera.position=CAMERA_HOME
+	view_top=0.0
+	player.camera.limit_top=0
 	background.dim=0
 	room.announcement.connect(func(text: String) -> void: ui.toast(text,2.6))
 	room.impact.connect(func(strength: float) -> void: shake=maxf(shake,strength); Controls.rumble(.3,.5,.12))
 	room.tremor.connect(func(strength: float) -> void: shake=maxf(shake,strength))
+	room.ambush_began.connect(_on_ambush_began)
+	room.ambush_won.connect(_on_ambush_won)
+	room.champion_met.connect(_on_champion_met)
+	room.champion_left.connect(_on_champion_left)
+	room.champion_fallen.connect(_on_champion_fallen)
 	player.position=room.safe_spawn(at)
 	player.safe_position=player.position
 	player.reset_motion()
@@ -339,15 +423,18 @@ func load_room(id: String, at: Vector2) -> void:
 	for item in room.objects:
 		if item.kind=="memorial": beacon_position=item.position
 	ui.boss_visible(false)
-	var palette: Dictionary=RoninWorld.region(region)
-	Sound.music("dawn" if view=="dawn" else palette.music)
-	Sound.ambience(palette.ambience,-31 if view=="interior" else -27)
+	var palette: Dictionary=room.palette
+	Sound.music("dawn" if view=="dawn" or (palette.has("after") and room.boss==null) else palette.music)
+	Sound.ambience(palette.ambience,-31 if view!="open" else -27)
 	transition_cooldown=.8
 	gate_notice=false
 	touched_terminal=null
+	rested_at=null
 	await get_tree().process_frame
 	await get_tree().process_frame
 	player.camera.reset_smoothing()
+	# A guardian may speak at once and stop the clock: the corner names his room before he does.
+	_show_state()
 	await ui.fade(0,.22)
 	# A new region gets its painted title card; any other room just names itself.
 	if region!=last_region and view!="interior":
@@ -396,28 +483,69 @@ func _process(delta: float) -> void:
 	shake=move_toward(shake,0,delta*24)
 	kick=kick.lerp(Vector2.ZERO,minf(1.0,delta*14.0))
 	player.camera.offset=Vector2(sin(Time.get_ticks_msec()*.13),cos(Time.get_ticks_msec()*.17))*shake+kick if Progress.settings.shake else Vector2.ZERO
+	_hold_view(delta)
 	if rush_active: rush_time+=delta
-	ui.update_hud(player.health.current,player.health.maximum,player.ki,player.max_ki,player.dash_cooldown_left<=0,rush_status() if rush_active else room.data.name)
+	ui.stamp_art.breaths=player.breaths
+	ui.stamp_art.breaths_maximum=player.breath_limit
+	_show_state()
 	if is_instance_valid(room.boss) and room.encounter and not room.boss.health.dead:
 		ui.boss_bar.max_value=room.boss.health.maximum
 		ui.boss_bar.value=room.boss.health.current
 		ui.set_boss_stagger(room.boss.stagger_ratio(),room.boss.state=="staggered")
 		ui.set_boss_phase(room.boss.phase)
+	elif is_instance_valid(room.champion) and room.champion.engaged and not room.champion.health.dead:
+		ui.boss_bar.max_value=room.champion.health.maximum
+		ui.boss_bar.value=room.champion.health.current
 	var terminal=room.checkpoint_near(player.position) if player.is_on_floor() and not player.health.dead and not rush_active else null
 	if terminal!=null and terminal!=touched_terminal: _reach_terminal(terminal)
 	touched_terminal=terminal
 	var stone=room.stone_near(player.position) if not rush_active and not player.health.dead else null
 	if stone!=null and not Progress.has_skill(stone.id): _learn_from_stone(stone)
-	_show_prompt(room.nearest_object(player.position))
+	_show_prompt(room.nearest_object(player.position) if not rush_active else null)
 	if transition_cooldown<=0 and not player.health.dead:
 		_check_room_exit()
 
+## How far up the view may go: anywhere on the road, but not in a duel (see DUEL_FLOOR).
+func _hold_view(delta: float) -> void:
+	var lowest: float=0.0
+	if is_instance_valid(room.boss) and room.encounter and not room.boss.health.dead: lowest=room.boss.floor_y-DUEL_FLOOR
+	elif is_instance_valid(room.champion) and room.champion.engaged and not room.champion.health.dead: lowest=room.champion.home.y-DUEL_FLOOR
+	lowest=clampf(minf(lowest,player.position.y-DUEL_HEADROOM),0.0,200.0)
+	view_top=move_toward(view_top,lowest,delta*DUEL_VIEW_SPEED)
+	player.camera.limit_top=int(view_top)
+
 ## What he can use here; beside a stone, the buttons of the technique it holds.
 func _show_prompt(object: Node2D) -> void:
+	if rested_at!=null and object!=rested_at:
+		if is_instance_valid(rested_at): rested_at.roads_open=false
+		rested_at=null
+	if rested_at!=null: rested_at.roads_open=_roads_open(rested_at)
 	var stone=room.stone_near(player.position,84.0) if object==null else null
 	var known: bool=stone!=null and Progress.has_skill(stone.id)
 	ui.prompt_label.keys=str(RoninSkills.info(stone.id).keys) if known else ""
 	ui.prompt_label.text=object.prompt() if object!=null else RoninSkills.title(stone.id) if known else ""
+	if object!=null and _can_change_omamori(object): ui.prompt_label.text="Change your omamori"+("  ·  travel" if _can_travel() else "")
+
+## The shrine he stands at, or null. (In the boss rush there is no time for prayers.)
+func _shrine_here() -> Node2D:
+	return room.checkpoint_near(player.position) if player.is_on_floor() and not rush_active else null
+
+## Unhurt, and with every breath: a shrine has nothing left to give him.
+func _rested() -> bool:
+	return player.health.current==player.health.maximum and player.breaths==player.breath_limit
+
+## A shrine that has already given him everything: rested, his place kept. Now he can change what he
+## wears, if he has found anything yet.
+func _can_change_omamori(object: Node2D) -> bool:
+	if object.kind!="checkpoint" or rush_active or Progress.found_omamori().is_empty(): return false
+	return object.is_active_terminal() and _rested()
+
+## What the next press at this shrine is good for, told while he rests.
+func _what_a_shrine_offers(shrine: Node2D) -> String:
+	var offers: Array[String]=[]
+	if _can_change_omamori(shrine): offers.append("change your omamori")
+	if _roads_open(shrine): offers.append("travel")
+	return "" if offers.is_empty() else " Press %s again to %s." % [Controls.label("interact")," or to ".join(offers)]
 
 ## Lord Kurogane's stones: the technique comes back to him as he walks past, with a full bar of Ki
 ## to try it at once.
@@ -431,12 +559,42 @@ func _learn_from_stone(stone: Node2D) -> void:
 	room.fx.orb(stone.position+Vector2(0,-46),player.position,Color("ffd98a"),.8,player)
 	ui.show_skill(stone.id)
 
+# --- The old roads ------------------------------------------------------------------------------------
+## Shrines he knows and could walk to (the trials and the far side of the mirror are on no road).
+func known_shrines() -> Array[String]:
+	var list: Array[String]=[]
+	for id in RoninWorld.ROOM_IDS:
+		if Progress.checkpoints.has(id) and not id.begins_with("trial_") and id!="mirror_hall" and not RoninWorld.NIGHT_ROOMS.has(id): list.append(id)
+	return list
+
+## Nobody is around, and he knows another shrine.
+func _can_travel() -> bool:
+	return not _foe_near() and known_shrines().any(func(id: String) -> bool: return id!=room_id)
+
+## Rested, unhurt and with nobody around: the same button now opens the old roads. (With an omamori
+## in his sleeve it opens their page, and the roads are a button there.)
+func _roads_open(shrine: Node2D) -> bool:
+	return shrine==rested_at and _rested() and _can_travel()
+
+func travel(id: String) -> void:
+	if not playing or busy or ui.mode!="travel" or not known_shrines().has(id): return
+	resume()
+	if id==room_id: return
+	var at: Vector2=RoninWorld.CHECKPOINTS[id]
+	Sound.play("dash",-14,.8)
+	await load_room(id,at)
+	Progress.activate_checkpoint(id,at)
+	# (What the last shrine said about travelling would still be on the screen.)
+	ui.toast("%s. The night was long, and the road is quiet." % room.data.name,4)
+
 func _reach_terminal(terminal: Node2D) -> void:
 	# Walking past a shrine is enough to keep your place and move the retry point.
 	# Resting (the interact button) still restores health on the standard route.
 	var at: Vector2=terminal.position-Vector2(0,40)
-	var rested: bool=Progress.settings.assist and player.health.current<player.health.maximum
-	if rested: player.health.restore()
+	var rested: bool=Progress.relaxed() and (player.health.current<player.health.maximum or player.breaths<player.breath_limit)
+	if rested:
+		player.health.restore()
+		player.refill_breaths()
 	var known: bool=Progress.checkpoints.has(room_id) and Progress.checkpoint_room==room_id and Progress.checkpoint_position.distance_to(at)<1
 	if known:
 		if rested: room.fx.note(terminal.position+Vector2(0,-128),"RESTED",Color("a2ebd6"))
@@ -446,10 +604,11 @@ func _reach_terminal(terminal: Node2D) -> void:
 	room.fx.ring(terminal.position+Vector2(0,-45),Color("f0c98a"),66,.6)
 	room.fx.note(terminal.position+Vector2(0,-128),"SHRINE KEPT")
 	Sound.play("shrine",-15)
-	ui.toast("The shrine will keep your place."+(" Health restored." if rested else " Press %s here to rest and restore health." % Controls.label("interact")),5)
+	ui.toast("The shrine will keep your place."+(" Health and breath restored." if rested else " Press %s here to rest: it restores your health and your breaths." % Controls.label("interact")),5)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact") and playing and not get_tree().paused and not busy and ending_clock<0 and not player.health.dead:
+	# (Nothing can be used in the boss rush: a shrine would heal him between two blows.)
+	if event.is_action_pressed("interact") and playing and not rush_active and not get_tree().paused and not busy and ending_clock<0 and not player.health.dead:
 		# Up also aims a cut or a kunai: with a foe close by, it belongs to the blade.
 		var aims_up: bool=event.is_action("ui_up") or (event is InputEventKey and event.physical_keycode==KEY_W)
 		if aims_up and _foe_near(): return
@@ -467,11 +626,10 @@ func _check_room_exit() -> void:
 	# The boss rush moves between arenas by itself; the road's exits stay closed.
 	if rush_active: return
 	var direction:=Input.get_axis("move_left","move_right")
-	var rooms: Dictionary=RoninWorld.all_rooms()
 	if player.position.x<40 and direction<0 and not room.data.left.is_empty():
 		if absf(player.position.y-float(room.data.get("exit_left_y",640.0)))>105: return
 		var target: String=room.data.left
-		load_room(target,RoninWorld.entry_point(rooms[target],false))
+		load_room(target,RoninWorld.entry_point(RoninWorld.room(target),false))
 	elif player.position.x>room.room_size.x-40 and direction>0 and not room.data.right.is_empty():
 		if absf(player.position.y-float(room.data.get("exit_right_y",640.0)))>105: return
 		if room.exit_locked(): return
@@ -479,13 +637,32 @@ func _check_room_exit() -> void:
 		var missed: Array[String]=Progress.learn_stones(room_id)
 		if not missed.is_empty(): ui.show_skill(missed[-1])
 		var target: String=room.data.right
-		load_room(target,RoninWorld.entry_point(rooms[target],true))
+		load_room(target,RoninWorld.entry_point(RoninWorld.room(target),true))
+
+# --- The record of a duel (for the painted scroll) ------------------------------------------------------
+## Whom he is fighting ("" nobody), since when (Progress.play_time), and the seals it has cost him.
+var duel: String=""
+var duel_since: float=0.0
+var duel_cost: int=0
+
+func _begin_duel(id: String) -> void:
+	duel=id
+	duel_since=Progress.play_time
+	duel_cost=0
+	Progress.meet_foe(id)
+
+func _win_duel() -> void:
+	if not duel.is_empty(): Progress.beat_foe(duel,Progress.play_time-duel_since,duel_cost)
+	duel=""
 
 func _on_boss_started() -> void:
+	_begin_duel(room.data.boss_id)
 	# Pre-fight words (Kurogane), then the name card and a camera pan to the guardian.
 	var boss=room.boss
-	Sound.music("boss")
+	Sound.music(room.palette.get("duel","boss"))
 	ui.region_card.visible=false
+	# (What the shrine said on the way in has been read.)
+	ui.toast_left=minf(ui.toast_left,.4)
 	if boss.has_signal("telegraph_kanji"): boss.telegraph_kanji.connect(ui.kanji_warning)
 	boss.staggered.connect(func() -> void: shake=maxf(shake,5.0); Controls.rumble(.5,.6,.2))
 	boss.phase_changed.connect(func(_index: int) -> void: shake=maxf(shake,6.0))
@@ -504,12 +681,15 @@ func _on_boss_started() -> void:
 	camera_tween.tween_property(player.camera,"position",CAMERA_HOME,.6).set_trans(Tween.TRANS_SINE)
 
 func _on_boss_won() -> void:
+	_win_duel()
 	ui.boss_visible(false)
 	retry_streak=0
+	if is_instance_valid(player): player.refill_breaths()
 	shake=maxf(shake,7)
 	Controls.rumble(.6,.9,.4)
 	var boss_id: String=room.data.boss_id
 	var fallen: String=GUARDIAN_FALLEN.get(boss_id,"The road is open.")
+	if RoninWorld.GUARDIANS.has(boss_id): fallen+="  You have one more cord for your omamori."
 	# A guardian can also earn the ronin a new look for the pause menu.
 	for id in Progress.check_skin_unlocks():
 		var look: CharacterIdentity=CharacterIdentity.find(id)
@@ -528,6 +708,13 @@ func _on_boss_won() -> void:
 		if playing and not busy and room_id==lesson_room and is_instance_valid(player) and not player.health.dead:
 			ending_cutscene()
 		return
+	if boss_id=="kage":
+		# He does not die: he goes back to where a shadow belongs.
+		await get_tree().create_timer(3.2,false).timeout
+		if playing and not busy and room_id==lesson_room and is_instance_valid(player) and not player.health.dead:
+			after_words=func() -> void: _show_gift(["DAWN RONIN · A NEW LOOK","White and gold, for the first morning after the road. Choose it in the pause menu."])
+			speak(RoninWorld.text("kage_after"))
+		return
 	var reward: String=Progress.REWARD_FROM_BOSS.get(boss_id,"")
 	if not reward.is_empty():
 		# A mini-boss's gift (an extra seal or a larger Ki bar) is already applied; announce it.
@@ -537,8 +724,9 @@ func _on_boss_won() -> void:
 			room.fx.ring(player.position+Vector2(0,-40),Color("f2c66d"),80,.6)
 			ui.skill_banner(REWARD_LESSONS[reward][0],REWARD_LESSONS[reward][1])
 		return
-	# Each guardian leaves a skill behind; teach it once the defeat has played out.
-	var skill: String=Progress.SKILL_FROM_BOSS.get(boss_id,"")
+	# Each guardian leaves a skill behind, and each yokai of the night parade a secret art; teach it once
+	# the defeat has played out.
+	var skill: String=Progress.SKILL_FROM_BOSS.get(boss_id,RoninArts.of_boss(boss_id))
 	if skill.is_empty(): return
 	await get_tree().create_timer(1.8,false).timeout
 	if playing and not busy and room_id==lesson_room and is_instance_valid(player) and not player.health.dead:
@@ -547,6 +735,102 @@ func _on_boss_won() -> void:
 		room.fx.ring(player.position+Vector2(0,-40),Color("f2c66d"),80,.6)
 		player.add_ki(player.max_ki)
 		ui.show_skill(skill)
+
+# --- The five thieves and the letters they carried ----------------------------------------------------
+func _on_champion_met(champion: Node) -> void:
+	_begin_duel(champion.who)
+	shake=maxf(shake,3.0)
+	ui.reveal_boss(champion.card,[.5],true)
+
+func _on_champion_left(champion: Node) -> void:
+	duel=""
+	ui.boss_visible(false)
+	ui.toast("%s lets you go. When you come back, the fight begins anew." % champion.card.display_name,4)
+
+## The thief is down. What he took from a letter carrier long ago is in the ronin's hands now.
+func _on_champion_fallen(who: String,at: Vector2) -> void:
+	var info: Dictionary=RoninQuests.CHAMPIONS[who]
+	var here: Node2D=room
+	_win_duel()
+	ui.boss_visible(false)
+	retry_streak=0
+	shake=maxf(shake,7.0)
+	Controls.rumble(.6,.9,.4)
+	_hit_stop(.35,.3)
+	if not is_instance_valid(player) or player.health.dead: return
+	player.refill_breaths()
+	player.add_ki(player.max_ki)
+	room.fx.orb(at+Vector2(0,-40),player.position+Vector2(0,-30),info.aura,1.7,player)
+	ui.toast("%s has fallen." % info.name,3)
+	await get_tree().create_timer(2.2,false).timeout
+	if not playing or busy or room!=here or get_tree().paused or player.health.dead: return
+	Sound.play("pickup")
+	room.fx.paper(player.position+Vector2(0,-40),4)
+	speak(RoninQuests.letter_pages(info.letter))
+
+## A letter reaches its reader, and the reader gives what they can.
+func _hand_over(reader: Node2D) -> void:
+	var person: String=reader.id
+	var gift: String=RoninQuests.LETTERS[person].gift
+	Progress.set_flag("delivered_"+person)
+	reader.pulse=1.0
+	Sound.play("paper_turn",-6)
+	room.fx.paper(reader.position+Vector2(0,-46),3)
+	after_words=func() -> void: _show_gift(RoninQuests.gift_text(gift))
+	speak(RoninQuests.thanks_pages(person))
+
+## A Jizo by the wayside. The first greeting restores him, and every five of them leave him something
+## for good. After that they only have proverbs.
+func _greet_jizo(statue: Node2D) -> void:
+	statue.pulse=1.0
+	Sound.play("bell_ring",-13,1.6)
+	if Progress.flags.has(statue.id):
+		ui.toast("\""+RoninQuests.jizo_words(statue.id)+"\"",5)
+		return
+	Progress.set_flag(statue.id)
+	var met: int=RoninQuests.jizo(Progress)
+	player.health.restore()
+	player.refill_breaths()
+	player.add_ki(player.max_ki)
+	room.fx.ring(statue.position+Vector2(0,-30),Color("ffcf7a"),62,.6)
+	room.fx.burst(statue.position+Vector2(0,-34),Color("ffe9a8"),10,110)
+	room.fx.note(statue.position+Vector2(0,-92),"JIZŌ  %d / %d" % [met,RoninQuests.JIZO_COUNT],Color("ffd98a"))
+	var gift: Array=RoninQuests.jizo_gift(met)
+	if not gift.is_empty(): _show_gift(gift)
+	elif met==1: speak(RoninWorld.text("jizo_first"))
+	else: ui.toast("You tie a red bib around the little Jizō. Health, breath and Ki restored.",4)
+
+## The stone at the end of a trial: its seal masters one technique for good.
+func _take_seal(stone: Node2D) -> void:
+	var info: Dictionary=RoninQuests.TRIALS.get(stone.id,{})
+	if info.is_empty(): return
+	if Progress.flags.has("trial_"+stone.id):
+		var lines: Array[String]=[str(info.name).to_upper(),"Your seal is on the stone. "+str(info.gain)]
+		speak(lines)
+		return
+	var here: Node2D=room
+	Progress.set_flag("trial_"+stone.id)
+	stone.pulse=1.0
+	player.health.restore()
+	player.refill_breaths()
+	player.add_ki(player.max_ki)
+	shake=maxf(shake,4.0)
+	Controls.rumble(.4,.6,.25)
+	Sound.play("stamp_impact")
+	room.fx.ring(stone.position+Vector2(0,-62),Color("ffcf7a"),120,.8)
+	room.fx.burst(stone.position+Vector2(0,-62),Color("ffe9a8"),18,190)
+	room.fx.orb(stone.position+Vector2(0,-62),player.position,Color("ffcf7a"),1.0,player)
+	_show_gift([info.seal,info.gain])
+	if not RoninQuests.mirror_open(Progress): return
+	await get_tree().create_timer(6.5,false).timeout
+	if playing and not busy and room==here and not get_tree().paused: speak(RoninWorld.text("mirror_wakes"))
+
+## The banner for something that stays with him ([title, what it does]).
+func _show_gift(words: Array) -> void:
+	if not playing or not is_instance_valid(player) or player.health.dead: return
+	Sound.play("awaken")
+	room.fx.ring(player.position+Vector2(0,-40),Color("f2c66d"),80,.6)
+	ui.skill_banner(words[0],words[1])
 
 func speak(lines: Array[String]) -> void:
 	player.cancel_actions(false)
@@ -559,25 +843,51 @@ func speak(lines: Array[String]) -> void:
 
 func interact(object: Node2D) -> void:
 	match object.kind:
+		"checkpoint" when _can_change_omamori(object):
+			player.cancel_actions(false)
+			_clear_hit_stop()
+			get_tree().paused=true
+			ui.omamori_menu(player.cords(),true,false,_can_travel())
 		"checkpoint":
+			if _roads_open(object):
+				Sound.play("paper_turn",-8)
+				get_tree().paused=true
+				ui.travel_menu(room_id,known_shrines())
+				return
+			rested_at=object
 			player.health.restore()
+			player.refill_breaths()
 			Progress.activate_checkpoint(room_id,object.position-Vector2(0,40))
 			object.pulse=1.0
 			room.fx.ring(object.position+Vector2(0,-45),Color("f0c98a"),66,.6)
 			room.fx.note(object.position+Vector2(0,-128),"RESTED",Color("a2ebd6"))
 			Sound.play("shrine")
-			ui.toast("You rest at the shrine. Health restored; your place is kept.",4)
+			ui.toast("You rest at the shrine. Health and breath restored; your place is kept."+_what_a_shrine_offers(object),4)
 		"sign": speak(RoninWorld.text(object.id))
+		"jizo": _greet_jizo(object)
+		"seal": _take_seal(object)
+		"mirror":
+			if RoninQuests.mirror_open(Progress) and not Progress.flags.has("kage_defeated"):
+				Sound.play("ghost_dive",-8,.7)
+				object.pulse=1.0
+				room.fx.ring(object.position+Vector2(0,-66),Color("ff5a6a"),120,.6)
+				load_room("mirror_hall",RoninWorld.CHECKPOINTS.mirror_hall)
+			else: speak(RoninQuests.mirror_pages(Progress))
 		# Side-area characters say something new once their mini-boss has fallen.
-		"npc": speak(RoninWorld.text(RoninWorld.npc_line(object.id,Progress)))
+		"npc":
+			if RoninQuests.carries(Progress,object.id): _hand_over(object)
+			else: speak(RoninWorld.text(RoninWorld.npc_line(object.id,Progress)))
 		"charm":
-			if RoninWorld.CHARMS.has(object.id) and not Progress.flags.has(object.id):
+			if Omamori.ORDER.has(object.id) and not Progress.flags.has(object.id):
 				Progress.set_flag(object.id)
 				Sound.play("pickup")
 				room.fx.ring(object.position+Vector2(0,-14),Color("f2c66d"),54,.5)
 				room.fx.burst(object.position+Vector2(0,-14),Color("ffe9a8"),10,120)
+				var one: Omamori=Omamori.find(object.id)
 				var lines: Array[String]=RoninWorld.text(object.id)
-				lines.append("%s found. Each cut that lands now gives %d Ki." % [RoninWorld.charm_line(Progress).capitalize(),int(player.ki_per_hit)+Progress.charms()])
+				lines.append("Worn: "+one.text+" It takes %d of your %d cords." % [one.cost,player.cords()])
+				if RoninWorld.CHARMS.has(object.id): lines[-1]+=" It is old and strong: even in your sleeve it gives 1 more Ki for every cut that lands."
+				lines.append("Rest at a shrine, then press {interact} once more to tie it on. The pause menu shows them all.")
 				speak(lines)
 		"collectible":
 			if Progress.collect(object.id):
@@ -590,21 +900,46 @@ func interact(object: Node2D) -> void:
 		"door":
 			# Passages off the left/right road: the dojo, and the five side areas.
 			var door: Array=RoninWorld.DOORS.get(object.id,[])
-			if not door.is_empty(): load_room(str(door[0]),door[1])
+			if not object.night_open(): speak(["A GATE WITHOUT A LIGHT",RoninArts.waits_for(Progress,object.yokai())])
+			elif not door.is_empty(): load_room(str(door[0]),door[1])
 		"memorial":
 			# The dawn can only be reached past the keep summit, whose exit stays locked while
 			# its master stands, so arriving here is enough.
 			begin_ending()
 
+## Talismans close the road, and the first wave is already in the smoke.
+func _on_ambush_began(_id: String) -> void:
+	shake=maxf(shake,5.0)
+	Controls.rumble(.5,.6,.25)
+	ui.toast("AMBUSH! The road is sealed until the last of them falls.",3.5)
+
+## He lived: a health seal, a breath and some Ki come back to him.
+func _on_ambush_won(_id: String) -> void:
+	if not is_instance_valid(player) or player.health.dead: return
+	player.health.heal(1)
+	player.breaths=mini(player.breath_limit,player.breaths+1)
+	player.add_ki(50)
+	_on_player_healed(player.position)
+	ui.toast("The road is open again. You catch your breath.",4)
+
+## He knelt, but his breaths are spent until he rests again.
+func _on_breath_short() -> void:
+	ui.stamp_art.deny_breath()
+	ui.toast("No breath left. Rest at a shrine to recover them all.",3)
+
 func _on_player_damaged() -> void:
 	shake=6
+	if is_instance_valid(player): duel_cost+=player.last_blow
 	if is_instance_valid(player): kick+=Vector2(signf(player.velocity.x)*5.0,-2.0)
 	ui.damage_flash()
 	Controls.rumble(.5,.7,.22)
-	if is_instance_valid(room):
-		room.fx.burst(player.position+Vector2(0,-24),Color("f0a08c"),7,150)
-		# A guardian whose blow lands answers with its taunt.
-		if is_instance_valid(room.boss) and room.encounter and not room.boss.health.dead: room.boss.taunt()
+	if is_instance_valid(player) and player.last_blow>1 and is_instance_valid(room):
+		# A heavy blow is felt, and named.
+		shake=11
+		Controls.rumble(.8,1.0,.35)
+		room.fx.note(player.position+Vector2(0,-92),"-%d SEALS" % player.last_blow,Color("ff6a5a"))
+	# A guardian whose blow lands answers with its taunt.
+	if is_instance_valid(room) and is_instance_valid(room.boss) and room.encounter and not room.boss.health.dead: room.boss.taunt()
 
 func _on_player_dashed() -> void:
 	room.fx.dust(player.position+Vector2(0,-4),player.facing,5)
@@ -640,9 +975,15 @@ func _on_player_died() -> void:
 	if busy:
 		return
 	busy=true
-	# A fall during a parry's slow motion must not leave the world slowed.
+	# A fall during a parry's slow motion must not leave the world slowed: only the last blow itself
+	# still stops it.
 	_clear_hit_stop()
+	_hit_stop(player.feel.hurt_stop,.02)
+	shake=8
+	ui.damage_flash()
 	ui.update_hud(0,player.health.maximum,player.ki,player.max_ki,false,rush_status() if rush_active else room.data.name)
+	if not duel.is_empty(): Progress.fall_to(duel)
+	duel=""
 	Progress.record_death()
 	if rush_active: rush_falls+=1
 	retry_streak=retry_streak+1 if retry_room==room_id else 1
@@ -679,8 +1020,8 @@ func retry_from_shrine() -> void:
 		ui.toast("Again. The guardian waits.",3)
 		return
 	# Three losses in one place is the moment to mention the gentler option, once per three.
-	if retry_streak%3==0 and not Progress.settings.assist:
-		ui.toast("A tough stretch. Settings offers a relaxed route with three extra health seals.",8)
+	if retry_streak%3==0 and not Progress.relaxed():
+		ui.toast("A tough stretch. In Settings you can change to the Traveller's path: more health seals, gentler foes.",8)
 	else:
 		ui.toast("Back at the shrine. The letter and everything you earned are safe.",4)
 
@@ -700,9 +1041,15 @@ var rush_backup: Dictionary={}
 func begin_boss_rush() -> void:
 	if not Progress.rush_unlocked(): return
 	end_boss_rush()
+	# Straight from the title: the journey whose omamori he wears has not been loaded yet.
+	if not Progress.completed: Progress.load_game()
 	rush_backup=Progress.payload().duplicate(true)
 	Progress.rush=true
-	Progress.flags.clear()
+	# What he has found and learned beside the road goes with him.
+	var learned: Array[String]=Progress.found_omamori()
+	for yokai in RoninArts.PARADE:
+		if RoninArts.beaten(Progress,yokai): learned.append(yokai+"_defeated")
+	Progress.flags.assign(learned)
 	Progress.skills.assign(Progress.SKILL_IDS)
 	rush_active=true
 	rush_index=0
@@ -725,6 +1072,7 @@ func _rush_next(from_room: String) -> void:
 	await load_room(RUSH_ARENAS[rush_index],RUSH_START)
 	player.health.current=seals
 	player.health.changed.emit(seals,player.health.maximum)
+	player.refill_breaths()
 	ui.toast("Guardian %d of %d" % [rush_index+1,RUSH_ARENAS.size()],2.5)
 
 func _rush_finished() -> void:
@@ -754,6 +1102,19 @@ func _on_hit_confirmed() -> void:
 	if is_instance_valid(player): kick+=Vector2(player.facing*4.0,0)
 	Controls.rumble(.25,.1,.07)
 
+## His blade rang on a guard or a wall: the jolt runs back through his arms.
+func _on_player_rang(_at: Vector2) -> void:
+	shake=maxf(shake,3.0)
+	kick+=Vector2(-player.facing*5.0,0)
+	Controls.rumble(.35,.2,.09)
+
+## Two blades met and threw both men back. A perfect parry still shakes the world more.
+func _on_player_clashed(at: Vector2) -> void:
+	shake=maxf(shake,3.5)
+	kick+=Vector2(-player.facing*7.0,-1.0)
+	room.fx.ring(at,Color("ffe1a1"),40,.22)
+	Controls.rumble(.45,.5,.12)
+
 func _on_player_parried(at: Vector2) -> void:
 	shake=maxf(shake,4.0)
 	if is_instance_valid(player): kick+=Vector2(-player.facing*3.0,-1.0)
@@ -765,7 +1126,7 @@ func _on_player_parried(at: Vector2) -> void:
 func _hit_stop(seconds: float, scale: float) -> void:
 	# Freeze-frame on impact (40-80 ms) or the parry's slow motion. Overlapping requests keep
 	# the longer duration and the slower scale.
-	if not playing: return
+	if not playing or not Progress.settings.freeze: return
 	Engine.time_scale=minf(Engine.time_scale,scale) if stop_left>0 else scale
 	stop_left=maxf(stop_left,seconds)
 

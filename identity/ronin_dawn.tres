@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_dawn0"]
+
+[resource]
+script = ExtResource("1_dawn0")
+id = "ronin_dawn"
+display_name = "Dawn Ronin"
+palette = PackedColorArray(0.98, 0.965, 0.91, 1, 0.985, 0.955, 0.86, 1, 0.71, 0.53, 0.235, 1, 0.86, 0.47, 0.16, 1, 0.89, 0.68, 0.51, 1, 0.99, 0.93, 0.72, 1)
+palette_names = PackedStringArray("kimono", "hair", "navy", "crimson", "skin", "steel")
+outline = Color(0.15, 0.095, 0.07, 1)
+signature = Color(1, 0.74, 0.25, 1)
+slash = Color(1, 0.83, 0.42, 1)
+spark = Color(1, 0.93, 0.68, 1)
+vfx = Color(1, 0.86, 0.72, 1)
+afterimage = Color(1, 0.85, 0.5, 1)
+dissolve_edge = Color(1, 0.9, 0.6, 1)
+phase_signatures = PackedColorArray()
+fighting_style = "White and gold: the ronin on the first morning after the road, with his shadow back where it belongs. Arcs the colour of sunrise."
+frames_path = "res://art/ronin/dawn/ronin_frames.tres"
+art_options = {
+"beard": true
+}
+unlock_hint = "Ask the black mirror"

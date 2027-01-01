@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://identity/kage.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "kage"
+display_name = "Kage"
+title = "The One Who Stayed Behind"
+phase_message = "The mirror cracks. He stops holding back."
+accent = Color(1, 0.227, 0.298, 1)
+identity = ExtResource("2")
+health_points = 84
+intro_seconds = 3.0
+defeat_seconds = 2.8
+body_size = Vector2(28, 58)
+body_center = Vector2(0, -29)
+hurt_size = Vector2(36, 62)
+hurt_center = Vector2(0, -31)
+strings = Array[int]([3, 2, 3])
+opening_seconds = 1.6

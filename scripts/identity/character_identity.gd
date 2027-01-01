@@ -1,7 +1,8 @@
 class_name CharacterIdentity
 extends Resource
 ## How one character looks and fights on screen. One resource per character in res://identity/:
-## the Old Ronin, his two unlockable looks, the five guardians and the five mini-bosses.
+## the Old Ronin, his unlockable looks, the five guardians, the five mini-bosses, the one behind the
+## mirror and the ten of the night parade.
 ## Every value is an exported variable, so a look can be retuned in the Inspector without code.
 ##
 ## Shared rules every identity follows: pixel art with a 1 px dark outline, a palette of 4-6 key
@@ -37,7 +38,8 @@ extends Resource
 
 @export_group("Health bar and name card")
 ## The frame drawn around its health bar (ui/health_frame.gd draws each style).
-@export_enum("ronin","smoke","iron","lantern","ice","gold","web","feather","river","wind","wheel") var frame_style: String="ronin"
+@export_enum("ronin","smoke","iron","lantern","ice","gold","web","feather","river","wind","wheel","mirror",
+	"kettle","fox","thunder","centipede","tide","inn","stone","moon","bones","parade") var frame_style: String="ronin"
 ## The ink band behind the name card.
 @export var card_band: Color=Color(.02,.02,.04)
 ## The name itself.

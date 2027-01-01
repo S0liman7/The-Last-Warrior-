@@ -101,6 +101,11 @@ func _draw() -> void:
 	var dimensions: Vector2=spec.get("size",Vector2(60,50))
 	var warning: bool=age<warning_seconds
 	var fraction: float=clampf(age/maxf(warning_seconds,.001),0,1)
+	if kind=="surge":
+		# The club of the castle guard has split the ground: the stones of the floor break up one by one.
+		if warning: BlowArt.mark(self,Vector2.ZERO,dimensions.x,fraction,accent)
+		else: BlowArt.rise(self,"stone_run",int(age*13.0),Vector2.ZERO,dimensions.y*.75*sin(clampf((age-warning_seconds)/active_seconds,0,1)*PI),signf(motion.x))
+		return
 	if warning:
 		# Marks are on the exact future damaging footprint, not a different X position.
 		draw_line(Vector2(-dimensions.x/2,0),Vector2(dimensions.x/2,0),Color(accent,.7),3,true)
@@ -114,12 +119,12 @@ func _draw() -> void:
 			if kind=="ink": at=Vector2(spec.get("origin",global_position+Vector2(0,-200))-global_position).lerp(Vector2(0,-5),fraction)+Vector2(0,-sin(fraction*PI)*85)
 			draw_circle(at,6,Color(accent,.75))
 			draw_line(at,at+Vector2(0,-18),Color(accent,.2),3,true)
-		elif kind in ["stamp","surge"]:
+		elif kind=="stamp":
 			draw_rect(Rect2(-dimensions.x/2,-dimensions.y,dimensions.x,dimensions.y),Color(accent,.06+fraction*.08))
 			for i in range(int(dimensions.x/15)):
 				var x: float=-dimensions.x/2+i*15
 				draw_line(Vector2(x,-7),Vector2(x+8,-15),Color(accent,.5),2,true)
-			draw_string(ThemeDB.fallback_font,Vector2(-25,-dimensions.y-8),"STAMP" if kind=="stamp" else "SURGE",HORIZONTAL_ALIGNMENT_LEFT,-1,12,accent)
+			draw_string(ThemeDB.fallback_font,Vector2(-25,-dimensions.y-8),"STAMP",HORIZONTAL_ALIGNMENT_LEFT,-1,12,accent)
 		elif kind in ["parcel","letter"]:
 			draw_rect(Rect2(-dimensions/2,dimensions),Color(accent,.08+fraction*.18),true)
 			draw_polyline(PackedVector2Array([Vector2(-9,-5),Vector2(0,4),Vector2(9,-5)]),Color(accent,.35),2,true)
@@ -144,14 +149,6 @@ func _draw() -> void:
 		DeliveryArt.glow(self,Vector2(0,-16),accent,40,.1)
 		for index in range(7):
 			draw_circle(Vector2(sin(index*6.3)*dimensions.x*.4,-10-absf(cos(index*8.5))*18),5,Color(accent,.55))
-	elif kind=="surge":
-		var height: float=dimensions.y*sin(clampf((age-warning_seconds)/active_seconds,0,1)*PI)
-		var points:=PackedVector2Array([Vector2(-dimensions.x/2,0)])
-		for i in 13:
-			points.append(Vector2(-dimensions.x/2+i*dimensions.x/12,-height*(.68+.25*sin(i*.9+age*14))))
-		points.append(Vector2(dimensions.x/2,0))
-		draw_colored_polygon(points,Color("64b7b0",.75))
-		draw_polyline(points,Color("ddf1d2"),2,true)
 	elif kind=="stamp":
 		draw_rect(Rect2(-dimensions.x/2,-dimensions.y,dimensions.x,dimensions.y-6),Color("405963"))
 		draw_rect(Rect2(-dimensions.x/2,-dimensions.y,dimensions.x,dimensions.y-6),Color("d5ab74"),false,3)

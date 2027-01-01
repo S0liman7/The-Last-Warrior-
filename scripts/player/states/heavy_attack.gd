@@ -13,9 +13,16 @@ extends PlayerState
 @export var knockback: float=320.0
 @export var stagger: float=45.0
 @export var hit_stop: float=0.08
+## The crescent that rides ahead of him (see KatanaCut), and the length of the mark it leaves.
+@export var arc_from: float=-1.0
+@export var arc_to: float=1.0
+@export_range(0.1,1.0) var arc_body: float=0.45
+@export var mark_length: float=130.0
 ## Frozen Cut: seconds an ordinary enemy stays frozen, and what a guardian's stagger gains.
 @export var chill: float=1.8
 @export var chill_stagger: float=15.0
+## The Trial of Embers: how much faster the blade gathers its strength.
+@export var mastered_speed: float=1.6
 var phase: String="charge"
 var charge: float=0.0
 var phase_start: float=0.0
@@ -39,7 +46,7 @@ func physics_update(delta: float) -> void:
 		"charge":
 			p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*delta)
 			p.fall(delta)
-			charge=minf(full_charge,charge+delta)
+			charge=minf(full_charge,charge+delta*(mastered_speed if Progress.mastered("iaido") else 1.0))
 			p.effects.charge(charge/full_charge)
 			if charge>=full_charge and not full_signalled:
 				full_signalled=true
@@ -50,7 +57,7 @@ func physics_update(delta: float) -> void:
 				return
 			if not Input.is_action_pressed("heavy"): released_early=true
 			if released_early and charge>=min_charge:
-				if p.spend_ki(p.heavy_ki_cost): _release()
+				if p.pay("iaido"): _release()
 				else: settle()
 		"release":
 			p.velocity=Vector2(p.facing*release_speed,0)
@@ -69,12 +76,13 @@ func _release() -> void:
 	phase="release"
 	phase_start=elapsed
 	var strength: float=charge/full_charge
-	var hit:=HitData.make(int(round(lerpf(damage,full_damage,strength))),Vector2(p.facing,0),p,true)
+	var hit:=HitData.make(p.power(int(round(lerpf(damage,full_damage,strength)))),Vector2(p.facing,0),p,true)
 	hit.guard_break=true
 	hit.knockback=knockback
 	hit.stagger=stagger
 	hit.kind="heavy"
 	hit.freeze=hit_stop
+	hit.mark_length=mark_length
 	var cold: bool=p.has_skill("frozen_cut")
 	if cold:
 		hit.chill=chill
@@ -83,6 +91,7 @@ func _release() -> void:
 	p.invulnerable_left=maxf(p.invulnerable_left,release_time)
 	p.effects.charge(-1)
 	p.effects.iaido(p.global_position,p.facing,cold)
+	p.effects.slash(p.facing,arc_from,arc_to,arc_body,cold)
 	# The drawing cut is the ronin's fastest move: it leaves afterimages like the dash.
 	p.effects.ghosting=true
 	p.visual.play_anim(&"heavy_attack",true)

@@ -1,18 +1,37 @@
 extends Node2D
 ## World-fixed combat effects for the Old Ronin: afterimages on fast moves (the dash and the Iaido
-## Strike), thin slash arcs in his signature colour, hit sparks, the Iaido charge and cut line, the
-## glint of the blade leaving its scabbard, and a perfect parry's sparks with falling cherry petals.
+## Strike), the white crescent of each cut and the mark it leaves (shapes in BladeArt), hit sparks,
+## the Iaido charge and cut line, the glint of the blade leaving its scabbard, and a perfect parry's
+## sparks with falling cherry petals.
 ## Colours come from his look (CharacterIdentity, see use_identity()). This script never changes
 ## player velocity. Afterimages draw behind the ronin; everything else on a front layer above him.
 @export var tuning: DashPose=preload("res://animations/dash_pose.tres")
 ## Cherry petals shaken loose by a perfect parry, and how long they drift.
 @export var petal_count: int=16
 @export var petal_life: float=1.7
+@export_group("Slash")
+## The crescent is whole for as long as the blade can cut, then burns out in this time (seconds).
+@export var slash_fade: float=0.11
+@export_range(0.0,1.0) var slash_alpha: float=0.95
+## Width of its coloured edge (px).
+@export var slash_edge: float=3.0
+@export_group("Slash mark")
+## How long the mark of a cut stays on what it struck, and how thick it is (px).
+@export var mark_life: float=0.26
+@export var mark_width: float=9.0
+@export_group("Wound")
+## The strokes of ink that burst out of him when he is struck: the longest one (px) and how long
+## they last after the freeze (seconds).
+@export var wound_length: float=190.0
+@export var wound_life: float=0.32
 const BLADE:=Color("fff6e4")
 const GOLD:=Color("ffe1a1")
 const SPIRIT:=Color("9fe8ff")
 const JADE:=Color("a8f0c0")
 const LANTERN:=Color("ffcf6b")
+const INK:=Color("16121d")
+## The edge of his blade while the Last Ember burns.
+const EMBER:=Color("ff8a2c")
 ## The look's colours; the Old Ronin's crimson until use_identity() is called.
 var slash_colour:=Color("e0313f")
 var spark_colour:=Color("ff7d8a")
@@ -22,6 +41,7 @@ var afterimages: Array[Dictionary]=[]
 var particles: Array[Dictionary]=[]
 var flashes: Array[Dictionary]=[]
 var slashes: Array[Dictionary]=[]
+var marks: Array[Dictionary]=[]
 var sparks: Array[Dictionary]=[]
 var cut_lines: Array[Dictionary]=[]
 var petals: Array[Dictionary]=[]
@@ -44,6 +64,8 @@ var lantern_lit: bool=false
 var time: float=0.0
 var breath_clock: float=0.0
 var front: Node2D
+## Between him and everybody else: the ink of a wound.
+var back: Node2D
 ## Draws the afterimages as solid shapes in his colour (art/silhouette.gdshader).
 var trail: Node2D
 var _shown_last: bool=true
@@ -61,6 +83,12 @@ func _ready() -> void:
 	trail.material=solid
 	add_child(trail)
 	trail.draw.connect(_draw_trail)
+	back=Node2D.new()
+	back.name="Back"
+	back.z_as_relative=false
+	back.z_index=2
+	add_child(back)
+	back.draw.connect(_draw_back)
 	front=Node2D.new()
 	front.name="Front"
 	front.z_as_relative=false
@@ -98,9 +126,10 @@ func clear_effects() -> void:
 	charge_ratio=-1.0
 	breath_ratio=-1.0
 	lantern_lit=false
-	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints,motes]: list.clear()
+	for list in [afterimages,particles,flashes,slashes,marks,sparks,cut_lines,petals,glints,motes]: list.clear()
 	queue_redraw()
 	if is_instance_valid(trail): trail.queue_redraw()
+	if is_instance_valid(back): back.queue_redraw()
 	if is_instance_valid(front): front.queue_redraw()
 
 func dash_weight() -> float:
@@ -131,22 +160,57 @@ func record_motion(from: Vector2, to: Vector2) -> void:
 		needed+=tuning.afterimage_spacing
 	accumulated_distance=fmod(accumulated_distance+segment,tuning.afterimage_spacing)
 
-## A thin arc along the cut, mirrored for facing left. The draw cut from the scabbard rises.
-func slash(at: Vector2,facing: int,cut: KatanaCut) -> void:
-	var from: float=cut.arc_from
-	var to: float=cut.arc_to
+## The crescent of one of his cuts. The cut that draws the blade from its scabbard goes the other
+## way: upward.
+func swing(facing: int,cut: KatanaCut) -> void:
 	var visual=get_parent().get_node_or_null("Visual")
-	if visual!=null and visual.animation==&"draw_cut":
-		from=.55
-		to=-1.25
-	slashes.append({"at":at+Vector2(facing*8,-30),"facing":facing,"from":from,"to":to,"radius":cut.arc_radius,"life":.14,"max":.14,"heavy":false})
+	var drawn: bool=visual!=null and String(visual.animation).begins_with("draw_cut")
+	slash(facing,cut.arc_to if drawn else cut.arc_from,cut.arc_from if drawn else cut.arc_to,cut.arc_body)
 
-## Hit sparks where a blow lands, in the look's spark colour.
-func impact(at: Vector2, direction: int) -> void:
-	flashes.append({"at":at,"life":.11})
+## A white crescent over the katana's hitbox. It goes with the blade while that can cut, and is
+## exactly as big; then it stays where it was and burns out.
+func slash(facing: int,from: float,to: float,body: float,cold: bool=false) -> void:
+	var blade: Hitbox=get_parent().katana
+	var edge: Color=SPIRIT if cold else EMBER if get_parent().burning() else slash_colour
+	slashes.append({"box":blade.box(),"hit":blade.hit,"live":true,"facing":facing,"from":from,"to":to,"body":body,"life":slash_fade,"max":slash_fade,"color":edge})
+
+func _follow(item: Dictionary,delta: float) -> void:
+	var blade: Hitbox=get_parent().katana
+	item.live=item.live and blade.active and blade.hit==item.hit
+	if item.live: item.box=blade.box()
+	else: item.life-=delta
+
+## Where a blow lands: the mark of the blade over a stroke of ink, and sparks in the look's colour.
+## `slant` is the way the blade went (degrees, facing right).
+func impact(at: Vector2,direction: int,slant: float=0.0,length: float=70.0) -> void:
+	var way: Vector2=Vector2.from_angle(deg_to_rad(slant))*Vector2(direction,1)
+	marks.append({"at":at,"angle":way.angle(),"length":length,"life":mark_life,"max":mark_life})
 	for index in range(7):
 		var angle: float=(-.9+index*.29)+(PI if direction<0 else 0)
 		particles.append({"at":at,"velocity":Vector2.from_angle(angle)*(65+index%3*23),"life":.22,"max":.22,"color":spark_colour if index%3!=1 else Color.WHITE})
+	while particles.size()>64: particles.pop_front()
+
+## He is struck: ink bursts out of him in long strokes, away from the blow.
+func wound(at: Vector2,side: float) -> void:
+	for stroke in [[-.22,1.0],[.5,.7],[-1.15,.55]]:
+		var way: Vector2=Vector2.from_angle(stroke[0])*Vector2(side,1)
+		var length: float=wound_length*stroke[1]
+		marks.append({"at":at+way*length*.16,"angle":way.angle(),"length":length,"life":wound_life,"max":wound_life,"wound":true})
+
+## Two blades met: a great star, and sparks to both sides.
+func clash(at: Vector2) -> void:
+	sparks.append({"at":at,"life":.24,"max":.24,"star":1.9})
+	for index in 16:
+		var angle: float=(index%8-3.5)*.26+(PI if index>=8 else 0.0)
+		particles.append({"at":at,"velocity":Vector2.from_angle(angle)*(190+index%4*75),"life":.34,"max":.34,"color":[Color.WHITE,GOLD,spark_colour][index%3]})
+	while particles.size()>64: particles.pop_front()
+
+## The blade rang on a guard or a wall: a hard white star, and long sparks that fly back at him.
+func clang(at: Vector2,facing: int) -> void:
+	sparks.append({"at":at,"life":.16,"max":.16,"star":1.0})
+	for index in 9:
+		var angle: float=(PI if facing>0 else 0.0)-1.1+index*.275
+		particles.append({"at":at,"velocity":Vector2.from_angle(angle)*(150+index%3*70),"life":.28,"max":.28,"color":GOLD if index%3 else Color.WHITE})
 	while particles.size()>64: particles.pop_front()
 
 ## The blade leaving its scabbard: a short four-point glint.
@@ -163,7 +227,6 @@ func iaido(at: Vector2,facing: int,cold: bool=false) -> void:
 	cut_lines.append({"from":at+Vector2(-facing*10,-30),"to":at+Vector2(facing*150,-30),"life":.32,"max":.32,"color":SPIRIT if cold else slash_colour})
 	if cold:
 		for index in 18: _mote(at+Vector2(facing*(index*9.0-6.0),-30+_scatter()*16.0),Vector2(facing*24.0*_chance(),-16.0-26.0*_chance()),.5+.4*_chance(),SPIRIT if index%3 else Color.WHITE)
-	slashes.append({"at":at+Vector2(facing*14,-30),"facing":facing,"from":-.35,"to":.35,"radius":70.0,"life":.16,"max":.16,"heavy":true})
 
 ## The Shadow Step's cut: one thin line from where the dash began to where it ended.
 func shadow_line(from: Vector2,to: Vector2) -> void:
@@ -235,12 +298,13 @@ func _physics_process(delta: float) -> void:
 			var from: Vector2=Vector2.from_angle(_chance()*TAU)*Vector2(44,34)
 			_mote(get_parent().global_position+Vector2(4,-26)+from,-from*1.7,.5,JADE if serial%3 else Color.WHITE)
 	# Nothing to show and nothing shown last frame: no redraw at all (most of the time).
-	var showing: bool=dashing or recovery_left>0 or charge_ratio>=0 or breath_ratio>=0 or lantern_lit or not (motes.is_empty() and afterimages.is_empty() and particles.is_empty() and flashes.is_empty() and slashes.is_empty() and sparks.is_empty() and cut_lines.is_empty() and petals.is_empty() and glints.is_empty())
+	var showing: bool=dashing or recovery_left>0 or charge_ratio>=0 or breath_ratio>=0 or lantern_lit or not (motes.is_empty() and afterimages.is_empty() and particles.is_empty() and flashes.is_empty() and slashes.is_empty() and marks.is_empty() and sparks.is_empty() and cut_lines.is_empty() and petals.is_empty() and glints.is_empty())
 	if not showing and not _shown_last:
 		return
 	_shown_last=showing
-	for list in [afterimages,particles,flashes,slashes,sparks,cut_lines,petals,glints,motes]:
+	for list in [afterimages,particles,flashes,marks,sparks,cut_lines,petals,glints,motes]:
 		for item in list: item.life-=delta
+	for item in slashes: _follow(item,delta)
 	for particle in particles: particle.at+=particle.velocity*delta
 	for mote in motes: mote.at+=mote.velocity*delta
 	for petal in petals:
@@ -253,6 +317,7 @@ func _physics_process(delta: float) -> void:
 	particles=particles.filter(func(p: Dictionary) -> bool: return p.life>0)
 	flashes=flashes.filter(func(f: Dictionary) -> bool: return f.life>0)
 	slashes=slashes.filter(func(s: Dictionary) -> bool: return s.life>0)
+	marks=marks.filter(func(m: Dictionary) -> bool: return m.life>0)
 	sparks=sparks.filter(func(s: Dictionary) -> bool: return s.life>0)
 	cut_lines=cut_lines.filter(func(c: Dictionary) -> bool: return c.life>0)
 	petals=petals.filter(func(p: Dictionary) -> bool: return p.life>0)
@@ -260,6 +325,7 @@ func _physics_process(delta: float) -> void:
 	motes=motes.filter(func(m: Dictionary) -> bool: return m.life>0)
 	queue_redraw()
 	trail.queue_redraw()
+	back.queue_redraw()
 	front.queue_redraw()
 
 ## The afterimages: where he was a moment ago, in his colour, fading from the oldest.
@@ -271,6 +337,14 @@ func _draw_trail() -> void:
 		trail.draw_set_transform_matrix(Transform2D(0.0,image.at)*image.pose.xf*Transform2D(0.0,Vector2(-1 if image.flip else 1,1),0.0,Vector2.ZERO))
 		trail.draw_texture(texture,Vector2(0,-43)-texture.get_size()/2,Color(afterimage_colour,alpha))
 	trail.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## The strokes of a wound: thick ink with a white heart. He stands out white before them.
+func _draw_back() -> void:
+	for item in marks:
+		if not item.has("wound"): continue
+		var age: float=1.0-item.life/item.max
+		BladeArt.paint(back,BladeArt.leaf(item.at,item.angle,item.length*(1.0+age*.25),mark_width*2.8*(1.0-age*.7),3.0),Color(INK,1.0-age*age))
+		BladeArt.paint(back,BladeArt.leaf(item.at,item.angle,item.length*.8,mark_width*.7*maxf(0.0,1.0-age*2.0)),Color.WHITE)
 
 func _draw() -> void:
 	if dashing or recovery_left>0:
@@ -309,10 +383,17 @@ func _draw_front() -> void:
 		var weight: float=cut.life/cut.max
 		front.draw_line(cut.from,cut.to,Color(BLADE,weight),3.0*weight+1.0)
 		front.draw_line(cut.from+Vector2(0,2),cut.to+Vector2(0,2),Color(cut.color,weight*.8),1.0)
-	for item in slashes:
-		_draw_crescent(item)
+	for item in slashes: _draw_crescent(item)
+	for item in marks: _draw_mark(item)
 	for spark in sparks:
 		var weight: float=spark.life/spark.max
+		if spark.has("star"):
+			# Steel on steel: one hard flash, long and thin, gone in a moment.
+			for index in 4:
+				var ray: Vector2=Vector2.from_angle(index*PI/2+.35)*(26.0 if index%2==0 else 13.0)*(.5+.5*weight)*spark.star
+				front.draw_line(spark.at,spark.at+ray,Color(1,1,.92,weight),3.0*weight*spark.star+1.0)
+			front.draw_circle(spark.at,6*weight*spark.star+1,Color(1,1,1,weight))
+			continue
 		var radius: float=(1.0-weight)*34+6
 		front.draw_arc(spark.at,radius,0,TAU,20,Color(1,.95,.7,weight),2.5)
 		for index in 4:
@@ -345,27 +426,24 @@ func _draw_front() -> void:
 		front.draw_rect(Rect2(at,Vector2(3,2) if wide else Vector2(2,3)),Color(colour,alpha))
 		front.draw_rect(Rect2(at,Vector2(1,1)),Color(1,1,1,alpha*.7))
 
-func _draw_crescent(item: Dictionary) -> void:
-	# A thin arc that sweeps from "from" to "to" over the first half of its life, then fades.
+## The edges of a crescent as it is now: whole while the blade can cut, then burnt from its tail on.
+func crescent_of(item: Dictionary) -> Array[PackedVector2Array]:
+	var edges:=BladeArt.crescent(item.from,item.to,item.box,item.facing,item.body)
+	if item.live: return edges
 	var age: float=1.0-item.life/item.max
-	var sweep: float=clampf(age*2.2,0.0,1.0)
-	var fade: float=1.0-clampf((age-.45)/.55,0.0,1.0)
-	var start: float=item.from
-	var finish: float=lerpf(item.from,item.to,sweep)
-	if absf(finish-start)<.05: return
-	var outer: float=item.radius
-	# A crisp edge in the signature colour, a fine bright core just inside it.
-	var layers: Array=[[0.0,1.0,0.0,2.0,slash_colour],[.18,.86,2.0,1.0,Color(1,1,1,.85)]]
-	if item.heavy: layers=[[0.0,1.0,0.0,3.0,slash_colour],[.08,.92,3.0,1.5,Color(1,1,1,.9)],[.3,.7,6.0,1.0,Color(slash_colour,.6)]]
-	for layer in layers:
-		var a: float=lerpf(start,finish,layer[0])
-		var b: float=lerpf(start,finish,layer[1])
-		var colour: Color=layer[4]
-		_arc(item.at,outer-layer[2],a,b,item.facing,Color(colour,colour.a*.95*fade),layer[3])
+	return BladeArt.burnt(edges,age*.8,1.0-age)
 
-func _arc(centre: Vector2,radius: float,a: float,b: float,facing: int,colour: Color,width: float) -> void:
-	# Mirroring an arc for facing left maps angle t to PI - t.
-	if facing<0:
-		a=PI-a
-		b=PI-b
-	front.draw_arc(centre,radius,minf(a,b),maxf(a,b),14,colour,width)
+func _draw_crescent(item: Dictionary) -> void:
+	var edges:=crescent_of(item)
+	BladeArt.paint(front,edges,Color(item.color,slash_alpha))
+	BladeArt.paint(front,BladeArt.within(edges,slash_edge),Color(1,1,1,slash_alpha))
+
+## A stroke of ink that dries slowly, and over it the cut itself, white and gone at once.
+func _draw_mark(item: Dictionary) -> void:
+	if item.has("wound"): return
+	var age: float=1.0-item.life/item.max
+	BladeArt.paint(front,BladeArt.leaf(item.at,item.angle,item.length*1.1,mark_width*1.9*(1.0-age*.5),2.0),Color(INK,1.0-age*age))
+	var open: float=1.0-age*1.6
+	if open<=0.0: return
+	BladeArt.paint(front,BladeArt.leaf(item.at,item.angle,item.length*(.7+.3*open),mark_width*open),slash_colour)
+	BladeArt.paint(front,BladeArt.leaf(item.at,item.angle,item.length*(.7+.3*open)*.94,mark_width*.62*open),Color.WHITE)

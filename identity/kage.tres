@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_kage0"]
+
+[resource]
+script = ExtResource("1_kage0")
+id = "kage"
+display_name = "Kage"
+palette = PackedColorArray(0.16470589, 0.15294118, 0.19215687, 1, 0.105882354, 0.09803922, 0.1254902, 1, 0.09019608, 0.08235294, 0.10980392, 1, 0.23921569, 0.07058824, 0.09803922, 1, 0.23137255, 0.20784314, 0.25882354, 1, 0.5411765, 0.5764706, 0.627451, 1)
+palette_names = PackedStringArray("kimono", "hair", "navy", "crimson", "skin", "steel")
+outline = Color(0.019607844, 0.015686275, 0.02745098, 1)
+signature = Color(0.93, 0.13, 0.27, 1)
+slash = Color(1, 0.27, 0.36, 1)
+spark = Color(1, 0.62, 0.68, 1)
+vfx = Color(0.78, 0.84, 1, 1)
+afterimage = Color(0.62, 0.08, 0.18, 1)
+dissolve_edge = Color(0.86, 0.9, 1, 1)
+phase_signatures = PackedColorArray()
+frame_style = "mirror"
+card_band = Color(0.015, 0.018, 0.035, 1)
+card_name = Color(0.92, 0.94, 1, 1)
+card_stroke = Color(0.72, 0.1, 0.2, 1)
+card_title = Color(0.7, 0.76, 0.92, 1)
+intro_pose = "stand"
+taunt = "sheathe"
+fighting_style = "The ronin's own shadow, who never left the castle. Everything the ronin knows, he knows: three cuts, the Iaido draw, kunai, the crescent, the fall and the rise, a parry that answers, and a dash that ends behind your back. Whatever you used last, he is most likely to use next."
+frames_path = "res://art/ronin/shadow/ronin_frames.tres"

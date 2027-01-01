@@ -10,17 +10,22 @@ extends RefCounted
 
 ## Left and right end of what touches the ground, measured from the piece's place (px).
 const FEET: Dictionary={
-	"torii":Vector2(-49,49),"stone_lantern":Vector2(-14,14),"bamboo":Vector2(-40,56),"cart":Vector2(-38,34),
-	"jizo":Vector2(-12,12),"moon_shrine":Vector2(-60,60),"banner":Vector2(-2,2),"weapon_rack":Vector2(-50,50),
-	"pine":Vector2(-5,5),"shrine_hall":Vector2(-160,160),"reeds":Vector2(-40,43),"stilt_house":Vector2(-70,73),
-	"lantern_post":Vector2(-3,3),"snow_rock":Vector2(-50,52),"castle_wall":Vector2(-180,180),
-	"burning_house":Vector2(-100,100),"beams":Vector2(-220,220),"cherry_tree":Vector2(-40,40),
-	"mushrooms":Vector2(-24,31),"ema_rack":Vector2(-50,50),"offering_box":Vector2(-34,34),
-	"fishing_net":Vector2(-56,56),"barrels":Vector2(-34,34),"crates":Vector2(-60,20),"anvil":Vector2(-12,12),
-	"fallen_banner":Vector2(-70,60),
+	"torii":Vector2(-54,54),"stone_lantern":Vector2(-18,18),"bamboo":Vector2(-60,46),"cart":Vector2(-42,54),
+	"jizo":Vector2(-16,16),"moon_shrine":Vector2(-68,68),"banner":Vector2(-12,12),"weapon_rack":Vector2(-60,60),
+	"pine":Vector2(-16,26),"shrine_hall":Vector2(-178,178),"reeds":Vector2(-50,56),"stilt_house":Vector2(-112,74),
+	"lantern_post":Vector2(-12,12),"snow_rock":Vector2(-60,56),"castle_wall":Vector2(-200,200),
+	"burning_house":Vector2(-104,102),"beams":Vector2(-222,220),"cherry_tree":Vector2(-40,40),
+	"mushrooms":Vector2(-24,31),"ema_rack":Vector2(-58,58),"offering_box":Vector2(-36,40),
+	"fishing_net":Vector2(-60,60),"barrels":Vector2(-38,44),"crates":Vector2(-66,24),"anvil":Vector2(-60,22),
+	"fallen_banner":Vector2(-76,74),
+	# The landmarks (scripts/world/landmarks.gd).
+	"minka":Vector2(-100,100),"pagoda":Vector2(-84,84),"great_buddha":Vector2(-118,118),"water_wheel":Vector2(6,130),
+	"scarecrow":Vector2(-4,4),"camp":Vector2(-128,114),"ice_arch":Vector2(-150,152),"siege_tower":Vector2(-72,72),
+	"watchtower":Vector2(-56,56),"graves":Vector2(-66,64),"stall":Vector2(-58,58),"taiko":Vector2(-38,38),"fox":Vector2(-24,16),
 	# Things the ronin can use: signs with their roof, the master's stones, shrines, doors, people,
 	# the last stone.
-	"sign":Vector2(-34,34),"stone":Vector2(-27,27),"checkpoint":Vector2(-34,34),"door":Vector2(-50,50),"npc":Vector2(-16,16),"memorial":Vector2(-26,26)}
+	"sign":Vector2(-34,34),"stone":Vector2(-32,36),"checkpoint":Vector2(-42,42),"door":Vector2(-58,58),"npc":Vector2(-16,16),"memorial":Vector2(-36,36),
+	"mirror":Vector2(-46,46),"seal":Vector2(-40,40)}
 ## Pieces hung between two posts: how far each post stands from the middle (px).
 const POSTS: Dictionary={"bell":56.0,"prayer_flags":180.0,"lantern_string":210.0}
 ## Plants may grow around a gate or behind a sign; built things keep clear of each other.
@@ -41,6 +46,13 @@ static func ground_below(data: Dictionary,at: Vector2,ground_only: bool=false) -
 		if at.x>=rect.position.x and at.x<=rect.end.x and rect.position.y>=at.y-1.0: best=minf(best,rect.position.y)
 	return best
 
+## The first thing below a point that a post can stand on: nothing that ever gives way.
+static func footing_below(data: Dictionary,at: Vector2) -> float:
+	var best: float=INF
+	for rect: Rect2 in data.get("platforms",[]):
+		if at.x>=rect.position.x and at.x<=rect.end.x and rect.position.y>=at.y-1.0: best=minf(best,rect.position.y)
+	return best
+
 ## The nearest platform above a point (an empty rectangle under the open sky).
 static func ledge_above(data: Dictionary,at: Vector2) -> Rect2:
 	var best:=Rect2()
@@ -54,7 +66,12 @@ static func cliff_beside(data: Dictionary,at: Vector2,reach: float=140.0) -> Rec
 	var best:=Rect2()
 	var nearest: float=reach
 	for rect: Rect2 in data.get("platforms",[]):
-		if rect.size.y<GROUND_DEPTH or rect.position.y>at.y-40.0 or rect.end.y<at.y: continue
+		if rect.size.y<GROUND_DEPTH or rect.position.y>at.y-40.0: continue
+		# A cliff goes on below the cave that cuts into it.
+		var bottom: float=rect.end.y
+		for hollow: Rect2 in data.get("caves",[])+data.get("inner",[]):
+			if absf(hollow.position.y-bottom)<2.0 and hollow.position.x<rect.end.x and hollow.end.x>rect.position.x: bottom=hollow.end.y
+		if bottom<at.y: continue
 		var distance: float=minf(absf(rect.position.x-at.x),absf(rect.end.x-at.x))
 		if distance<nearest:
 			nearest=distance

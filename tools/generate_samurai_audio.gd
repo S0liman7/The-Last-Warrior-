@@ -12,10 +12,18 @@ func generate() -> void:
 		"katana_1":.17,"katana_2":.18,"katana_3":.24,"katana_hit":.2,"iaido_charge":.55,"ki_ready":.4,
 		"iaido":.42,"parry":.7,"parry_whiff":.13,"parry_stun":.35,"wall_jump":.2,"wall_slide":.32,
 		"ronin_death":1.0,"spirit_slash":.5,"ki_empty":.14,
+		# His blade on a raised guard or a wall.
+		"blade_ring":.42,
+		# Two blades that meet, and an arrow cut in two.
+		"clash":.8,"arrow_cut":.2,
+		# A blow that reaches him, and the health seal that breaks with it.
+		"wound":.75,"seal_crack":.4,
+		# A body that strikes the ground.
+		"body_fall":.34,
 		# The Healing Breath (drawn in, then answered) and the paper umbrella.
 		"breath":1.0,"heal":.95,"umbrella":.3,
 		# The guardians: shared cues, then attack sounds.
-		"boss_intro":1.6,"boss_warning":.22,"boss_phase":1.4,"boss_hit":.16,"boss_down":2.2,
+		"boss_intro":1.6,"boss_warning":.22,"boss_phase":1.4,"boss_hit":.16,"boss_down":2.2,"boss_rest":.95,
 		"kunai":.22,"smoke":.5,"fire_burst":.6,"freeze":.7,"blizzard":1.6,"kanji_slash":.9}
 	for id: String in sounds:
 		_write(id,sounds[id])
@@ -72,6 +80,45 @@ func _write(id: String,duration: float) -> void:
 				var click: float=noise*exp(-t*160)*.6
 				var clang: float=(sin(TAU*1980*t)+sin(TAU*3140*t)*.75+sin(TAU*4410*t)*.5+sin(TAU*990*t)*.4)*exp(-t*6.5)*.2
 				value=click+clang
+			"blade_ring":
+				# Steel turned aside: a hard knock, and a short bright ring that dies quickly.
+				var knock: float=sin(TAU*185*t)*exp(-t*42)*.55+noise*exp(-t*130)*.55
+				var tone: float=(sin(TAU*2350*t)+sin(TAU*3725*t)*.7+sin(TAU*5240*t)*.35)*exp(-t*13)*.24
+				value=knock+tone
+			"clash":
+				# Two swords at full swing: a crack, the weight of both arms, and two edges ringing a
+				# little out of tune with each other.
+				var crack: float=noise*exp(-t*110)*.8
+				var weight: float=sin(TAU*92*t)*exp(-t*20)*.6
+				var edges: float=(sin(TAU*1640*t)+sin(TAU*1672*t)+sin(TAU*2790*t)*.7+sin(TAU*2835*t)*.7+sin(TAU*4260*t)*.4)*exp(-t*6)*.13
+				value=crack+weight+edges
+			"arrow_cut":
+				# A dry snap of wood under a small tick of steel.
+				value=noise*exp(-t*95)*.7+sin(TAU*640*t)*exp(-t*60)*.4+sin(TAU*3300*t)*exp(-t*34)*.16
+			"boss_rest":
+				# Out of breath: two heavy breaths let go, the second one softer.
+				low=lerpf(low,noise,.17)
+				high_prev=lerpf(high_prev,low,.03)
+				for breath_at: float in [0.0,.48]:
+					var along: float=(t-breath_at)/.44
+					if along>=0.0 and along<=1.0: value+=(low-high_prev)*sin(sqrt(along)*PI)*(2.0 if breath_at==0.0 else 1.25)
+			"body_fall":
+				# A dull thump that sinks in pitch, and the rustle of the clothes a moment later.
+				low=lerpf(low,noise,.09)
+				value=sin(TAU*(86.0-90.0*t)*t)*exp(-t*17)*.85+low*(exp(-t*26)*1.5+exp(-absf(t-.11)*34)*.7)
+			"wound":
+				# A heavy blow heard from inside: the crack of it, a drum that drops, and a thin ringing in
+				# his ears that stays a moment.
+				var drum: float=sin(TAU*(62*t+7.0*(1.0-exp(-t*26))))*exp(-t*7)*.85
+				var crunch: float=noise*exp(-t*55)*.55
+				var ears: float=(sin(TAU*3100*t)+sin(TAU*3118*t))*.035*minf(1,t*14)*(1-f)
+				value=drum+crunch+ears
+			"seal_crack":
+				# Lacquer splitting: three dry snaps close together, and a few chips falling.
+				var snaps: float=0.0
+				for hit_at in [0.0,.035,.085]:
+					if t>=hit_at: snaps+=(noise*.7+sin(TAU*1250*t)*.4)*exp(-(t-hit_at)*(120 if hit_at<.05 else 60))
+				value=snaps*.7+noise*(1.0 if fmod(t*23.0,1.0)<.12 else 0.0)*exp(-t*9)*.18
 			"parry_whiff":
 				low=lerpf(low,noise,.2)
 				value=low*1.2*sin(f*PI)

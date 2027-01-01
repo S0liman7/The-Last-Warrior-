@@ -50,7 +50,7 @@ func run() -> void:
 	check(game.room_id=="dojo" and p.is_on_floor() and get_nodes_in_group("enemies").size()==2,"The dojo gate opens on the training dojo and its straw targets")
 	game.interact(obj("door","forest_edge"))
 	await frames(40)
-	check(game.room_id=="forest_edge" and absf(p.position.x-2560)<40,"The dojo's door returns the ronin beside the gate")
+	check(game.room_id=="forest_edge" and absf(p.position.x-2900)<40,"The dojo's door returns the ronin beside the gate")
 	# Damage interrupts a swing and closes its hitbox.
 	p.reset_at(Vector2(400,600))
 	await frames(10)
@@ -66,7 +66,7 @@ func run() -> void:
 	await frames(30)
 	# Walking out of the right exit, mid-dash, arrives safely in the next room.
 	for e in get_nodes_in_group("enemies"): e.queue_free()
-	p.reset_at(Vector2(3100,600))
+	p.reset_at(Vector2(4180,600))
 	p.health.immune_left=1000
 	await frames(8)
 	Input.action_press("move_right")
@@ -81,8 +81,8 @@ func run() -> void:
 	check(p.effects.afterimages.is_empty() or p.fsm.state_name!="Dash","No dash trail is left over from the transition")
 	check(not game.ui.region_card.visible or game.ui.region_card.left<3.0,"A room in the same region does not repeat the region card")
 	# A real duel: no health or immunity overrides after this setup.
-	await game.load_room("forest_edge",Vector2(1850,600))
-	p.reset_at(Vector2(1850,600))
+	await game.load_room("forest_edge",Vector2(2080,600))
+	p.reset_at(Vector2(2080,600))
 	p.health.immune_left=0
 	await frames(12)
 	var bandit

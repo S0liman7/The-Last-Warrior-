@@ -1,13 +1,14 @@
 extends SceneTree
-## Reachability for every room of the ronin's road, with the skills each region allows (his jump is
-## stepped with his own gravity: light at the top, heavy on the way down), plus actual CharacterBody2D traversal of the jumps that need a skill, coyote time, the jump
-## buffer, ice, wind, crumbling floors and a moving lantern platform.
+## The bones of the ronin's road: a floor at every entry, footing under everything he can use on a
+## way that walk_test really walks (it proves the jumps, room by room, with real input), and in the
+## arenas, which have no such way, reachability worked out from his own gravity. Then the body
+## itself: plain jumps, thin ledges, coyote time, ice, wind, crumbling floors and a moving lantern.
 var game
 var progress
 var errors: int=0
 var checks: int=0
-## The most each region may ask of him. He knows eight skills before the first guardian now, but the
-## road still asks for them one at a time.
+const WAYS: Dictionary=preload("res://tests/walks.gd").WAYS
+## What an arena may ask of him, by region.
 const REGION_SKILLS: Array=[[],["air_dash"],["air_dash","wall_jump"],["air_dash","wall_jump","spirit_slash"],["air_dash","wall_jump","spirit_slash","double_jump"]]
 func _initialize() -> void:
 	run.call_deferred()
@@ -82,6 +83,82 @@ func surface_at(data: Dictionary,x: float,y: float) -> int:
 		var rect: Rect2=surfaces[index]
 		if x>=rect.position.x-1 and x<=rect.end.x+1 and absf(rect.position.y-y)<4: return index
 	return -1
+## The floors under a way through a room: every place he takes off from, lands on or walks along.
+func floors_walked(id: String,data: Dictionary) -> Array:
+	var floors: Array=surfaces_of(data)+data.get("ledges",[])
+	var found: Array=[]
+	for way: Array in WAYS[id]:
+		var at: Vector2=way[0]
+		for rect: Rect2 in floors:
+			if at.x>=rect.position.x and at.x<=rect.end.x and rect.position.y>=at.y-1 and rect.position.y<at.y+60: at.y=rect.position.y
+		for step in way.slice(1):
+			if step is String or step[0]=="at": continue
+			var points: Array=[Vector2(step[1],at.y)]
+			if step.size()>3: points.append(Vector2(step[2],step[3]))
+			for point: Vector2 in points:
+				for rect: Rect2 in floors:
+					# Along a floor of one height he passes everything between the two places.
+					if absf(rect.position.y-point.y)<7 and rect.end.x>=(minf(at.x,point.x) if absf(at.y-point.y)<7 else point.x)-14 and rect.position.x<=(maxf(at.x,point.x) if absf(at.y-point.y)<7 else point.x)+14 and not found.has(rect): found.append(rect)
+				at=point
+	return found
+func ends_at_exit(id: String,data: Dictionary) -> bool:
+	var last: Array=WAYS[id][0].back()
+	return last[0]=="walk" and absf(float(last[1])-data.size.x)<90
+func hold(action: String,ticks: int) -> void:
+	Input.action_press(action)
+	await frames(ticks)
+	Input.action_release(action)
+func landed(limit: int=120) -> void:
+	for tick in limit:
+		await physics_frame
+		if game.player.is_on_floor(): return
+## Up through a thin ledge, and down again with down and jump; standing still or running.
+func ledge_checks() -> void:
+	await game.load_room("dojo",Vector2(630,600))
+	quiet_room()
+	await frames(6)
+	await hold("jump",20)
+	await landed()
+	check(absf(game.player.position.y-560)<3,"He jumps up through a thin ledge and stands on it (%.0f)" % game.player.position.y)
+	await hold("ui_down",20)
+	check(absf(game.player.position.y-560)<3,"Down alone leaves him there")
+	Input.action_press("ui_down")
+	await frames(2)
+	Input.action_press("jump")
+	var highest: float=game.player.position.y
+	for tick in 10:
+		await physics_frame
+		highest=minf(highest,game.player.position.y)
+	Input.action_release("jump")
+	Input.action_release("ui_down")
+	await landed()
+	check(absf(game.player.position.y-640)<3 and highest>=559,"Down and jump let him drop through it, without a jump")
+	game.player.reset_at(Vector2(775,479))
+	await frames(8)
+	Input.action_press("move_right")
+	await frames(8)
+	Input.action_press("ui_down")
+	await frames(1)
+	Input.action_press("jump")
+	highest=game.player.position.y
+	for tick in 14:
+		await physics_frame
+		highest=minf(highest,game.player.position.y)
+	Input.action_release("jump")
+	Input.action_release("ui_down")
+	Input.action_release("move_right")
+	check(game.player.position.y>484 and highest>=479,"Also while he runs")
+	await landed()
+	# On solid ground the same keys are an ordinary jump: nothing there to drop through.
+	await frames(10)
+	Input.action_press("ui_down")
+	await frames(2)
+	Input.action_press("jump")
+	await frames(6)
+	check(game.player.velocity.y<0,"On solid ground down and jump is a jump")
+	Input.action_release("jump")
+	Input.action_release("ui_down")
+	await landed()
 func physical_jump(id: String,at: Vector2,landing: Rect2,with_dash: bool,name: String,double: bool=false,dash_frame: int=10) -> void:
 	await game.load_room(id,at)
 	quiet_room()
@@ -115,39 +192,41 @@ func run() -> void:
 	var rooms: Dictionary=RoninWorld.all_rooms()
 	for id: String in rooms:
 		var data: Dictionary=rooms[id]
-		var skills: Array=REGION_SKILLS[data.region]
-		var entry_y: float=float(data.get("exit_left_y",640.0))
-		var start: int=surface_at(data,10.0,entry_y)
+		var start: int=surface_at(data,10.0,float(data.get("exit_left_y",640.0)))
 		if id=="dojo": start=0
 		check(start>=0,"A floor waits at the left entry of "+id)
 		if start<0: continue
+		if WAYS.has(id):
+			var trodden:=floors_walked(id,data)
+			var beside: Array[String]=[]
+			for object: Array in data.objects:
+				if not trodden.any(func(rect: Rect2) -> bool: return object[1].x>=rect.position.x-4 and object[1].x<=rect.end.x+4 and absf(object[1].y-rect.position.y)<65): beside.append("%s %s" % [object[0],object[2]])
+			check(beside.is_empty(),"The walker of walk_test comes to everything in "+id+("" if beside.is_empty() else " (not to: "+", ".join(beside)+")"))
+			if not data.right.is_empty(): check(ends_at_exit(id,data),"His first way through "+id+" ends at the right exit")
+			continue
+		var skills: Array=REGION_SKILLS[data.region]
 		var connected:=reachable(data,skills,start)
 		if not data.right.is_empty():
 			var finish: int=surface_at(data,data.size.x-10.0,float(data.get("exit_right_y",640.0)))
 			check(finish>=0 and connected.has(finish),"Reachability carries the ronin to the right exit of "+id+" with "+str(skills))
 		var surfaces: Array=surfaces_of(data)
 		for object in data.objects:
-			if object[0] in ["collectible","checkpoint","memorial","door","npc"]:
+			# (The Still Water omamori hangs at the top of the wall-jump shaft: omamori_test climbs it.)
+			if object[0] in ["collectible","checkpoint","memorial","door","npc","charm"] and object[2]!="charm_water":
 				var supported: bool=false
 				for index in connected:
 					if index>=surfaces.size(): continue
 					var rect: Rect2=surfaces[index]
 					if object[1].x>=rect.position.x-4 and object[1].x<=rect.end.x+4 and absf(object[1].y-rect.position.y)<65: supported=true
 				check(supported,"Reachable footing below "+id+" / "+str(object[0])+" "+str(object[2]))
-	# The first region asks for no skill at all.
-	for id in ["forest_edge","bamboo_grove","kagemaru_arena"]:
-		var data: Dictionary=rooms[id]
-		var finish: int=surface_at(data,data.size.x-10.0,640.0)
-		check(reachable(data,[],surface_at(data,10.0,640.0)).has(finish),"The Bamboo Forest's "+id+" needs no skill")
-	# Gaps that need a skill, crossed with real input.
-	await physical_jump("forest_edge",Vector2(1134,600),Rect2(1300,640,400,22),false,"The first stream is crossed with a plain jump")
+	# Every room of the road, the side areas and the trials has its way; only the arenas and the dojo have none.
+	check(RoninWorld.ROOM_IDS.all(func(id: String) -> bool: return WAYS.has(id) or rooms[id].has("boss_id") or id in ["dojo","dawn"]),"Every room without a guardian has a way in tests/walks.gd")
+	# Gaps for a plain jump, crossed with real input.
+	await physical_jump("forest_edge",Vector2(1134,520),Rect2(1310,640,380,22),false,"The first stream is crossed with a plain jump")
 	await physical_jump("spider_hollow",Vector2(700,600),Rect2(880,640,520,260),false,"The widest gap without a skill (160 px, Spider's Hollow) is crossed with a plain jump")
+	await ledge_checks()
 	progress.unlock_skill("air_dash")
-	# The upper terrace is higher, so the dash comes near the top of the jump.
-	await physical_jump("temple_steps",Vector2(2234,740),Rect2(2480,700,440,22),true,"The broken stair is crossed with the air dash",false,20)
-	await physical_jump("lantern_village",Vector2(1804,600),Rect2(2100,640,500,22),true,"A flooded gap in the village is crossed with the air dash")
 	progress.unlock_skill("double_jump")
-	await physical_jump("castle_gate",Vector2(2870,600),Rect2(3000,460,200,24),false,"The high castle ledge is reached with the double jump",true)
 	# Actual coyote input after leaving a ledge.
 	await game.load_room("dojo",Vector2(1015,600))
 	quiet_room()
@@ -192,7 +271,7 @@ func run() -> void:
 	await game.load_room("castle_keep",Vector2(400,1200))
 	quiet_room()
 	var floors: Array=get_nodes_in_group("crumble_floors")
-	check(floors.size()==4,"The keep has four crumbling floors")
+	check(floors.size()==rooms.castle_keep.crumble.size() and floors.size()>=6,"The keep has %d crumbling floors" % floors.size())
 	var piece=floors[0]
 	game.player.reset_at(Vector2(piece.position.x+65,piece.position.y-1))
 	game.player.position=Vector2(piece.position.x+65,piece.position.y-1)

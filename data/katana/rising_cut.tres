@@ -21,4 +21,6 @@ launch = 460.0
 hit_stop = 0.055
 arc_from = 0.8
 arc_to = -1.75
-arc_radius = 56.0
+arc_body = 0.5
+mark_angle = -62.0
+mark_length = 88.0

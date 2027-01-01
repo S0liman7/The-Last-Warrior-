@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/omukade.tres" id="1_leorj"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_rxwb5"]
+
+[resource]
+script = ExtResource("2_rxwb5")
+id = "omukade"
+display_name = "Ōmukade"
+title = "The Mountain's Hundred Legs"
+phase_message = "The pit trembles. All hundred legs are awake."
+accent = Color(1, 0.47843137, 0.2901961, 1)
+identity = ExtResource("1_leorj")
+health_points = 68
+intro_seconds = 2.2
+defeat_seconds = 2.1
+body_size = Vector2(74, 54)
+body_center = Vector2(0, -27)
+hurt_size = Vector2(92, 64)
+hurt_center = Vector2(0, -32)
+weight = 5.0
+strings = Array[int]([2, 3, 3])
+opening_seconds = 2.2

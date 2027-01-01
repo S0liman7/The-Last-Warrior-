@@ -1,30 +1,42 @@
 class_name PixelFigure
 extends Node2D
 ## Base for pixel-style figures (enemies and guardians) drawn from flat shapes. Parts are
-## collected, then drawn as a one-pixel dark outline pass and a fill pass, so the figures sit
-## beside the Old Ronin's sprite. Details (eyes, glints) are drawn last without an outline.
+## collected, then drawn as a one-pixel dark outline and a fill, so the figures sit beside the
+## Old Ronin's sprite. Details (eyes, glints) are drawn last without an outline.
 ##
 ## The shared look every figure gets from here (see CharacterIdentity):
 ##  - light from the top-left of the screen: each part shows a lighter band along its upper-left
-##    edge, whichever way the figure faces (figure scripts call xform() for that reason);
+##    edge, whichever way the figure faces (figure scripts call xform() for that reason), and is
+##    shaded like a round thing by the shader, in the same dots as the painted world (every corner
+##    of a part says which way it faces);
 ##  - the white damage flash and the death dissolve, drawn by art/character.gdshader;
 ##  - afterimages in the character's colour while it moves fast;
-##  - its identity's palette, outline and colours, taken by name (use_identity()).
+##  - its identity's palette, outline and colours, taken by name (use_identity());
+##  - the marks of the fight on bosses: cuts, dirt, and things each figure loses (worn()).
 const OUTLINE:=Color("0d0b10")
 const CHARACTER_SHADER:=preload("res://art/character.gdshader")
 const LIGHT:=Color(1.0,.97,.9)
 const GHOST_LIFE: float=.2
 const GHOST_SPACING: float=15.0
 const GHOST_COUNT: int=5
-## Microseconds spent drawing figures, and flushes made, since the counters were last reset
+## Microseconds spent in _flush(), and flushes made, since the counters were last reset
 ## (read by tests/perf_benchmark.gd).
 static var flush_usec: int=0
 static var flush_count: int=0
 ## Benchmark switch: draw the way 2.2 did before the speed-up (every part drawn separately, eight
 ## times, and no off-screen skipping), so tests/perf_benchmark.gd can compare both in one run.
 static var legacy_draw: bool=false
+## The parts and details one by one, kept only for that switch.
 var parts: Array=[]
 var details: Array=[]
+## The triangles since the last flush, three corners each: the bare shape (for the outline and the
+## afterimages), the fill with the facing and the colour of every corner, and the details.
+var _shape:=PackedVector2Array()
+var _fill:=PackedVector2Array()
+var _facings:=PackedVector2Array()
+var _colours:=PackedColorArray()
+var _fine:=PackedVector2Array()
+var _fine_colours:=PackedColorArray()
 ## 0..1: the white damage flash.
 var flash: float=0.0
 ## Optional tint mixed into every fill (an enraged glow, a frozen look).
@@ -35,7 +47,8 @@ var auto_dissolve: bool=true
 ## The character's look (null for plain enemies).
 var identity: CharacterIdentity
 var outline_colour: Color=OUTLINE
-## Light from the top-left: how far each part's upper-left edge is pushed toward white.
+## Light from the top-left: how far each part's upper-left edge is pushed toward LIGHT. A figure script
+## sets it before its first frame.
 var light_amount: float=.2
 ## The owner's speed (px/s) above which it leaves afterimages.
 var ghost_speed: float=470.0
@@ -43,7 +56,8 @@ var ghost_speed: float=470.0
 var ghosting: bool=false
 ## Past poses still fading: {groups, at (global position), life}.
 var ghosts: Array=[]
-## What the figure shows this frame: "intro", "taunt" or "" (read by the tests and the gallery).
+## What the figure shows this frame: "intro", "taunt", "winded" (the opening after a string of
+## attacks) or "" (read by the tests and the gallery).
 var pose: String=""
 var _frame_parts: Array=[]
 var _frame_at:=Vector2.ZERO
@@ -54,6 +68,20 @@ var _mirror: float=1.0
 ## Screen offset (1, 1) expressed in the current local space.
 var _shift:=Vector2.ONE
 var _record_ghosts: bool=false
+var _dying: bool=false
+## How much the folds of cloth, the hairs of a fur or the wear of iron show (0: smooth). A figure
+## script sets it before its first frame.
+var grain: float=.7
+## How long those marks are from top to bottom, compared with their width.
+var grain_length: float=3.4
+## How much of the fight shows on it, 0 (fresh) to 1 (at its last). Only bosses and champions show it:
+## a figure script turns it on with shows_wear.
+var wear: float=0.0
+var shows_wear: bool=false
+## What it has lost so far (worn()).
+var lost: Dictionary={}
+var _sent_wear: float=-1.0
+var _sent_leak: float=-1.0
 var _sent_flash: float=-1.0
 var _sent_dissolve: float=-1.0
 
@@ -92,7 +120,8 @@ func _update_feel(owner_node,delta: float) -> void:
 		_feel_facing=facing
 		# Warning and attack: crouch into the wind-up, stretch into the blow.
 		if state!=_feel_state:
-			if state in ["telegraph","windup","thrust_windup","slam_windup"]: feel_scale=Vector2(1.06,.94)
+			if state in ["telegraph","windup","thrust_windup","slam_windup","rise_windup"]: feel_scale=Vector2(1.06,.94)
+			elif state=="rise": feel_scale=Vector2(.9,1.1)
 			elif state in ["attack","thrust","slam","drop"]: feel_scale=Vector2(.9,1.1) if owner_node.get("velocity")!=null and absf(owner_node.velocity.y)>200 else Vector2(1.12,.92)
 			elif state=="staggered": feel_scale=Vector2(1.14,.86)
 		# A landing: the harder the fall, the deeper the squash.
@@ -111,6 +140,29 @@ func _update_feel(owner_node,delta: float) -> void:
 	_feel_velocity+=(target-feel_scale)*FEEL_STIFFNESS*delta-_feel_velocity*FEEL_DAMPING*delta
 	feel_scale+=_feel_velocity*delta
 	feel_scale=feel_scale.clamp(Vector2(.7,.7),Vector2(1.3,1.3))
+
+# --- The marks of the fight -------------------------------------------------------------------------
+## What is left of its strength decides what shows. It never heals on the picture, and a copy of a boss
+## (a shadow clone) has the same wounds as the boss itself: they must not give it away.
+func _update_wear(owner_node) -> void:
+	if not shows_wear or owner_node==null: return
+	var whole=owner_node.get("master")
+	if not is_instance_valid(whole): whole=owner_node
+	if whole.get("health")==null or whole.health.maximum<=1: return
+	wear=clampf(maxf(wear,1.0-float(whole.health.current)/float(whole.health.maximum)),0.0,1.0)
+
+## True once the boss has lost `share` of its health: then this piece of it is gone. The moment it goes,
+## splinters in `colour` fly from `at` (a place on the figure).
+func worn(piece: StringName,share: float,at:=Vector2.INF,colour: Color=Color.TRANSPARENT) -> bool:
+	if wear<share: return false
+	if not lost.has(piece):
+		lost[piece]=true
+		var place=get_parent().get_parent() if get_parent()!=null else null
+		if at!=Vector2.INF and place!=null and place.get("fx")!=null and wear<share+.3:
+			var spot: Vector2=get_parent().position+_xf*at
+			place.fx.burst(spot,colour,9,210)
+			place.fx.ink(spot,Vector2(-_mirror,-.6),4,190.0)
+	return true
 
 # --- In-betweens: poses flow into each other, and feet follow the ground ---------------------------
 ## Pose values on their way to where the state wants them, by name.
@@ -133,8 +185,8 @@ func flow(part: StringName,target,pace: float=0.0):
 		_flowing[part]=target
 		return target
 	if pace<=0:
-		if _feel_state in ["attack","thrust","slam","drop"]: pace=PACE_STRIKE
-		elif _feel_state in ["telegraph","windup","thrust_windup","slam_windup","staggered","stunned","hurt"]: pace=PACE_WINDUP
+		if _feel_state in ["attack","thrust","slam","rise","drop"]: pace=PACE_STRIKE
+		elif _feel_state in ["telegraph","windup","thrust_windup","slam_windup","rise_windup","staggered","stunned","hurt"]: pace=PACE_WINDUP
 		else: pace=PACE_REST
 	now+=(target-now)*(1.0-exp(-pace*get_process_delta_time()))
 	_flowing[part]=now
@@ -145,7 +197,8 @@ func _update_gait(owner_node,delta: float) -> void:
 	if owner_node==null or not owner_node is CharacterBody2D: return
 	var facing: float=float(owner_node.get("facing")) if owner_node.get("facing")!=null else 1.0
 	var speed: float=owner_node.velocity.x*facing
-	var moving: bool=absf(speed)>12.0 and owner_node.is_on_floor()
+	# (A fallen body that slides along the ground does not walk.)
+	var moving: bool=absf(speed)>12.0 and owner_node.is_on_floor() and owner_node.get("state")!="dead"
 	walking=move_toward(walking,1.0 if moving else 0.0,delta*9.0)
 	stride_reach=lerpf(stride_reach,clampf(4.5+absf(speed)*.045,4.5,13.0),1.0-exp(-10.0*delta))
 	if moving: gait=fposmod(gait+speed*delta*PI/(2.0*stride_reach),TAU)
@@ -169,16 +222,118 @@ func leg(hip: Vector2,foot: Vector2,width: float,c: Color,bend: float=2.0) -> vo
 	L(hip,knee,width,c)
 	L(knee,foot,width*.92,c)
 	# The round of the knee only shows when the leg is bent; eight corners are enough for it.
-	if absf((knee-hip).normalized().cross((foot-knee).normalized()))>.12: parts.append({"t":3,"o":knee,"r":width*.48,"c":c,"corners":8})
+	if absf((knee-hip).normalized().cross((foot-knee).normalized()))>.12: C(knee,width*.48,c,8)
 
-func P(points: Array,c: Color) -> void: parts.append({"t":0,"p":PackedVector2Array(points),"c":c})
-func R(rect: Rect2,c: Color) -> void: parts.append({"t":1,"r":rect,"c":c})
-func L(a: Vector2,b: Vector2,w: float,c: Color) -> void: parts.append({"t":2,"a":a,"b":b,"w":w,"c":c})
-func C(o: Vector2,r: float,c: Color) -> void: parts.append({"t":3,"o":o,"r":r,"c":c})
-func D(o: Vector2,r: float,c: Color) -> void: details.append({"t":3,"o":o,"r":r,"c":c})
-func DR(rect: Rect2,c: Color) -> void: details.append({"t":1,"r":rect,"c":c})
-func DL(a: Vector2,b: Vector2,w: float,c: Color) -> void: details.append({"t":2,"a":a,"b":b,"w":w,"c":c})
-func DP(points: Array,c: Color) -> void: details.append({"t":0,"p":PackedVector2Array(points),"c":c})
+## Strips of cloth, or the splints of a greave, round the lower half of a leg() with the same bend.
+func shin(hip: Vector2,foot: Vector2,width: float,c: Color,bend: float=2.0,turns: int=3) -> void:
+	var knee: Vector2=hip.lerp(foot,.5)+Vector2(bend+maxf(0.0,-foot.y-3.0)*.7,-maxf(0.0,-foot.y-3.0)*.3)
+	L(knee.lerp(foot,.25),foot,width,c)
+	var across: Vector2=(foot-knee).normalized().orthogonal()*width*.5
+	for k in turns:
+		var at: Vector2=knee.lerp(foot,.36+k*.7/turns)
+		L(at-across+Vector2(0,.8),at+across-Vector2(0,.8),1.0,c.darkened(.38))
+
+## Rows of small plates laced together with cords: `a` to `b` is the upper edge, `d` to `c` the lower one.
+func lamellar(a: Vector2,b: Vector2,c: Vector2,d: Vector2,rows: int,cords: int,plate: Color,lace: Color) -> void:
+	P([a,b,c,d],plate)
+	for row in range(1,rows): L(a.lerp(d,row/float(rows)),b.lerp(c,row/float(rows)),1.0,plate.darkened(.5))
+	for cord in cords:
+		var along: float=(cord+.5)/cords
+		var top: Vector2=a.lerp(b,along)
+		var low: Vector2=d.lerp(c,along)
+		for row in rows: L(top.lerp(low,(row+.22)/rows),top.lerp(low,(row+.74)/rows),1.0,lace)
+
+## Something long and soft that hangs or streams: a lock of hair, the end of a sash, a torn hem. It
+## starts `width` wide at `root`, bends by `bow` in the middle and ends in a point at `root+way`.
+func strand(root: Vector2,way: Vector2,width: float,c: Color,bow: float=0.0) -> void:
+	if way.length_squared()<4.0: return
+	var across: Vector2=way.normalized().orthogonal()
+	var middle: Vector2=root+way*.55+across*bow
+	P([root+across*width*.5,middle+across*width*.38,root+way,middle-across*width*.38,root-across*width*.5],c)
+
+## A longer strand that swings out to one side and back: hair that writhes, a ribbon in the wind.
+func curl(root: Vector2,way: Vector2,width: float,c: Color,bow: float) -> void:
+	if way.length_squared()<9.0: return
+	var across: Vector2=way.normalized().orthogonal()
+	var one: Array=[]
+	var other: Array=[]
+	for k in 6:
+		var t: float=k/5.0
+		var at: Vector2=root+way*t+across*sin(t*TAU*.8)*bow
+		one.append(at+across*width*.5*(1.0-t*.85))
+		other.push_front(at-across*width*.5*(1.0-t*.85))
+	P(one+other,c)
+
+# The words every figure is made of. P: a flat part (a plate, a piece of cloth), R: a rectangle, L: a
+# limb or a stick, C: something round. DP, DR, DL and D are the same as details, without an outline.
+func P(points: Array,c: Color) -> void:
+	var corners:=PackedVector2Array(points)
+	if legacy_draw: parts.append({"t":0,"p":corners,"c":c})
+	var order: PackedInt32Array=_cut(corners)
+	if order.is_empty(): return
+	var box:=Rect2(corners[0],Vector2.ZERO)
+	for v in corners: box=box.expand(v)
+	var shape:=PackedVector2Array()
+	for index in order: shape.append(corners[index])
+	# It is round across its whole face.
+	var round_by: Vector2=Vector2(.8,.8)/(box.size*.5).max(Vector2.ONE)
+	var facing:=Transform2D(0.0,round_by,0.0,LIT-box.get_center()*round_by)
+	var facings: PackedVector2Array=facing*shape
+	facing.origin+=SHAPED-LIT
+	facings.append_array(facing*shape)
+	_add(shape,facings,c)
+
+func R(rect: Rect2,c: Color) -> void:
+	if legacy_draw: parts.append({"t":1,"r":rect,"c":c})
+	_quad(rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y),
+		Vector2(-.7,-.7),Vector2(.7,-.7),Vector2(.7,.7),Vector2(-.7,.7),c)
+
+func L(a: Vector2,b: Vector2,w: float,c: Color) -> void:
+	if legacy_draw: parts.append({"t":2,"a":a,"b":b,"w":w,"c":c})
+	var along: Vector2=b-a
+	if along.length_squared()<.0001: return
+	# It is round across its width.
+	var across: Vector2=along.normalized().orthogonal()
+	var side: Vector2=across*(maxf(w,1.0)*.5)
+	_quad(a+side,b+side,b-side,a-side,across,across,-across,-across,c)
+
+func C(o: Vector2,r: float,c: Color,corners: int=0) -> void:
+	if legacy_draw: parts.append({"t":3,"o":o,"r":r,"c":c})
+	if r<=0: return
+	var disc: Array=_disc(corners if corners>0 else _roundness(r))
+	_add(Transform2D(0.0,Vector2(r,r),0.0,o)*(disc[0] as PackedVector2Array),disc[1],c)
+
+func DP(points: Array,c: Color) -> void:
+	var corners:=PackedVector2Array(points)
+	if legacy_draw: details.append({"t":0,"p":corners,"c":c})
+	for index in _cut(corners):
+		_fine.append(corners[index])
+		_fine_colours.append(c)
+
+func DR(rect: Rect2,c: Color) -> void:
+	if legacy_draw: details.append({"t":1,"r":rect,"c":c})
+	_fine_quad(rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y),c)
+
+func DL(a: Vector2,b: Vector2,w: float,c: Color) -> void:
+	if legacy_draw: details.append({"t":2,"a":a,"b":b,"w":w,"c":c})
+	var along: Vector2=b-a
+	if along.length_squared()<.0001: return
+	var side: Vector2=along.normalized().orthogonal()*(maxf(w,1.0)*.5)
+	_fine_quad(a+side,b+side,b-side,a-side,c)
+
+func D(o: Vector2,r: float,c: Color) -> void:
+	if legacy_draw: details.append({"t":3,"o":o,"r":r,"c":c})
+	if r<=0: return
+	var shape: PackedVector2Array=Transform2D(0.0,Vector2(r,r),0.0,o)*(_disc(_roundness(r))[0] as PackedVector2Array)
+	_fine.append_array(shape)
+	_fine_colours.append_array(_same(c,shape.size()))
+
+## What a figure holds up before it throws it: the painted picture of the blow itself (BlowArt), over
+## everything named so far. Turned back when he looks to the left, so that its light stays where it is.
+func held(picture: String,cell: int,at: Vector2) -> void:
+	_flush()
+	draw_set_transform_matrix(_xf)
+	BlowArt.draw(self,picture,cell,at,_mirror)
 
 ## The blur a fast blade leaves between two frames, from the angle it had to the angle it has.
 func blur(part: StringName,hand: Vector2,angle: float,length: float,c: Color=Color(1,.98,.92,.34)) -> void:
@@ -225,6 +380,32 @@ func use_identity(look: CharacterIdentity) -> void:
 func derive_colours() -> void:
 	pass
 
+# --- The opening after a string of attacks: out of breath -----------------------------------------
+## Breaths of a winded figure (radians per second: about one breath in nine tenths of a second).
+const PANT_PACE: float=7.0
+
+## True while the owner (a guardian) stands in its opening. Each figure lowers its weapon in its own
+## way; the panting and the puffs of breath are the same for all.
+func owner_winded() -> bool:
+	var owner_node=get_parent()
+	return owner_node!=null and owner_node.get("resting")==true and owner_node.get("state")=="recover" and not owner_taunting()
+
+## The heavy breathing of a winded figure: 1 breathed in, -1 breathed out.
+func panting() -> float:
+	return sin(get_parent().age*PANT_PACE)
+
+## The breath it lets go: a few puffs that leave the mouth, drift off and fade.
+func breath_puffs(mouth: Vector2,size: float=1.0,colour: Color=Color(1,1,1,.85)) -> void:
+	if not owner_winded(): return
+	# 0 is the moment it is full of air.
+	var breath: float=fposmod(get_parent().age*PANT_PACE/TAU-.25,1.0)
+	for k in 5:
+		var along: float=(breath-k*.07)/.65
+		if along<=0.0 or along>=1.0: continue
+		var side: float=(3.0+along*4.0)*size
+		var at: Vector2=mouth+Vector2((3.0+along*(17.0+k*4.0)),-along*(6.0+k*3.0)+(k%2)*4.0)*size
+		DR(Rect2(at-Vector2(side,side)*.5,Vector2(side,side)),Color(colour,colour.a*(1.0-along*along)))
+
 ## True while the owner (a guardian) plays its taunt.
 func owner_taunting() -> bool:
 	var owner_node=get_parent()
@@ -245,63 +426,131 @@ func taunt_hop() -> Vector2:
 func signature(phase: int=0) -> Color:
 	return identity.signature_for_phase(phase) if identity!=null else Color("fff1c2")
 
-# --- Drawing: every part becomes triangles once, then a handful of batched draws ---------------
-# The parts of one flush are turned into one triangle list (each polygon triangulated once). The
-# outline is that list drawn in the outline colour at six one-pixel offsets, the fill is one list
-# with each part's lighter copy and base copy interleaved, and the details are one more list: about
-# eight draw commands per figure, however many parts it has.
+# --- Drawing: parts become triangles at once, then two batched draws --------------------------------
+# P, R, L and C cut a part into triangles the moment a figure script names it. One flush then draws
+# everything named since the last one in two pieces, however many parts there are: the outline (the
+# whole shape at six one-pixel offsets, in the outline colour), and the fill (each part's lighter
+# copy, then its own colour one screen pixel down-right; the details last). The lighter band left
+# showing is each part's upper-left edge, where the light falls.
 
-## Unit circles by segment count, shared by every figure.
-static var _unit_circles: Dictionary={}
+## Added to every facing that goes to the shader as a UV, so that it can tell a shaped part from
+## everything drawn without one (whose UVs lie between 0 and 1). A facing says which way the surface
+## looks at a corner, from (-1, -1) at a part's upper left to (1, 1) at its lower right.
+const SHAPED:=Vector2(3,3)
+## The same for the lighter copy of a part: the shader gives it the light (light_amount).
+const LIT:=Vector2(6,6)
+## The same for the outline of a dying figure: added to how far a copy of it is shifted. So it burns
+## away in the same cells as the shape it belongs to.
+const OUTLINED:=Vector2(-6,-6)
+## The renderer draws the corners three by three in the order they come.
+static var _as_they_come:=PackedInt32Array()
+static var _triangle:=PackedInt32Array([0,1,2])
+## Discs of radius 1 by their number of corners, shared by every figure: [triangles, the facings of
+## both copies].
+static var _discs: Dictionary={}
 
-static func _circle_points(segments: int) -> PackedVector2Array:
-	if not _unit_circles.has(segments):
-		var ring:=PackedVector2Array()
-		for k in segments: ring.append(Vector2.from_angle(TAU*k/segments))
-		_unit_circles[segments]=ring
-	return _unit_circles[segments]
+static func _disc(corners: int) -> Array:
+	if not _discs.has(corners):
+		var shape:=PackedVector2Array()
+		for k in range(1,corners-1):
+			shape.append(Vector2.RIGHT)
+			shape.append(Vector2.from_angle(TAU*k/corners))
+			shape.append(Vector2.from_angle(TAU*(k+1)/corners))
+		_discs[corners]=[shape,Transform2D(0.0,LIT)*shape+Transform2D(0.0,SHAPED)*shape]
+	return _discs[corners]
 
-## Turns parts into triangles: fills `points` and `indices`, and returns each part's ranges as
-## [first vertex, vertex count, first index, index count, colour].
-func _triangulate(list: Array,points: PackedVector2Array,indices: PackedInt32Array) -> Array:
-	var ranges: Array=[]
-	for part in list:
-		var first: int=points.size()
-		var first_index: int=indices.size()
-		match part.t:
-			0:
-				var outline_points: PackedVector2Array=part.p
-				if outline_points.size()<3: continue
-				var triangles: PackedInt32Array=PackedInt32Array([0,1,2]) if outline_points.size()==3 else Geometry2D.triangulate_polygon(outline_points)
-				if triangles.is_empty(): continue
-				points.append_array(outline_points)
-				for index in triangles: indices.append(first+index)
-			1:
-				var rect: Rect2=part.r
-				points.append_array(PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)]))
-				indices.append_array(PackedInt32Array([first,first+1,first+2,first,first+2,first+3]))
-			2:
-				var a: Vector2=part.a
-				var b: Vector2=part.b
-				var along: Vector2=b-a
-				if along.length_squared()<.0001: continue
-				var side: Vector2=along.normalized().orthogonal()*(maxf(part.w,1.0)*.5)
-				points.append_array(PackedVector2Array([a+side,b+side,b-side,a-side]))
-				indices.append_array(PackedInt32Array([first,first+1,first+2,first,first+2,first+3]))
-			3:
-				var radius: float=part.r
-				if radius<=0: continue
-				var ring: PackedVector2Array=_circle_points(part.get("corners",clampi(int(radius*2.5)+6,10,32)))
-				var centre: Vector2=part.o
-				points.append(centre)
-				for v in ring: points.append(centre+v*radius)
-				var count: int=ring.size()
-				for k in count:
-					indices.append(first)
-					indices.append(first+1+k)
-					indices.append(first+1+(k+1)%count)
-		ranges.append([first,points.size()-first,first_index,indices.size()-first_index,part.c])
-	return ranges
+static func _roundness(radius: float) -> int: return clampi(int(radius*2.5)+6,10,32)
+
+## The corners of a polygon's triangles, by number (none if it cannot be cut).
+static func _cut(corners: PackedVector2Array) -> PackedInt32Array:
+	if corners.size()<3: return _as_they_come
+	return _triangle if corners.size()==3 else Geometry2D.triangulate_polygon(corners)
+
+static func _same(c: Color,count: int) -> PackedColorArray:
+	var colours:=PackedColorArray()
+	colours.resize(count)
+	colours.fill(c)
+	return colours
+
+static func _all(facing: Vector2,count: int) -> PackedVector2Array:
+	var facings:=PackedVector2Array()
+	facings.resize(count)
+	facings.fill(facing)
+	return facings
+
+func _tinted(c: Color) -> Color:
+	return c.lerp(Color(tint,c.a),tint.a) if tint.a>0 else c
+
+## A part in triangles, with the facings of its lighter copy and then of its own.
+func _add(shape: PackedVector2Array,facings: PackedVector2Array,c: Color) -> void:
+	_shape.append_array(shape)
+	_fill.append_array(shape)
+	_fill.append_array(Transform2D(0.0,_shift)*shape)
+	_facings.append_array(facings)
+	_colours.append_array(_same(_tinted(c),shape.size()*2))
+
+## The same for four corners in a row. Most parts are limbs and a crowd has thousands of them: written
+## out corner by corner, this is much faster than going through lists.
+func _quad(p: Vector2,q: Vector2,r: Vector2,s: Vector2,at_p: Vector2,at_q: Vector2,at_r: Vector2,at_s: Vector2,c: Color) -> void:
+	_shape.append(p)
+	_shape.append(q)
+	_shape.append(r)
+	_shape.append(p)
+	_shape.append(r)
+	_shape.append(s)
+	_fill.append(p)
+	_fill.append(q)
+	_fill.append(r)
+	_fill.append(p)
+	_fill.append(r)
+	_fill.append(s)
+	_facings.append(LIT+at_p)
+	_facings.append(LIT+at_q)
+	_facings.append(LIT+at_r)
+	_facings.append(LIT+at_p)
+	_facings.append(LIT+at_r)
+	_facings.append(LIT+at_s)
+	p+=_shift
+	r+=_shift
+	_fill.append(p)
+	_fill.append(q+_shift)
+	_fill.append(r)
+	_fill.append(p)
+	_fill.append(r)
+	_fill.append(s+_shift)
+	_facings.append(SHAPED+at_p)
+	_facings.append(SHAPED+at_q)
+	_facings.append(SHAPED+at_r)
+	_facings.append(SHAPED+at_p)
+	_facings.append(SHAPED+at_r)
+	_facings.append(SHAPED+at_s)
+	if tint.a>0: c=_tinted(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+	_colours.append(c)
+
+func _fine_quad(p: Vector2,q: Vector2,r: Vector2,s: Vector2,c: Color) -> void:
+	_fine.append(p)
+	_fine.append(q)
+	_fine.append(r)
+	_fine.append(p)
+	_fine.append(r)
+	_fine.append(s)
+	_fine_colours.append(c)
+	_fine_colours.append(c)
+	_fine_colours.append(c)
+	_fine_colours.append(c)
+	_fine_colours.append(c)
+	_fine_colours.append(c)
 
 func _flush() -> void:
 	var started: int=Time.get_ticks_usec()
@@ -311,61 +560,49 @@ func _flush() -> void:
 
 func _flush_parts() -> void:
 	_begin_frame()
-	if legacy_draw:
-		_flush_legacy()
-		return
+	if legacy_draw: _flush_legacy()
+	else: _flush_batched()
+	if _record_ghosts and not _shape.is_empty(): _frame_parts.append({"shape":_shape,"xf":_xf})
+	# New lists, not cleared ones: an afterimage may still hold the old.
+	_shape=PackedVector2Array()
+	_fill=PackedVector2Array()
+	_facings=PackedVector2Array()
+	_colours=PackedColorArray()
+	_fine=PackedVector2Array()
+	_fine_colours=PackedColorArray()
+
+## Where the copies of the outline go. The lit copy and the base copy of a part sit one pixel apart, so
+## the outline wraps both.
+func _outline_offsets() -> Array[Vector2]:
+	return [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1),_shift+Vector2(_mirror,0),_shift+Vector2(0,1)]
+
+func _flush_batched() -> void:
 	var item: RID=get_canvas_item()
-	if not parts.is_empty():
-		var points:=PackedVector2Array()
-		var indices:=PackedInt32Array()
-		var ranges: Array=_triangulate(parts,points,indices)
-		if not indices.is_empty():
-			var lit: bool=light_amount>0
-			var offsets: Array=[Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]
-			# The lit copy and the base copy sit one pixel apart, so the outline wraps both.
-			if lit: offsets.append_array([_shift+Vector2(_mirror,0),_shift+Vector2(0,1)])
-			var outline:=PackedColorArray([outline_colour])
-			for offset in offsets:
-				draw_set_transform_matrix(_xf*Transform2D(0.0,offset))
-				RenderingServer.canvas_item_add_triangle_array(item,indices,points,outline)
-			draw_set_transform_matrix(_xf)
-			_add_fill(item,points,indices,ranges,lit)
-			if _record_ghosts: _frame_parts.append({"points":points,"indices":indices,"xf":_xf})
-	if not details.is_empty():
-		var detail_points:=PackedVector2Array()
-		var detail_indices:=PackedInt32Array()
-		var detail_ranges: Array=_triangulate(details,detail_points,detail_indices)
-		if not detail_indices.is_empty():
-			var colours:=PackedColorArray()
-			colours.resize(detail_points.size())
-			for part_range in detail_ranges:
-				for k in part_range[1]: colours[part_range[0]+k]=part_range[4]
-			RenderingServer.canvas_item_add_triangle_array(item,detail_indices,detail_points,colours)
-	parts.clear()
-	details.clear()
+	if not _shape.is_empty():
+		draw_set_transform_matrix(_xf)
+		var outline:=PackedVector2Array()
+		var shifts:=PackedVector2Array()
+		for offset in _outline_offsets():
+			outline.append_array(Transform2D(0.0,offset)*_shape)
+			if _dying: shifts.append_array(_all(OUTLINED+offset,_shape.size()))
+		RenderingServer.canvas_item_add_triangle_array(item,_as_they_come,outline,PackedColorArray([outline_colour]),shifts)
+	if not _fine.is_empty():
+		# Details are not shaded: their facing is nought.
+		_fill.append_array(_fine)
+		_facings.append_array(_all(Vector2.ZERO,_fine.size()))
+		_colours.append_array(_fine_colours)
+	if not _fill.is_empty(): RenderingServer.canvas_item_add_triangle_array(item,_as_they_come,_fill,_colours,_facings)
 
 ## The drawing used before the speed-up, kept only so the benchmark can measure the difference:
 ## each part drawn on its own, at each of the six outline offsets and twice for the fill.
 func _flush_legacy() -> void:
-	var lit: bool=light_amount>0
-	var offsets: Array=[Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]
-	if lit: offsets.append_array([_shift+Vector2(_mirror,0),_shift+Vector2(0,1)])
-	for offset in offsets:
+	for offset in _outline_offsets():
 		for part in parts: _legacy_part(part,offset,outline_colour)
 	for part in parts:
-		var colour: Color=part.c
-		if tint.a>0: colour=colour.lerp(Color(tint.r,tint.g,tint.b,colour.a),tint.a)
-		if lit:
-			_legacy_part(part,Vector2.ZERO,colour.lerp(Color(LIGHT.r,LIGHT.g,LIGHT.b,colour.a),light_amount))
-			_legacy_part(part,_shift,colour)
-		else:
-			_legacy_part(part,Vector2.ZERO,colour)
+		var colour: Color=_tinted(part.c)
+		_legacy_part(part,Vector2.ZERO,colour.lerp(Color(LIGHT,colour.a),light_amount))
+		_legacy_part(part,_shift,colour)
 	for part in details: _legacy_part(part,Vector2.ZERO,part.c)
-	if not parts.is_empty() and _record_ghosts:
-		var points:=PackedVector2Array()
-		var indices:=PackedInt32Array()
-		_triangulate(parts,points,indices)
-		_frame_parts.append({"points":points,"indices":indices,"xf":_xf})
 	parts.clear()
 	details.clear()
 
@@ -382,69 +619,63 @@ func _legacy_part(part: Dictionary,offset: Vector2,colour: Color) -> void:
 		2: draw_line(part.a+offset,part.b+offset,colour,part.w)
 		3: draw_circle(part.o+offset,part.r,colour)
 
-## The fill: for each part, its lighter copy, then its own colour one screen pixel down-right; the
-## lighter band left showing is the part's upper-left edge, where the light falls.
-func _add_fill(item: RID,points: PackedVector2Array,indices: PackedInt32Array,ranges: Array,lit: bool) -> void:
-	var copies: int=2 if lit else 1
-	var fill_points:=PackedVector2Array()
-	var fill_colours:=PackedColorArray()
-	var fill_indices:=PackedInt32Array()
-	fill_points.resize(points.size()*copies)
-	fill_colours.resize(points.size()*copies)
-	fill_indices.resize(indices.size()*copies)
-	var vertex_at: int=0
-	var index_at: int=0
-	var tinted: bool=tint.a>0
-	for part_range in ranges:
-		var first: int=part_range[0]
-		var count: int=part_range[1]
-		var first_index: int=part_range[2]
-		var index_count: int=part_range[3]
-		var colour: Color=part_range[4]
-		if tinted: colour=colour.lerp(Color(tint.r,tint.g,tint.b,colour.a),tint.a)
-		for copy in copies:
-			var shift: Vector2=_shift if lit and copy==1 else Vector2.ZERO
-			var shade: Color=colour.lerp(Color(LIGHT.r,LIGHT.g,LIGHT.b,colour.a),light_amount) if lit and copy==0 else colour
-			for k in count:
-				fill_points[vertex_at+k]=points[first+k]+shift
-				fill_colours[vertex_at+k]=shade
-			var move: int=vertex_at-first
-			for k in index_count: fill_indices[index_at+k]=indices[first_index+k]+move
-			vertex_at+=count
-			index_at+=index_count
-	RenderingServer.canvas_item_add_triangle_array(item,fill_indices,fill_points,fill_colours)
-
 # --- Once per frame: material, dissolve and afterimages -----------------------------------------
 func _begin_frame() -> void:
 	var now: int=Engine.get_process_frames()
 	if now==_frame: return
 	_frame=now
 	_ensure_material()
-	pose="intro" if owner_intro()>=0 else ("taunt" if owner_taunting() else "")
+	pose="intro" if owner_intro()>=0 else ("taunt" if owner_taunting() else ("winded" if owner_winded() else ""))
 	var owner_node=get_parent()
 	if auto_dissolve: _follow_death(owner_node)
-	# Shader values are sent only when they change.
+	_update_wear(owner_node)
+	_send_looks()
+	_update_ghosts(owner_node)
+	_update_feel(owner_node,get_process_delta_time())
+	_update_gait(owner_node,get_process_delta_time())
+	_draw_ghosts()
+
+## Shader values are sent only when they change.
+func _send_looks() -> void:
 	if flash!=_sent_flash:
 		_sent_flash=flash
 		material.set_shader_parameter("flash",flash)
 	if dissolve!=_sent_dissolve:
 		_sent_dissolve=dissolve
 		material.set_shader_parameter("dissolve",dissolve)
-	_update_ghosts(owner_node)
-	_update_feel(owner_node,get_process_delta_time())
-	_update_gait(owner_node,get_process_delta_time())
-	_draw_ghosts()
+	if not shows_wear: return
+	if absf(wear-_sent_wear)>.004:
+		_sent_wear=wear
+		material.set_shader_parameter("wear",wear)
+	var owner_node=get_parent()
+	var leak: float=1.0 if owner_node!=null and owner_node.get("last_stand")==true and not owner_node.health.dead else 0.0
+	if leak!=_sent_leak:
+		_sent_leak=leak
+		material.set_shader_parameter("leaking",leak)
+		var phase=owner_node.get("phase") if owner_node!=null else null
+		if identity!=null: material.set_shader_parameter("leak_color",signature(int(phase) if phase!=null else 0))
+
+## A figure that does not move any more keeps its last picture: fading is the shader's work alone.
+func fade_out(share: float) -> void:
+	dissolve=share
+	_send_looks()
 
 func _ensure_material() -> void:
 	if material is ShaderMaterial and (material as ShaderMaterial).shader==CHARACTER_SHADER: return
 	var shader_material:=ShaderMaterial.new()
 	shader_material.shader=CHARACTER_SHADER
 	var height: float=60.0
+	var width: float=30.0
 	var owner_node=get_parent()
 	if owner_node!=null and owner_node.get("profile")!=null and owner_node.profile.get("body_size")!=null:
 		height=owner_node.profile.body_size.y
+		width=owner_node.profile.body_size.x
 	shader_material.set_shader_parameter("figure_height",height)
+	shader_material.set_shader_parameter("figure_width",width)
 	shader_material.set_shader_parameter("dissolve_color",identity.dissolve_edge if identity!=null else Color("ffd2a0"))
+	shader_material.set_shader_parameter("edge_light",Color(LIGHT,light_amount))
+	shader_material.set_shader_parameter("grain",grain)
+	shader_material.set_shader_parameter("grain_length",grain_length)
 	material=shader_material
 
 func _follow_death(owner_node) -> void:
@@ -462,15 +693,15 @@ func _update_ghosts(owner_node) -> void:
 		for ghost in ghosts: ghost.life-=delta
 		ghosts=ghosts.filter(func(ghost: Dictionary) -> bool: return ghost.life>0)
 	var speed: float=owner_node.velocity.length() if owner_node is CharacterBody2D else 0.0
-	var dying: bool=owner_node!=null and owner_node.get("health")!=null and owner_node.health.dead
-	if (ghosting or speed>ghost_speed) and not dying and not _frame_parts.is_empty() and _frame_at.distance_to(_last_ghost_at)>=GHOST_SPACING:
+	_dying=dissolve>0 or owner_node!=null and owner_node.get("health")!=null and owner_node.health.dead
+	if (ghosting or speed>ghost_speed) and not _dying and not _frame_parts.is_empty() and _frame_at.distance_to(_last_ghost_at)>=GHOST_SPACING:
 		ghosts.append({"groups":_frame_parts,"at":_frame_at,"life":GHOST_LIFE})
 		_last_ghost_at=_frame_at
 		while ghosts.size()>GHOST_COUNT: ghosts.pop_front()
 	_frame_parts=[]
 	_frame_at=global_position
 	# This frame's pose is kept for an afterimage only when one may be needed.
-	_record_ghosts=(ghosting or speed>ghost_speed*.75) and not dying
+	_record_ghosts=(ghosting or speed>ghost_speed*.75) and not _dying
 
 func _draw_ghosts() -> void:
 	if ghosts.is_empty(): return
@@ -482,7 +713,7 @@ func _draw_ghosts() -> void:
 		var offset: Vector2=ghost.at-global_position
 		for group in ghost.groups:
 			draw_set_transform_matrix(Transform2D(0.0,offset)*group.xf)
-			RenderingServer.canvas_item_add_triangle_array(item,group.indices,group.points,colour)
+			RenderingServer.canvas_item_add_triangle_array(item,_as_they_come,group.shape,colour)
 	draw_set_transform_matrix(_xf)
 
 # --- Off-screen figures are not drawn --------------------------------------------------------------

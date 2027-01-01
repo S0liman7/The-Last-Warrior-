@@ -3,6 +3,9 @@ extends Node
 const MUSIC_DB: float = -9.0
 const SILENT_DB: float = -45.0
 const CROSSFADE_SECONDS: float = 0.9
+## A low-pass filter this high lets everything through.
+const OPEN_HZ: float = 20500.0
+var dull_tween: Tween
 var voices: Array[AudioStreamPlayer] = []
 var music_player: AudioStreamPlayer
 var music_idle: AudioStreamPlayer
@@ -26,10 +29,13 @@ func release_audio() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for bus_name in ["Music","SFX"]:
+	# "Near" carries the few sounds that stay clear when dull() muffles the rest.
+	for bus_name in ["Music","SFX","Near"]:
 		if AudioServer.get_bus_index(bus_name)<0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count-1,bus_name)
+			if bus_name!="Near": AudioServer.add_bus_effect(AudioServer.bus_count-1,AudioEffectLowPassFilter.new())
+	_muffle(OPEN_HZ)
 	for index in range(12):
 		var voice := AudioStreamPlayer.new()
 		voice.bus = "SFX"
@@ -51,14 +57,32 @@ func _ready() -> void:
 	apply_settings()
 
 func apply_settings() -> void:
-	for item in [["Music","music"],["SFX","sfx"]]:
+	for item in [["Music","music"],["SFX","sfx"],["Near","sfx"]]:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(item[0]),linear_to_db(maxf(.0001,float(Progress.settings[item[1]]))))
 
 ## Whether a sound effect file exists (a guardian may have its own version of a shared sound).
 func has(id: String) -> bool:
 	return ResourceLoader.exists("res://audio/"+id+".wav")
 
-func play(id: String, volume: float = -7.0, pitch: float = 1.0) -> void:
+## For `seconds` everything but the "near" sounds is dull, as after a blow to the head: nothing above
+## `cutoff` Hz is heard. Over the last part it opens again. Real time: the world may stand still.
+func dull(seconds: float,cutoff: float) -> void:
+	if is_instance_valid(dull_tween): dull_tween.kill()
+	_muffle(cutoff)
+	dull_tween=create_tween().set_ignore_time_scale(true)
+	dull_tween.tween_interval(seconds*.6)
+	dull_tween.tween_method(_muffle,cutoff,OPEN_HZ,seconds*.4).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+
+func _muffle(cutoff: float) -> void:
+	for bus_name in ["Music","SFX"]:
+		var bus: int=AudioServer.get_bus_index(bus_name)
+		AudioServer.get_bus_effect(bus,0).cutoff_hz=cutoff
+		AudioServer.set_bus_effect_enabled(bus,0,cutoff<OPEN_HZ)
+
+func is_dull() -> bool:
+	return AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("SFX"),0)
+
+func play(id: String, volume: float = -7.0, pitch: float = 1.0, near: bool = false) -> void:
 	if DisplayServer.get_name()=="headless":
 		return
 	var path := "res://audio/"+id+".wav"
@@ -69,6 +93,7 @@ func play(id: String, volume: float = -7.0, pitch: float = 1.0) -> void:
 	for voice in voices:
 		if not voice.playing:
 			voice.stream = cache[id]
+			voice.bus = "Near" if near else "SFX"
 			voice.volume_db = volume
 			voice.pitch_scale = pitch
 			voice.play()

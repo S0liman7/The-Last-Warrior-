@@ -66,7 +66,7 @@ func run() -> void:
 	game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await game.begin_session("forest_edge",Vector2(400,600))
-	check(RoninWorld.ROOM_IDS.size()==27 and RoninWorld.MINI_BOSSES.size()==5 and RoninWorld.CHARMS.size()==5,"Ten side-area rooms, five mini-bosses and five charms are part of the road")
+	check(RoninWorld.ROOM_IDS.size()==43 and RoninWorld.NIGHT_ROOMS.size()==10 and RoninWorld.MINI_BOSSES.size()==5 and RoninWorld.CHARMS.size()==5,"Ten side-area rooms, five trials, the hall behind the mirror, the ten arenas of the night parade, five mini-bosses and five charms are part of the road")
 	var base_seals: int=progress.max_health()
 	for area in SIDE_AREAS:
 		await side_area(area)
@@ -103,7 +103,7 @@ func run() -> void:
 	# The map draws the side areas and their passages.
 	game._on_command("map")
 	await process_frame
-	check(paused and game.ui.mode=="map" and game.ui.overlay.find_children("*","Label",true,false).any(func(n) -> bool: return n.text.contains("CHARMS  5 / 5") and n.text.contains("MINI-BOSSES  5 / 5")),"The map counts charms and mini-bosses")
+	check(paused and game.ui.mode=="map" and game.ui.overlay.find_children("*","Label",true,false).any(func(n) -> bool: return n.text.contains("OMAMORI  5 / 12") and n.text.contains("MINI-BOSSES  5 / 5")),"The map counts omamori and mini-bosses")
 	game.resume()
 	# Everything survives a save and a reload.
 	progress._atomic_write(QA_SAVE,progress.payload())

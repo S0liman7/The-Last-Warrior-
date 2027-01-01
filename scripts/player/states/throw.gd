@@ -13,7 +13,7 @@ var thrown: bool=false
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
 	thrown=false
-	p.spend_ki(p.kunai_ki_cost)
+	p.pay("kunai")
 	if p.input_x()!=0: p.facing=int(p.input_x())
 	p.katana.deactivate()
 	p.visual.play_anim(&"throw" if p.is_on_floor() else &"throw_air",true)
@@ -39,7 +39,7 @@ func _throw() -> void:
 	var from: Vector2=p.position+Vector2(p.facing*20,-38)
 	var blade=KUNAI.new()
 	blade.motion=aim_from(from)*speed
-	blade.damage=damage
+	blade.damage=p.power(damage*2 if Progress.mastered("kunai") else damage)
 	blade.source=p
 	blade.position=from
 	p.get_parent().add_child(blade)
@@ -57,6 +57,16 @@ func aim_from(from: Vector2) -> Vector2:
 		if target.get("health")==null or target.health.dead or target.get_parent()!=p.get_parent(): continue
 		if target.has_method("accepts_hit") and target.get("state")!="dormant" and not target.accepts_hit(): continue
 		var way: Vector2=target.position+target.profile.body_center-from
+		if way.x*p.facing<=0 or way.length()>=nearest or absf(way.angle_to(Vector2(p.facing,0)))>cone: continue
+		var wall:=PhysicsRayQueryParameters2D.create(from,from+way,1)
+		if not p.get_world_2d().direct_space_state.intersect_ray(wall).is_empty(): continue
+		nearest=way.length()
+		best=way.normalized()
+	if nearest<reach: return best
+	# Nobody there: a bell will do.
+	for target in p.get_tree().get_nodes_in_group("aim_targets"):
+		if target.get_parent()!=p.get_parent(): continue
+		var way: Vector2=target.aim_point()-from
 		if way.x*p.facing<=0 or way.length()>=nearest or absf(way.angle_to(Vector2(p.facing,0)))>cone: continue
 		var wall:=PhysicsRayQueryParameters2D.create(from,from+way,1)
 		if not p.get_world_2d().direct_space_state.intersect_ray(wall).is_empty(): continue

@@ -6,11 +6,13 @@
 script = ExtResource("1")
 id = "archer"
 display_name = "Bamboo Archer"
-health_points = 2
+health_points = 3
 awareness = 560.0
-warning_seconds = 0.8
-recovery_seconds = 1.4
+warning_seconds = 0.7
+recovery_seconds = 1.15
 patrol_speed = 0.0
+patience = 1
 body_size = Vector2(24,50)
 body_center = Vector2(0,-25)
 accent = Color(0.62,0.75,0.42,1)
+weight = 0.9

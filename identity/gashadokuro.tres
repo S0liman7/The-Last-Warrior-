@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_m0von"]
+
+[resource]
+script = ExtResource("1_m0von")
+id = "gashadokuro"
+display_name = "Gashadokuro"
+palette = PackedColorArray(0.9019608, 0.8627451, 0.76862746, 1, 0.6431373, 0.5921569, 0.49411765, 1, 0.101960786, 0.06666667, 0.078431375, 1, 0.49803922, 0.9411765, 0.7529412, 1, 0.41568628, 0.16470589, 0.14901961, 1, 0.9647059, 0.9411765, 0.87058824, 1)
+palette_names = PackedStringArray("bone", "bone_shade", "hollow", "glow", "rag", "tooth")
+outline = Color(0.039215688, 0.023529412, 0.02745098, 1)
+signature = Color(0.49803922, 0.8784314, 0.72156864, 1)
+slash = Color(0.6901961, 0.95686275, 0.84705883, 1)
+spark = Color(0.89411765, 1, 0.95686275, 1)
+vfx = Color(0.49803922, 0.9411765, 0.7529412, 1)
+afterimage = Color(0.62352943, 0.8784314, 0.7529412, 1)
+dissolve_edge = Color(0.62352943, 1, 0.84705883, 1)
+phase_signatures = PackedColorArray()
+frame_style = "bones"
+card_band = Color(0.043137256, 0.023529412, 0.02745098, 1)
+card_name = Color(0.9843137, 0.9607843, 0.89411765, 1)
+card_stroke = Color(0.3529412, 0.65882355, 0.5411765, 1)
+card_title = Color(0.78431374, 0.95686275, 0.8784314, 1)
+intro_pose = "assemble"
+taunt = "rattle"
+taunt_seconds = 1.3
+fighting_style = "A skeleton made of everybody who fell here: hands out of the ground, a bite from above, ribs that close like a gate, a rain of skulls, and it falls apart to rise elsewhere."

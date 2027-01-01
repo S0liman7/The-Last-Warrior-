@@ -58,6 +58,22 @@ func _draw() -> void:
 		"river": _river(box)
 		"wind": _wind(box)
 		"wheel": _wheel(box)
+		"mirror": _mirror(box)
+		_: NightFrame.paint(self,style,box)
+
+# Kage: silver above and blood-red below, and a round mirror at each end; one of them looks back.
+func _mirror(box: Rect2) -> void:
+	draw_line(box.position+Vector2(4,-3),Vector2(box.end.x-4,box.position.y-3),Color(vfx,.85),1.0)
+	draw_line(Vector2(box.position.x+4,box.end.y+3),box.end+Vector2(-4,3),Color(signature,.85),1.0)
+	for index in 2:
+		var middle: Vector2=_ends(box)[index]+Vector2(-9.0 if index==0 else 9.0,0)
+		draw_circle(middle,13,Color("241c10"))
+		draw_circle(middle,11.5,Color("8a7440"))
+		draw_circle(middle,8.5,Color("06080f"))
+		draw_arc(middle,6.5,PI*1.05,PI*1.5,8,Color(1,1,1,.35),1.5)
+		if index==1:
+			var open: float=1.0 if fposmod(time,4.0)>.18 else 0.0
+			for x in [-3.0,2.0]: draw_rect(Rect2(middle+Vector2(x,-1),Vector2(2,2)),Color(signature.lightened(.2),open))
 
 func _ends(box: Rect2) -> Array:
 	var mid: float=box.position.y+box.size.y*.5

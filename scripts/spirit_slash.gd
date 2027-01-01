@@ -49,13 +49,10 @@ func _break() -> void:
 
 func _draw() -> void:
 	var fade: float=1.0 if fading<0 else 1.0-fading/.12
-	var flicker: float=.85+.15*sin(age*60)
-	# The crescent opens forward; facing left mirrors the angles (t becomes PI - t).
-	var a: float=-1.1 if direction>0 else PI-1.1
-	var b: float=1.1 if direction>0 else PI+1.1
-	for layer in [[26.0,4.0,Color(.62,.91,1.0,.55)],[22.0,3.0,Color(.86,.97,1.0,.9)],[17.0,2.0,Color(1,1,1,.8)]]:
-		var colour: Color=layer[2]
-		draw_arc(Vector2(-direction*6,0),layer[0],a,b,14,Color(colour,colour.a*fade*flicker),layer[1])
+	var beat: int=int(age*24.0)
+	# The body of the crescent in the colour of his Ki, then its white edge; it opens forward.
+	BlowArt.draw(self,"crescent",beat%3,Vector2(direction*4,31),direction,Color(.55,.86,1.0,.85*fade))
+	BlowArt.draw(self,"crescent",3+beat%3,Vector2(direction*4,31),direction,Color(1,1,1,fade))
 	for index in 3:
 		var y: float=-14+index*14
 		draw_line(Vector2(-direction*(20+index*6),y),Vector2(-direction*(44+index*10),y),Color(.7,.93,1.0,.35*fade),2)

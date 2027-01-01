@@ -6,6 +6,12 @@ signal shot_requested(spec: Dictionary)
 const WARN_SOUND: Dictionary={"bandit":"blade_warn","archer":"bow_draw","ice_archer":"bow_draw","monk":"heavy_warn","komainu":"stone_growl","yurei":"ghost_wail","villager":"villager_moan","wolf":"wolf_growl","elite":"blade_warn","oni_guard":"heavy_warn"}
 const ATTACK_SOUND: Dictionary={"bandit":"blade_swing","monk":"heavy_swing","komainu":"pounce","yurei":"ghost_dive","villager":"grab","wolf":"wolf_bite","elite":"blade_swing","oni_guard":"heavy_swing"}
 @export var lunge_speed: float=230.0
+@export_group("Cut straight up")
+## The heavy ones look up: when somebody dances on their head and their patience is over, they cut
+## straight up at him. How long they warn, and how long the cut lasts (seconds).
+@export var rise_warning: float=.42
+@export var rise_seconds: float=.22
+const LOOKS_UP: Array[String]=["monk","elite","oni_guard"]
 ## Target fixed when an aimed attack starts, so a dodge always works.
 var aim:=Vector2.ZERO
 var volley_left: int=0
@@ -24,6 +30,10 @@ var evade_left: float=0.0
 var evades: int=0
 ## When an elite last blocked cuts (two in quick succession bring a riposte).
 var blocks: Array[float]=[]
+## Kunai he has seen coming (a bandit knocks every second one out of the air).
+var blades_seen: int=0
+## Blows on the head so far (the oni guard).
+var head_blows: int=0
 
 func _ready() -> void:
 	super()
@@ -32,6 +42,7 @@ func _ready() -> void:
 		collision_mask=0
 		motion_mode=CharacterBody2D.MOTION_MODE_FLOATING
 	if kind=="komainu": state="dormant"
+	strike.damage=RoninPath.blow(profile.heavy_blow,Progress.path())
 	fade_clock=fmod(float(get_instance_id()%997)*.37,3.6)
 
 func flying() -> bool: return kind=="yurei"
@@ -67,6 +78,53 @@ func accepts_directional_hit(direction: Vector2) -> bool:
 		return false
 	return true
 
+## A thrown blade he sees coming is knocked out of the air: always by the castle's samurai, every
+## second time by a bandit. Never while he strikes, reels, looks the other way or has not noticed him.
+func turns_aside(hit: HitData) -> bool:
+	if not active or hit.direction.x*facing> -.1 or not bool(RoninPath.info(Progress.path()).brace): return false
+	if state not in ["approach","guard"]: return false
+	match kind:
+		"elite","oni_guard": pass
+		"bandit":
+			blades_seen+=1
+			if blades_seen%2==0: return false
+		_: return false
+	block_flash=.18
+	Sound.play("guard_block",-11,1.25)
+	var fx=effects()
+	if fx!=null: fx.burst(position+Vector2(facing*14,-36),Color("fff1c2"),5,120)
+	return true
+
+## His patience is over: he strikes back at once, with a shorter warning. An archer hops clear, a
+## ghost fades and comes from behind, a heavy one cuts straight up at whoever is over his head.
+func answer() -> void:
+	_face()
+	if kind in LOOKS_UP and _dy()< -50.0 and absf(_dx())<80.0:
+		if may_strike(): change("rise_windup")
+		return
+	match kind:
+		"dummy": return
+		"archer","ice_archer":
+			if _ground_behind(): change("retreat")
+			else:
+				aim=player.global_position+Vector2(0,-30)
+				change("windup")
+				clock=_head_start()
+			return
+		"yurei":
+			change("slip")
+			return
+		"komainu": aim=player.position
+		"elite": combo_hit=0
+	if not may_strike(): return
+	feinting=false
+	change("windup")
+	clock=_head_start()
+
+## How far into the wind-up an answer starts: up to a third, and never less than .3 s to see it.
+func _head_start() -> float:
+	return clampf(profile.warning_seconds-.3,0.0,profile.warning_seconds*.3)
+
 func accepts_hit() -> bool:
 	if kind=="komainu" and state=="dormant":
 		# Striking the statue wakes it; the stone itself shrugs the blow off.
@@ -77,12 +135,19 @@ func accepts_hit() -> bool:
 	return super()
 
 func change(next: String) -> void:
+	# His answer is over: he can be driven back again.
+	if next=="recover" and state not in ["hurt","stunned"]:
+		braced_left=0.0
+		pressed_in=0
+	# (Only the cut straight up never costs two seals.)
+	if next=="rise": strike.damage=1
+	elif state=="rise": strike.damage=RoninPath.blow(profile.heavy_blow,Progress.path())
 	state=next
 	clock=0
 	strike.disable()
 	landed_once=false
-	if next in ["windup","thrust_windup","slam_windup"]: Sound.play(WARN_SOUND.get(kind,""),-12)
-	if next in ["attack","thrust"]: Sound.play(ATTACK_SOUND.get(kind,""),-11)
+	if next in ["windup","thrust_windup","slam_windup","rise_windup"]: Sound.play(WARN_SOUND.get(kind,""),-12)
+	if next in ["attack","thrust","rise"]: Sound.play(ATTACK_SOUND.get(kind,""),-11)
 
 func _dx() -> float: return player.position.x-position.x
 func _dy() -> float: return player.position.y-position.y
@@ -99,6 +164,9 @@ func _ground_behind() -> bool:
 	return not hit.is_empty() and absf(hit.position.y-position.y)<24 and checkpoint_clear(spot)
 
 func step(delta: float,seen: bool) -> void:
+	if state in ["rise_windup","rise"]:
+		_rise(delta)
+		return
 	match kind:
 		"bandit": _bandit(delta,seen)
 		"archer": _archer(delta,seen,1,430.0)
@@ -112,12 +180,25 @@ func step(delta: float,seen: bool) -> void:
 		"oni_guard": _oni(delta,seen)
 		_: _dummy(delta)
 
+## The weapon goes down beside his leg, then straight up over his head.
+func _rise(delta: float) -> void:
+	walk(0,delta)
+	if state=="rise_windup":
+		if clock>=rise_warning: change("rise")
+		return
+	var tall: float=profile.body_size.y
+	if clock<rise_seconds:
+		if not strike.enabled and effects()!=null: effects().crescent(position+Vector2(facing*4,-tall-20),facing,tall*.85,profile.accent)
+		strike.enable(Vector2(facing*4,-tall-24),Vector2(96,tall+34),Vector2(signf(_dx()) if _dx()!=0 else float(facing),0))
+	else: strike.disable()
+	if clock>rise_seconds+.12: change("recover")
+
 # --- Bamboo Forest ---------------------------------------------------------------------------
 func _bandit(delta: float,seen: bool) -> void:
 	match state:
 		"rest":
 			walk(facing*profile.patrol_speed,delta)
-			if velocity.x==0 or absf(position.x-home.x)>90: facing*=-1
+			if velocity.x==0 or (position.x-home.x)*facing>90: facing*=-1
 			if seen and absf(_dx())<260 and absf(_dy())<70: _face(); change("approach")
 		"approach":
 			_face()
@@ -277,8 +358,18 @@ func _yurei(delta: float,seen: bool) -> void:
 	# Visible for 2.4 s, faded for 1.2 s while drifting; always visible when attacking or hurt.
 	var drifting: bool=state=="rest"
 	var want: float=.15 if drifting and fmod(fade_clock,3.6)>2.4 else 1.0
-	fade=move_toward(fade,want,delta*3.0)
+	if state=="slip": want=0.0
+	fade=move_toward(fade,want,delta*(6.0 if state=="slip" else 3.0))
 	match state:
+		"slip":
+			# Out of sight, and back behind him.
+			velocity=velocity.lerp(Vector2.ZERO,minf(1.0,delta*8.0))
+			if clock>.5:
+				position=player.position+Vector2(-player.facing*150,-60)
+				velocity=Vector2.ZERO
+				fade_clock=0.0
+				change("rest")
+				clock=.7
 		"rest":
 			var goal: Vector2=home
 			if is_instance_valid(player) and (seen or position.distance_to(player.position)<profile.awareness*.8) and not player.health.dead:
@@ -305,12 +396,12 @@ func _villager(delta: float,seen: bool) -> void:
 	match state:
 		"rest":
 			walk(facing*profile.patrol_speed,delta)
-			if velocity.x==0 or absf(position.x-home.x)>70: facing*=-1
+			if velocity.x==0 or (position.x-home.x)*facing>70: facing*=-1
 			if seen: _face(); change("approach")
 		"approach":
 			_face()
-			walk(facing*38,delta)
-			if absf(_dx())<72 and absf(_dy())<60: change("windup")
+			walk(facing*50,delta)
+			if absf(_dx())<76 and absf(_dy())<60: change("windup")
 			elif not seen and clock>2.0: change("rest")
 		"windup":
 			walk(0,delta)
@@ -328,7 +419,7 @@ func _wolf(delta: float,seen: bool) -> void:
 	match state:
 		"rest":
 			walk(facing*profile.patrol_speed,delta)
-			if velocity.x==0 or absf(position.x-home.x)>110: facing*=-1
+			if velocity.x==0 or (position.x-home.x)*facing>110: facing*=-1
 			if seen: _face(); change("approach")
 		"approach":
 			_face()
@@ -477,9 +568,18 @@ func _hurt(amount: int,direction: Vector2) -> void:
 
 func on_hit(hit: HitData) -> void:
 	if kind=="dummy": return
-	if super_armor() and not hit.guard_break: return
+	if super_armor() and not hit.guard_break and not health.dead:
+		# Nothing drives the oni guard back, but every second blow on the head makes him look up.
+		if hit.from_above and can_brace():
+			head_blows+=1
+			if head_blows%2==0 and state not in STRIKE_STATES: answer()
+		return
 	super(hit)
 
 func on_parried(by: Node) -> void:
 	if kind=="dummy": return
 	super(by)
+
+## The oni guard's club is turned aside, but the oni himself does not budge.
+func on_clash(by: Node2D) -> void:
+	if not super_armor(): super(by)

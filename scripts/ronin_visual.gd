@@ -5,7 +5,8 @@ extends AnimatedSprite2D
 ##
 ## One rule keeps him both heavy and quick: realism lives here, speed lives in the states. Nothing
 ## in this script delays a press; every landing, stop and turn gives way to the next move at once.
-##  - On the ground the frames follow the ground he covers, so a planted foot never slides.
+##  - On the ground the frames follow the ground he covers, so a planted foot never slides, not even
+##    under a cut made on the run.
 ##  - In the air the frames follow the speed of the rise and the fall.
 ##  - He leans into his run and against the wind, and balances when his toes hang over a ledge.
 ##
@@ -30,6 +31,8 @@ const BLADE_OUT: Array[StringName]=[&"attack_1",&"attack_2",&"attack_3",&"attack
 const SETTLING: Array[StringName]=[&"land",&"land_hard",&"stop",&"roll"]
 ## Where the scarf is tied when the sprite frames carry no notes of their own (hand-made art).
 const DEFAULT_KNOT:=Vector2(-4.5,-44)
+## Steps of the stride in every row of a *_run sheet: the cuts made on the run (art/ronin/README.md).
+const RUN_STEPS: int=16
 ## Seconds standing still after a fight before he returns his sword to its scabbard.
 @export var sheathe_after: float=2.5
 ## Fall speed (px/s) that earns a landing crouch.
@@ -62,6 +65,9 @@ var delivery_pose: bool=false
 var time: float=0.0
 var spin_left: float=0.0
 var flash_left: float=0.0
+## Wounds show on his coat: one cut for every seal he has lost, and they close again when he heals.
+@export_range(0.0,1.0) var wear_shown: float=.85
+var wear: float=0.0
 var flash_total: float=1.0
 var dead_time: float=0.0
 var dissolve: float=0.0
@@ -76,9 +82,11 @@ var dash_tilt: float=0.0
 var _stepped: bool=false
 var _last_speed: float=0.0
 var _last_x: float=0.0
-## Notes that come with the sprite frames: the scarf's knot in every frame, the gaits' lengths.
+## Notes that come with the sprite frames: the scarf's knot in every frame, the gaits' lengths, and
+## where both feet are in the cuts made from a stand.
 var _knots: Dictionary={}
 var _strides: Dictionary={"run":107.4,"walk":46.6}
+var _feet: Dictionary={}
 var _toe_ray:=PhysicsRayQueryParameters2D.new()
 
 func _ready() -> void:
@@ -89,6 +97,7 @@ func _ready() -> void:
 	shader.shader=CHARACTER_SHADER
 	shader.set_shader_parameter("rim_light",true)
 	shader.set_shader_parameter("figure_height",58.0)
+	shader.set_shader_parameter("figure_width",24.0)
 	material=shader
 	apply_identity(chosen_identity())
 	play(&"idle_sheathed")
@@ -164,7 +173,7 @@ func start_run(previous: String,landed: float) -> void:
 		# He lands on one foot and runs on: the stride starts in the middle of a step.
 		phase=.13
 		_stride(0.0)
-	elif previous=="Idle" and absf(p.velocity.x)<90.0:
+	elif previous in ["Idle","Attack"] and absf(p.velocity.x)<90.0:
 		phase=0.0
 		_show(&"run_start",true)
 		_footfall()
@@ -196,23 +205,61 @@ func _stride(delta: float) -> void:
 	var ground: float=absf(p.velocity.x+p.wind)
 	# On ice his feet slip faster than he moves.
 	if p.surface_grip<1.0: ground=maxf(ground,p.move_speed*.7)
-	var pace: float=p.move_speed*(p.chill_slow if p.chill_left>0 else 1.0)+p.wind*p.facing
+	var pace: float=p.move_speed*(p.chill_slow if p.slowed() else 1.0)+p.wind*p.facing
 	var gait: StringName=&"walk" if pace<walk_below else &"run"
 	_show(gait)
 	pause()
-	var before: float=phase
-	phase+=ground*delta/float(_strides.get(String(gait),100.0))
-	# A foot touches down at the start and in the middle of every cycle.
-	if int(phase*2.0)>int(before*2.0): _footfall()
-	phase=fposmod(phase,1.0)
+	_advance(ground*delta,gait)
 	frame=int(phase*sprite_frames.get_frame_count(animation))
 
-func _footfall() -> void:
+## Moves the stride on by the ground that passed under him (px; less than nothing when he backs away).
+func _advance(ground: float,gait: StringName) -> void:
+	var before: float=phase
+	phase+=ground/float(_strides.get(String(gait),100.0))
+	# A foot touches down at the start and in the middle of every cycle.
+	if floorf(phase*2.0)!=floorf(before*2.0): _footfall()
+	phase=fposmod(phase,1.0)
+
+## A foot comes down `ahead` of him (px): a little dust, and the Run state sounds the step.
+func _footfall(ahead: float=-4.0,amount: int=2) -> void:
 	footfalls+=1
 	_stepped=true
 	var p=get_parent()
 	var room=p.get_parent()
-	if room!=null and room.get("fx")!=null: room.fx.dust(p.position+Vector2(-p.facing*4,0),-p.facing,2,.45)
+	if room!=null and room.get("fx")!=null: room.fx.dust(p.position+Vector2(p.facing*ahead,0),-p.facing,amount,.45)
+
+# --- Cutting --------------------------------------------------------------------------------------
+## From a stand he sets off on the far foot, with the near knee coming through.
+func set_off() -> void:
+	if absf(get_parent().velocity.x)<90.0: phase=.6
+
+## A katana cut, called every physics frame. The blade follows the clock of the cut (`seconds`). With
+## `running` his legs follow the ground he covers, forward or backward: a *_run sheet has a row for
+## every moment of the cut and, in it, a column for every step of the stride.
+func update_cut(delta: float,seconds: float,running: bool) -> void:
+	var p=get_parent()
+	var cut:=StringName(String(animation).trim_suffix("_run"))
+	var sheet:=StringName(String(cut)+"_run")
+	var moment: int=mini(int(seconds*sprite_frames.get_animation_speed(cut)),sprite_frames.get_frame_count(cut)-1)
+	if running and sprite_frames.has_animation(sheet):
+		if animation!=sheet: play(sheet)
+		pause()
+		# Off the edge of a platform his legs hang in the stride they were in.
+		if p.is_on_floor(): _advance(p.ground_speed()*p.facing*delta,&"run")
+		frame=moment*RUN_STEPS+int(phase*RUN_STEPS)
+		return
+	var before: int=frame if animation==cut else moment
+	if animation!=cut: play(cut)
+	pause()
+	frame=moment
+	_stamp(cut,before,moment)
+
+## In a cut from a stand: dust where a foot comes down, more of it under the planted third cut.
+func _stamp(cut: StringName,before: int,now: int) -> void:
+	var feet: PackedVector2Array=_feet.get(String(cut),PackedVector2Array())
+	if feet.size()<=now*2+1: return
+	for foot in 2:
+		if feet[before*2+foot].y<0.0 and feet[now*2+foot].y==0.0: _footfall(feet[now*2+foot].x,5 if cut==&"attack_3" else 2)
 
 ## True once per footfall (the Run state plays the step sound).
 func stepped() -> bool:
@@ -305,6 +352,7 @@ func apply_identity(look: CharacterIdentity) -> void:
 	sprite_frames=frames
 	_knots=frames.get_meta("scarf",{})
 	_strides=frames.get_meta("strides",_strides)
+	_feet=frames.get_meta("feet",{})
 	if frames.has_animation(current):
 		play(current)
 		frame=current_frame
@@ -442,7 +490,8 @@ func _process(delta: float) -> void:
 		var turned: float=spin_angle()+dash_tilt
 		rotation=turned
 		position=FLIP_CENTRE-FLIP_CENTRE.rotated(turned)
-		modulate.a=.35 if p.health.immune_left>0 and fmod(time,.12)<.05 and not p.health.dead and not p.fsm.is_in("Dash") else 1.0
+		# Safe after a blow: he flickers, once he has his feet under him again.
+		modulate.a=.35 if p.health.immune_left>0 and fmod(time,.12)<.05 and not p.health.dead and not p.fsm.is_in("Dash") and not p.fsm.is_in("Hurt") else 1.0
 		# Frost-bitten: a pale blue cast while the chill lasts.
 		var frozen: bool=p.get("chill_left")!=null and p.chill_left>0
 		modulate.r=.72 if frozen else 1.0
@@ -458,6 +507,8 @@ func _process(delta: float) -> void:
 		elif dead_time>0:
 			dead_time=0.0
 			dissolve=0.0
+		wear=move_toward(wear,(1.0-float(p.health.current)/maxf(1.0,p.health.maximum))*wear_shown,delta*1.6)
+		_send(&"wear",wear)
 	flash_left=maxf(0.0,flash_left-delta)
 	_send(&"flash",flash_left/flash_total if flash_left>0 else 0.0)
 	_send(&"facing",-1.0 if flip_h else 1.0)

@@ -197,14 +197,14 @@ func mapping_logic() -> void:
 	check(controls.FALLBACK_MAPPING.contains("a:b2") and controls.FALLBACK_MAPPING.contains("back:b8") and controls.FALLBACK_MAPPING.contains("start:b9") and controls.FALLBACK_MAPPING.contains("dpup:h0.1"),"The fallback layout matches the usual PS2 adapter (✕ on button 2, SELECT 8, START 9, D-pad on the hat)")
 	var steps: Array=controls.mapping_steps()
 	var targets: Array=steps.map(func(step: Dictionary) -> String: return step.target)
-	check(steps.size()==14 and targets.slice(0,8)==["a","x","y","b","rightshoulder","leftshoulder","start","back"],"The steps ask for jump, attack, heavy, dash, parry, skill, pause and map %s" % str(targets.slice(0,8)))
-	check(targets.slice(8)==["dpup","dpdown","dpleft","dpright","leftx","lefty"] and String(steps[0].prompt)=="Press the button for JUMP","...then the D-pad and the left stick; the first asks \"Press the button for JUMP\"")
+	check(steps.size()==15 and targets.slice(0,9)==["a","x","y","b","rightshoulder","leftshoulder","lefttrigger","start","back"],"The steps ask for jump, attack, heavy, dash, parry, skill, secret art, pause and map %s" % str(targets.slice(0,9)))
+	check(targets.slice(9)==["dpup","dpdown","dpleft","dpright","leftx","lefty"] and String(steps[0].prompt)=="Press the button for JUMP","...then the D-pad and the left stick; the first asks \"Press the button for JUMP\"")
 	controls.rebind_pad("jump",pad_event(JOY_BUTTON_Y,true),false)
 	check(controls.mapping_steps()[0].target=="y","A rebound jump maps to the button jump now uses")
 	controls.use_defaults()
 	var button_step: Dictionary=steps[0]
-	var dpad_step: Dictionary=steps[8]
-	var stick_step: Dictionary=steps[12]
+	var dpad_step: Dictionary=steps[9]
+	var stick_step: Dictionary=steps[13]
 	check(controls.raw_binding(button_step,pad_event(2,true))=="b2" and controls.raw_binding(button_step,pad_event(2,false))=="","A raw button press becomes b<n> (releases are ignored)")
 	check(controls.raw_binding(dpad_step,pad_event(JOY_BUTTON_DPAD_UP,true))=="h0.1" and controls.raw_binding(dpad_step,axis_event(1,-1.0))=="-a1","The D-pad comes from the hat, or from an axis on some adapters")
 	check(controls.raw_binding(stick_step,axis_event(0,-1.0))=="a0" and controls.raw_binding(stick_step,axis_event(0,1.0))=="a0~" and controls.raw_binding(stick_step,pad_event(3,true))=="","Stick steps take an axis (~ marks a reversed one) and ignore buttons")
@@ -291,7 +291,7 @@ func mapping_screen() -> void:
 	check(game.ui.mode=="pad_map" and String(game.ui.map_prompt.text).begins_with("Press the button for JUMP"),"The screen asks: Press the button for JUMP…")
 	await frames(30)
 	# A PS2 adapter's raw buttons: △0 ○1 ✕2 □3 L2 4 R2 5 L1 6 R1 7 SELECT 8 START 9, hat D-pad.
-	var presses: Array=[pad_event(2,true,7),pad_event(3,true,7),pad_event(0,true,7),pad_event(1,true,7),pad_event(7,true,7),pad_event(6,true,7),pad_event(9,true,7),pad_event(8,true,7),
+	var presses: Array=[pad_event(2,true,7),pad_event(3,true,7),pad_event(0,true,7),pad_event(1,true,7),pad_event(7,true,7),pad_event(6,true,7),pad_event(4,true,7),pad_event(9,true,7),pad_event(8,true,7),
 		pad_event(JOY_BUTTON_DPAD_UP,true,7),pad_event(JOY_BUTTON_DPAD_DOWN,true,7),pad_event(JOY_BUTTON_DPAD_LEFT,true,7),pad_event(JOY_BUTTON_DPAD_RIGHT,true,7),axis_event(0,-1.0,7),axis_event(1,-1.0,7)]
 	for index in presses.size():
 		if index==2:
@@ -306,9 +306,9 @@ func mapping_screen() -> void:
 		await frames(18)
 	await frames(4)
 	var saved: String=str(controls.mappings.get(PS2_GUID,""))
-	for part in ["a:b2","x:b3","y:b0","b:b1","rightshoulder:b7","leftshoulder:b6","start:b9","back:b8","dpup:h0.1","dpdown:h0.4","dpleft:h0.8","dpright:h0.2","leftx:a0","lefty:a1","platform:"]:
+	for part in ["a:b2","x:b3","y:b0","b:b1","rightshoulder:b7","leftshoulder:b6","lefttrigger:b4","start:b9","back:b8","dpup:h0.1","dpdown:h0.4","dpleft:h0.8","dpright:h0.2","leftx:a0","lefty:a1","platform:"]:
 		if not saved.contains(part): check(false,"The saved mapping has "+part+": "+saved)
-	check(saved.begins_with(PS2_GUID+",Twin USB Joystick,") and saved.contains("rightshoulder:b7") and saved.contains("leftx:a0"),"Fourteen presses make a full SDL mapping for this controller")
+	check(saved.begins_with(PS2_GUID+",Twin USB Joystick,") and saved.contains("rightshoulder:b7") and saved.contains("leftx:a0"),"Fifteen presses make a full SDL mapping for this controller")
 	var config:=ConfigFile.new()
 	check(config.load(QA_CFG)==OK and str(config.get_value("mappings",PS2_GUID,""))==saved,"The mapping is saved to controls.cfg (Input.add_joy_mapping restores it at startup)")
 	check(game.ui.mode=="controls" and controls.pads[7].mapped=="saved","Mapping ends back on the Controls card, the controller now on its own mapping")

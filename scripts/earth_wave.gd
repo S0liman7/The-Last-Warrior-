@@ -3,6 +3,8 @@ extends Node2D
 ## ground goes, strikes every enemy it reaches once, breaks guards and throws them outward.
 var source: Node
 var damage: int=3
+var outer_damage: int=3
+var core: float=170.0
 var stagger: float=40.0
 var knockback: float=280.0
 var launch: float=260.0
@@ -66,7 +68,9 @@ func _strike() -> void:
 		if not area is DeliveryHurtbox or struck.has(area.get_instance_id()): continue
 		struck.append(area.get_instance_id())
 		var away: float=signf(area.get_parent().global_position.x-global_position.x)
-		var hit:=HitData.make(damage,Vector2(away if away!=0 else 1.0,0),source,false)
+		# Its full strength is under the blade; further out it has spent some of it.
+		var near: bool=absf(area.get_parent().global_position.x-global_position.x)<=core
+		var hit:=HitData.make(damage if near else outer_damage,Vector2(away if away!=0 else 1.0,0),source,false)
 		hit.kind="slam"
 		hit.guard_break=true
 		hit.knockback=knockback
@@ -75,8 +79,10 @@ func _strike() -> void:
 		if area.take_hit(hit)==HitData.Result.HIT and is_instance_valid(source) and source.has_method("on_skill_hit"): source.on_skill_hit(area)
 
 func _draw() -> void:
-	# Slabs of the ground tip up one after another as the front passes, then sink again.
+	# Slabs of the ground tip up one after another as the front passes, then sink again. They take a
+	# little of the colour of the land they break out of.
 	const SLABS: int=9
+	var tint: Color=Color.WHITE.lerp(edge.lightened(.25),.55)
 	for side in [-1.0,1.0]:
 		var limit: float=left if side<0 else right
 		for k in SLABS:
@@ -84,15 +90,8 @@ func _draw() -> void:
 			if x>limit: break
 			var up: float=age-run_time*x/reach
 			if up<=0: continue
-			var rise: float=sin(clampf(up/linger,0.0,1.0)*PI)
-			var tall: float=(30.0-k*1.9)*rise*(1.0 if k%2==0 else .72)
-			if tall<1.0: continue
-			var w: float=11.0
-			var base_x: float=side*x
-			var tip:=Vector2(base_x+side*tall*.42,-tall)
-			draw_colored_polygon(PackedVector2Array([Vector2(base_x-w*.5,2),tip,Vector2(base_x+w*.5,2)]),Color(.07,.06,.08))
-			draw_colored_polygon(PackedVector2Array([Vector2(base_x-w*.5+1.5,2),tip+Vector2(0,2.5),Vector2(base_x+w*.5-1.5,2)]),earth if k%2==0 else earth.darkened(.2))
-			draw_line(Vector2(base_x-side*(w*.5-1.5),1),tip+Vector2(0,2.5),edge,1.0)
+			var tall: float=(38.0-k*2.2)*sin(clampf(up/linger,0.0,1.0)*PI)*(1.0 if k%2==0 else .74)
+			if tall>=2.0: BlowArt.rise(self,"slab",k,Vector2(side*x,2),tall,side,tint)
 	# The light of the blow under the blade.
 	var flash: float=clampf(1.0-age/.16,0.0,1.0)
 	if flash>0:

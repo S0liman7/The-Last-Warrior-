@@ -1,7 +1,9 @@
 extends PlayerState
 ## Falling Cut (down + attack in the air): he turns the blade under him and drops. Whatever it
 ## strikes, an enemy or a bed of spikes, throws him back up and makes his second jump, air dash and
-## Rising Cut ready again, so a good player can stay in the air from one foe to the next.
+## Rising Cut ready again, so a good player can stay in the air from one foe to the next. The first
+## strike of a flight has his whole weight behind it; the ones after a bounce are lighter, until the
+## Trial of the Falling Leaf has perfected the technique.
 @export var cut: KatanaCut=preload("res://data/katana/falling_cut.tres")
 @export var drop_speed: float=820.0
 ## Upward speed after striking something (px/s).
@@ -9,6 +11,8 @@ extends PlayerState
 ## Physics layer of the spikes, and how far under his feet the point feels for them (px).
 @export_flags_2d_physics var spike_mask: int=128
 @export var point_reach: float=30.0
+## What a strike is worth after a bounce, before he has touched the ground again.
+@export var bounced_damage: int=1
 ## "hang", "drop" or "land".
 var phase: String="hang"
 var landed_at: float=0.0
@@ -55,7 +59,11 @@ func physics_update(delta: float) -> void:
 func _drop() -> void:
 	var p=player
 	phase="drop"
-	p.katana.activate(Vector2(cut.hitbox_offset.x*p.facing,cut.hitbox_offset.y),cut.hitbox_size,p.make_cut_hit(cut))
+	var hit: HitData=p.make_cut_hit(cut)
+	hit.from_above=true
+	if p.bounced and not Progress.mastered("falling_cut"): hit.damage=mini(hit.damage,p.power(bounced_damage))
+	p.katana.activate(Vector2(cut.hitbox_offset.x*p.facing,cut.hitbox_offset.y),cut.hitbox_size,hit)
+	p.effects.swing(p.facing,cut)
 	p.effects.ghosting=true
 	Sound.play(cut.sound,-9,.95)
 
@@ -76,6 +84,7 @@ func _over_spikes(delta: float) -> bool:
 func _bounce() -> void:
 	var p=player
 	p.refresh_air_moves()
+	if p.cut_landed: p.bounced=true
 	p.effects.spring(p.global_position)
 	machine.change("Jump",{"bounce":bounce})
 

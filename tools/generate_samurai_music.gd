@@ -3,6 +3,7 @@ extends SceneTree
 ## Japanese scales (yo, in, hirajoshi) played by synthesized koto, shakuhachi-like flute,
 ## shamisen, temple bell and taiko voices. Loops are whole bars long so they repeat cleanly.
 ## Run: Godot --headless --path . --script res://tools/generate_samurai_music.gd
+## (With "-- --only=mirror" after it: only that one theme.)
 const RATE:=22050
 const YO:=[0,2,5,7,9]
 const IN:=[0,1,5,7,8]
@@ -19,7 +20,16 @@ func generate() -> void:
 		"snow":{"bpm":72.0,"root":164.81,"scale":IN,"bars":10,"style":"ice"},
 		"castle":{"bpm":112.0,"root":110.0,"scale":IN,"bars":15,"style":"war"},
 		"boss":{"bpm":128.0,"root":98.0,"scale":IN,"bars":13,"style":"duel"},
-		"dawn":{"bpm":72.0,"root":174.61,"scale":YO,"bars":10,"style":"dawn"}}
+		"dawn":{"bpm":72.0,"root":174.61,"scale":YO,"bars":10,"style":"dawn"},
+		"mirror":{"bpm":104.0,"root":110.0,"scale":HIRAJOSHI,"bars":12,"style":"mirror"},
+		"parade":{"bpm":118.0,"root":123.47,"scale":HIRAJOSHI,"bars":16,"style":"parade"}}
+	for arg in OS.get_cmdline_user_args():
+		if not arg.begins_with("--only="): continue
+		var one: String=arg.trim_prefix("--only=")
+		_music(one,tracks[one])
+		print("music ",one)
+		quit()
+		return
 	for id: String in tracks:
 		_music(id,tracks[id])
 		print("music ",id)
@@ -119,6 +129,14 @@ func _music(id: String,spec: Dictionary) -> void:
 	var scale: Array=spec.scale
 	var style: String=spec.style
 	_drone(buffer,root*.5,.05 if style!="war" and style!="duel" else .035,seconds)
+	if style=="mirror":
+		_echo(buffer,rng,beat,bars,root,scale)
+		_write("music_"+id,buffer,.9)
+		return
+	if style=="parade":
+		_march(buffer,rng,beat,bars,root,scale)
+		_write("music_"+id,buffer,.9)
+		return
 	var degree: int=5
 	for bar in bars:
 		var bar_start: float=bar*4*beat
@@ -159,6 +177,74 @@ func _music(id: String,spec: Dictionary) -> void:
 			"calm","dawn":
 				if bar%2==1: _taiko(buffer,bar_start+3*beat,.08,rng,true)
 	_write("music_"+id,buffer,.9)
+
+## The duel with his own shadow. The flute plays a phrase, and two beats later the koto answers with
+## the same phrase upside down: what climbs in one falls in the other. Under both a heart beats.
+func _echo(buffer: PackedFloat32Array,rng: RandomNumberGenerator,beat: float,bars: int,root: float,scale: Array) -> void:
+	const PHRASES: Array=[[5,7,8,7],[5,4,7,5],[8,9,7,8],[7,5,4,5],[5,8,10,9],[7,8,5,4]]
+	for bar in bars:
+		var start: float=bar*4*beat
+		var phrase: Array=PHRASES[(bar/2)%PHRASES.size()]
+		for k in 4:
+			var at: float=start+k*beat*.5
+			var high: int=phrase[k]
+			var low: int=10-high
+			if bar%2==0:
+				_flute(buffer,at,_note(root,scale,high),beat*(.55 if k<3 else 2.2),.10,rng)
+				_koto(buffer,at+beat*2.0,_note(root,scale,low),1.4,.17)
+			else:
+				# Then the shadow leads, and the ronin answers.
+				_koto(buffer,at,_note(root,scale,low),1.4,.17)
+				_flute(buffer,at+beat*2.0,_note(root,scale,high),beat*(.55 if k<3 else 1.6),.08,rng)
+		for s in 8:
+			if s in [3,6] and bar%2==0: continue
+			_shamisen(buffer,start+s*.5*beat,_note(root,scale,[0,0,2,0,1,0,2,4][s])*.5,.45,.15 if s%2 else .2)
+		# A heartbeat, and a roll before every fourth bar.
+		for b in [0.0,.5,2.0,2.5]: _taiko(buffer,start+b*beat,.34 if fposmod(b,1.0)==0.0 else .22,rng)
+		if bar%4==3:
+			for r in 6: _taiko(buffer,start+(2.5+r*.25)*beat,.12+.03*r,rng,true)
+		if bar%4==0: _bell(buffer,start,root*1.5,.07)
+
+## The hundred demons pass by: a festival march that has lost its way home. The drums limp (every small
+## stroke comes late), a hand bell answers them, the shamisen walks in circles, and the flute laughs.
+func _march(buffer: PackedFloat32Array,rng: RandomNumberGenerator,beat: float,bars: int,root: float,scale: Array) -> void:
+	const LATE: float=.68
+	const TUNES: Array=[[8,7,5,7],[5,7,8,10],[10,9,8,5],[8,10,11,10]]
+	const WALK: Array=[0,2,1,2,3,2,1,4]
+	for bar in bars:
+		var start: float=bar*4*beat
+		var turn: int=bar/4
+		# Don, and a late ton; at the end of every fourth bar a run on the rim.
+		for b in 4:
+			_taiko(buffer,start+b*beat,.44 if b%2==0 else .20,rng,b%2==1)
+			_taiko(buffer,start+(b+LATE)*beat,.15,rng,true)
+		if bar%4==3: for r in 6: _taiko(buffer,start+(2.5+r*.25)*beat,.14+.03*r,rng,true)
+		# The hand bell: chan, chiki-chin.
+		for at: float in [0.0,1.0,1.0+LATE,2.0,3.0]: _hand_bell(buffer,start+at*beat,.10 if at==0.0 or at==2.0 else .055)
+		for s in 8:
+			var at: float=start+(s/2+(LATE if s%2 else 0.0))*beat
+			_shamisen(buffer,at,_note(root,scale,WALK[s]+(1 if turn%2 and s>=4 else 0)),.45,.19 if s%2==0 else .12)
+			if s%4==0: _shamisen(buffer,at,_note(root,scale,WALK[s])*.5,.6,.15)
+		# Three bars of tune with a laugh before every note; in the fourth it only trills.
+		if turn%4==3 and bar%4<2: continue
+		if bar%4==3:
+			for k in 8: _flute(buffer,start+k*beat*.25,_note(root*2.0,scale,7 if k%2 else 8),beat*.22,.05,rng)
+			_flute(buffer,start+2.0*beat,_note(root*2.0,scale,5),beat*1.6,.08,rng)
+			continue
+		var tune: Array=TUNES[(bar+turn)%TUNES.size()]
+		for k in 4:
+			var at: float=start+k*beat
+			_flute(buffer,at,_note(root*2.0,scale,tune[k]+1),beat*.13,.05,rng)
+			_flute(buffer,at+beat*.11,_note(root*2.0,scale,tune[k]),beat*(.5 if k!=3 else .8),.085,rng)
+			if turn>=2 and k%2==0: _koto(buffer,at,_note(root,scale,tune[k]-5),1.2,.13)
+
+## The small brass bell of a festival, struck from inside with a stick of horn.
+func _hand_bell(buffer: PackedFloat32Array,start: float,gain: float) -> void:
+	var from: int=int(start*RATE)
+	for i in int(.3*RATE):
+		var index: int=(from+i)%buffer.size()
+		var t: float=float(i)/RATE
+		buffer[index]+=(sin(TAU*2093*t)+.7*sin(TAU*3322*t)+.45*sin(TAU*4870*t))*exp(-t*17)*gain*minf(1.0,t*1200)
 
 func _ambience(id: String) -> void:
 	var rng:=RandomNumberGenerator.new()

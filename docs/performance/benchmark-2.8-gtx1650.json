@@ -1,0 +1,175 @@
+{
+	"engine": "4.7.2-stable (official)",
+	"label": "2.8-gtx1650",
+	"renderer": "NVIDIA GeForce GTX 1650",
+	"results": {
+		"cut_storm": {
+			"draw_calls_saved": 0.86,
+			"median_speedup": 3.91,
+			"new": {
+				"draw_calls": 430.3,
+				"figure_draw_ms": 1.243,
+				"figure_flushes": 23.5,
+				"figures": 16,
+				"fps": 74.5,
+				"frame_ms": 13.418,
+				"median_ms": 12.985,
+				"physics_ms": 5.53,
+				"process_ms": 27.409,
+				"slowest_1pct_ms": 24.002
+			},
+			"old": {
+				"draw_calls": 3027.4,
+				"figure_draw_ms": 16.266,
+				"figure_flushes": 24.1,
+				"figures": 18,
+				"fps": 19.8,
+				"frame_ms": 50.552,
+				"median_ms": 50.762,
+				"physics_ms": 5.288,
+				"process_ms": 50.318,
+				"slowest_1pct_ms": 87.759
+			}
+		},
+		"enemy_crowd": {
+			"draw_calls_saved": 0.92,
+			"median_speedup": 6.3,
+			"new": {
+				"draw_calls": 262.4,
+				"figure_draw_ms": 1.253,
+				"figure_flushes": 24,
+				"figures": 16,
+				"fps": 98.5,
+				"frame_ms": 10.156,
+				"median_ms": 10.178,
+				"physics_ms": 2.746,
+				"process_ms": 31.907,
+				"slowest_1pct_ms": 17.894
+			},
+			"old": {
+				"draw_calls": 3154.1,
+				"figure_draw_ms": 23.294,
+				"figure_flushes": 32,
+				"figures": 16,
+				"fps": 15.5,
+				"frame_ms": 64.439,
+				"median_ms": 64.17,
+				"physics_ms": 3.339,
+				"process_ms": 66.058,
+				"slowest_1pct_ms": 79.107
+			}
+		},
+		"forest_road": {
+			"draw_calls_saved": 0.4,
+			"median_speedup": 4.46,
+			"new": {
+				"draw_calls": 219,
+				"figure_draw_ms": 0,
+				"figure_flushes": 0,
+				"figures": 4,
+				"fps": 245.5,
+				"frame_ms": 4.073,
+				"median_ms": 3.912,
+				"physics_ms": 1.696,
+				"process_ms": 15.624,
+				"slowest_1pct_ms": 7.187
+			},
+			"old": {
+				"draw_calls": 365.1,
+				"figure_draw_ms": 6.093,
+				"figure_flushes": 8,
+				"figures": 4,
+				"fps": 56.4,
+				"frame_ms": 17.72,
+				"median_ms": 17.428,
+				"physics_ms": 1.59,
+				"process_ms": 42.842,
+				"slowest_1pct_ms": 27.467
+			}
+		},
+		"kagemaru_clones": {
+			"draw_calls_saved": 0.76,
+			"median_speedup": 3.64,
+			"new": {
+				"draw_calls": 209.9,
+				"figure_draw_ms": 0.178,
+				"figure_flushes": 2.8,
+				"figures": 1,
+				"fps": 206.8,
+				"frame_ms": 4.835,
+				"median_ms": 4.66,
+				"physics_ms": 2.091,
+				"process_ms": 13.197,
+				"slowest_1pct_ms": 8.015
+			},
+			"old": {
+				"draw_calls": 857.8,
+				"figure_draw_ms": 3.821,
+				"figure_flushes": 4.5,
+				"figures": 1,
+				"fps": 68.7,
+				"frame_ms": 14.566,
+				"median_ms": 16.983,
+				"physics_ms": 3.282,
+				"process_ms": 16.279,
+				"slowest_1pct_ms": 25.586
+			}
+		},
+		"kurogane_demon": {
+			"draw_calls_saved": 0.51,
+			"median_speedup": 1.93,
+			"new": {
+				"draw_calls": 263,
+				"figure_draw_ms": 0.144,
+				"figure_flushes": 2,
+				"figures": 1,
+				"fps": 186.6,
+				"frame_ms": 5.36,
+				"median_ms": 5.178,
+				"physics_ms": 1.09,
+				"process_ms": 10.521,
+				"slowest_1pct_ms": 8.96
+			},
+			"old": {
+				"draw_calls": 540.4,
+				"figure_draw_ms": 2.228,
+				"figure_flushes": 2,
+				"figures": 1,
+				"fps": 98.2,
+				"frame_ms": 10.185,
+				"median_ms": 9.989,
+				"physics_ms": 1.019,
+				"process_ms": 13.195,
+				"slowest_1pct_ms": 17.004
+			}
+		},
+		"yukiko_spin": {
+			"draw_calls_saved": 0.55,
+			"median_speedup": 2.09,
+			"new": {
+				"draw_calls": 264.8,
+				"figure_draw_ms": 0.169,
+				"figure_flushes": 2,
+				"figures": 1,
+				"fps": 190.5,
+				"frame_ms": 5.249,
+				"median_ms": 5.117,
+				"physics_ms": 1.842,
+				"process_ms": 10.457,
+				"slowest_1pct_ms": 8.804
+			},
+			"old": {
+				"draw_calls": 591.9,
+				"figure_draw_ms": 2.652,
+				"figure_flushes": 2,
+				"figures": 1,
+				"fps": 92.2,
+				"frame_ms": 10.848,
+				"median_ms": 10.69,
+				"physics_ms": 1.988,
+				"process_ms": 14.328,
+				"slowest_1pct_ms": 17.613
+			}
+		}
+	}
+}

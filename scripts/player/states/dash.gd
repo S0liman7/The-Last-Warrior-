@@ -7,13 +7,18 @@ extends PlayerState
 @export var shadow_damage: int=1
 @export var shadow_stagger: float=6.0
 @export var shadow_reach:=Vector2(58,46)
+@export_group("Shorter wait")
+## The Trial of the Howling Wind: the next dash is ready after this share of the usual wait.
+@export var mastered_cooldown: float=.6
+## Whatever he wears and has mastered, he waits at least this long between two dashes (seconds).
+@export var shortest_rest: float=.3
 var direction:=Vector2.RIGHT
 var started:=Vector2.ZERO
 
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
 	p.take("dash")
-	p.dash_cooldown_left=p.dash_cooldown
+	p.dash_cooldown_left=maxf(minf(shortest_rest,p.dash_cooldown),p.dash_cooldown*p.omamori.dash_rest*(mastered_cooldown if Progress.mastered("air_dash") else 1.0))
 	if not p.is_on_floor(): p.air_dashes-=1
 	p.invulnerable_left=maxf(p.invulnerable_left,p.dash_duration)
 	p.katana.deactivate()
@@ -57,7 +62,7 @@ func physics_update(_delta: float) -> void:
 ## The blade is out and back in its scabbard before anyone sees it.
 func _shadow_step() -> void:
 	var p=player
-	var hit:=HitData.make(shadow_damage,Vector2(p.facing,0),p,false)
+	var hit:=HitData.make(p.power(shadow_damage),Vector2(p.facing,0),p,false)
 	hit.stagger=shadow_stagger
 	hit.knockback=40.0
 	hit.kind="dash"

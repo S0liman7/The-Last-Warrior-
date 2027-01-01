@@ -20,6 +20,16 @@ var batch:=DrawBatch.new(self)
 func _ready() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 
+const MIST:=preload("res://art/land/mist.png")
+
+## Wisps of mist close to the camera; the wind takes them along.
+func mist(y: float,high: float,speed: float,colour: Color) -> void:
+	batch.draw(get_canvas_item())
+	for k in 4:
+		var size:=Vector2(820.0+k*140.0,high*(1.0+k*.2))
+		var x: float=fposmod(k*560.0+time*speed*(1.0+k*.25)+blown*.4-scroll*(1.1+k*.05),1280.0+size.x)-size.x
+		draw_texture_rect(MIST,Rect2(Vector2(x,y-size.y*.5+(k%2)*high*.2).round(),size),false,colour)
+
 func _process(delta: float) -> void:
 	time+=delta
 	gale=lerpf(gale,clampf(wind,-225.0,225.0),1.0-exp(-delta*3.0))
@@ -41,11 +51,20 @@ func _draw() -> void:
 
 ## Everything the layer shows, collected into one batch.
 func _paint() -> void:
+	if NightSky.COLOURS.has(view_kind):
+		NightSky.weather(self,view_kind)
+		return
 	if view_kind=="dawn":
 		for i in 26:
 			var at: Vector2=_fall(i,-24-_hash(i)*10,40+_hash(i+3)*20,1.1)+Vector2(sin(time*1.5+i)*12,0)
 			batch.rect(Rect2(at,Vector2(4,3)),Color("ffc6d9"))
 			batch.rect(Rect2(at+Vector2(1,0),Vector2(2,1)),Color("ffe3ec"))
+		return
+	if view_kind=="mirror":
+		# What falls on the road rises here.
+		for i in 30:
+			var at:=Vector2(fposmod(_hash(i)*1300+sin(time*.4+i)*26-scroll*.9,1300),fposmod(_hash(i+9)*740-time*(12+_hash(i+3)*16),740))
+			batch.rect(Rect2(at.round(),Vector2(2,2)),Color(.8,.87,1,.14+.3*_hash(i+5)))
 		return
 	if view_kind=="interior":
 		for i in 24:
@@ -62,25 +81,31 @@ func _paint() -> void:
 func _leaves(colour: Color,light: Color,count: int) -> void:
 	for i in count:
 		var at: Vector2=_fall(i,-30-_hash(i)*30,55+_hash(i+1)*35,1.15)+Vector2(sin(time*2+i*1.7)*16,0)
-		var tilt: float=sin(time*3+i)*.8
-		var tip: Vector2=at+Vector2.from_angle(tilt)*7
-		batch.poly(PackedVector2Array([at,tip+Vector2(0,-2),tip+Vector2(1,2)]),colour if i%3 else light)
+		# A leaf turns while it falls: now its broad side, now only its edge.
+		var way: Vector2=Vector2.from_angle(sin(time*2.2+i)*1.1)
+		var side: Vector2=way.orthogonal()*(2.4*absf(cos(time*2.6+i*1.9))+.5)
+		var long: float=6.0+_hash(i+20)*4.0
+		batch.poly(PackedVector2Array([at-way*long,at+side,at+way*long,at-side]),colour if i%3 else light)
+		batch.poly(PackedVector2Array([at-way*long,at,at+way*long,at-side]),(colour if i%3 else light).darkened(.22))
 
 func _maple() -> void:
 	var colours: Array[Color]=[Color("d8452f"),Color("f08a3a"),Color("b8392c")]
 	for i in 26:
 		var at: Vector2=_fall(i,-20-_hash(i)*25,48+_hash(i+4)*30,1.1)+Vector2(sin(time*1.6+i*2.3)*18,0)
 		var c: Color=colours[i%3]
-		batch.rect(Rect2(at+Vector2(-2,-1),Vector2(5,3)),c)
-		batch.rect(Rect2(at+Vector2(-1,-3),Vector2(3,7)),c)
-		batch.rect(Rect2(at+Vector2(0,3),Vector2(1,2)),c.darkened(.3))
+		# Five points and a stem; it is narrow when it turns its edge to us.
+		var broad: float=.3+.7*absf(cos(time*2.1+i*1.3))
+		var turned: float=sin(time*1.2+i)*.9
+		for k in 5:
+			var way: Vector2=Vector2.from_angle(-PI*.5+turned+(k-2)*.72)
+			var tip: Vector2=at+Vector2(way.x*broad,way.y)*(6.0 if k==2 else 5.0-absf(k-2)*.7)
+			var root:=Vector2(-way.y*broad,way.x)*1.7
+			batch.poly(PackedVector2Array([at+root,tip,at-root]),c if k<3 else c.darkened(.16))
+		batch.rect(Rect2(at-Vector2(-sin(turned)*3.0,-cos(turned)*2.0).round(),Vector2(1,3)),c.darkened(.4))
 
 func _swamp() -> void:
-	for k in 3:
-		var y: float=640+k*26
-		var drift: float=fposmod(time*(10+k*5)+blown*.3-scroll*(1.1+k*.1),1280)
-		for half in [-1280.0,0.0]:
-			batch.rect(Rect2(drift+half,y,1280,30),Color("7189ab",.10+k*.03))
+	mist(672,86,14,Color(.44,.54,.67,.42))
+	mist(706,70,22,Color(.44,.54,.67,.5))
 	for i in 18:
 		var x: float=fposmod(_hash(i)*1300+sin(time*.6+i)*20-scroll*1.05,1300)
 		var y: float=fposmod(720-time*(14+_hash(i)*10)-i*43,740)

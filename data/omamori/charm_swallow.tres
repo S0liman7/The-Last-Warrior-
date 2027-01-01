@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Omamori" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/omamori.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Swallow's Wing"
+cost = 2
+text = "Your cuts are a quarter faster, on the ground and in the air."
+cloth = Color(0.1686, 0.2471, 0.4706, 1)
+cut_speed = 1.25

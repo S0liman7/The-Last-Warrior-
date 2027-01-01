@@ -32,6 +32,8 @@ func run() -> void:
 		if not ResourceLoader.exists("res://audio/music_"+str(info.music)+".wav"): music_ok=false
 	check(music_ok and ResourceLoader.exists("res://audio/katana_1.wav") and ResourceLoader.exists("res://audio/parry.wav"),"Packed region music and combat sounds exist")
 	check(ResourceLoader.exists("res://art/ronin/ronin_frames.tres"),"Packed Old Ronin sprite sheets exist")
+	check(Omamori.ORDER.all(func(id: String) -> bool: return Omamori.find(id)!=null),"All twelve omamori are packed")
+	check(["blade_ring","clash","arrow_cut","wound","seal_crack","body_fall","boss_rest"].all(func(cue: String) -> bool: return Sound.has(cue)),"The sounds of the new combat are packed")
 	await game.begin_session(RoninWorld.START_ROOM,Vector2(400,600))
 	quiet()
 	await frames(14)
@@ -81,7 +83,7 @@ func run() -> void:
 	for id in ["ronin","ronin_young","ronin_shadow"]:
 		var look: CharacterIdentity=CharacterIdentity.find(id)
 		var sheets=load(look.frames_path) if look!=null and ResourceLoader.exists(look.frames_path) else null
-		if sheets==null or sheets.get_animation_names().size()<51: looks_ok=false
+		if sheets==null or sheets.get_animation_names().size()<54: looks_ok=false
 	check(looks_ok,"Packed sprite sheets of the Old, Young and Shadow Ronin load with every animation")
 	# Version 2.3: the scarf, and the shaders of the grass and the afterimages.
 	check(game.player.has_node("Scarf") and game.player.get_node("Scarf").tails.size()==2 and game.room.grass.shader!=null and ResourceLoader.exists("res://art/silhouette.gdshader"),"Packed scarf, grass and afterimage shaders load")
@@ -214,6 +216,46 @@ func run() -> void:
 	mini.health.immune_left=0;mini.health.damage(mini.health.maximum)
 	await frames(3)
 	check(Progress.flags.has("jorogumo_defeated") and Progress.max_health()==seals+1 and game.player.health.maximum==seals+1,"Packed mini-boss victory leaves an extra health seal")
+	# Version 2.7: the first night gate, the ten yokai in their arenas, and a secret art by its button.
+	await game.load_room("bamboo_grove",Vector2(3312,600))
+	quiet()
+	var gate=find_object("door","night_bunbuku")
+	check(gate!=null and ResourceLoader.exists("res://audio/music_parade.wav"),"Packed night gate stands in the Whispering Grove")
+	if gate!=null: game.interact(gate)
+	await frames(40)
+	check(game.room_id=="kettle_hollow","Packed night gate leads to the kettle's hollow")
+	for id: String in RoninArts.PARADE:
+		await game.load_room(RoninArts.YOKAI[id].room,Vector2(530,600))
+		game.player.health.immune_left=1000
+		for tick in 600:
+			if get_tree().paused: game.resume()
+			if is_instance_valid(game.room.boss) and game.room.boss.state in ["idle","telegraph"]: break
+			await get_tree().physics_frame
+		var yokai=game.room.boss
+		check(is_instance_valid(yokai) and yokai.profile.id==id and yokai.active and game.ui.boss_bar.visible and CharacterIdentity.find(id)!=null,"Packed "+id+" walks in the night parade")
+		yokai.health.immune_left=0;yokai.health.damage(yokai.health.maximum)
+		await frames(3)
+		check(RoninArts.known(Progress).has(RoninArts.of_boss(id)),"Packed "+id+" teaches "+RoninArts.title(RoninArts.of_boss(id)))
+	await game.load_room("bamboo_grove",Vector2(1835,600))
+	if get_tree().paused: game.resume()
+	quiet()
+	var arts: Array[String]=["great_wave","",""]
+	Progress.arts=arts
+	game.player.add_ki(game.player.max_ki)
+	await frames(30)
+	await tap("art")
+	await frames(24)
+	check(not get_tree().get_nodes_in_group("secret_arts").is_empty() and game.player.ki<game.player.max_ki,"Packed secret art answers to its button")
+	await frames(60)
+	# Version 2.8: the painted road is in the pack, and the scroll knows whom he has beaten.
+	var growth=game.room.get_node_or_null("Undergrowth")
+	check(growth!=null and growth.plants.size()>=10 and SceneryArt.ART.size()>100 and BlowArt.PICTURES.size()==BlowArt.CELLS.size() and GroundArt.BODY.size()==5,"Packed pictures of the road and its plants load")
+	game._on_command("pause")
+	game._on_command("faces")
+	await frames(4)
+	var scroll: Array=game.ui.overlay.find_children("*","Control",true,false).filter(func(node) -> bool: return node.get("cells") is Dictionary)
+	check(game.ui.mode=="faces" and scroll.size()==1 and scroll[0].cells.size()==RoninFaces.order().size() and RoninFaces.beaten(Progress,"bunbuku") and Progress.records.has("bunbuku"),"Packed scroll shows all twenty-six faces and whom he has beaten")
+	game.resume()
 	# A lore scroll.
 	await game.load_room("bamboo_grove",Vector2(1835,420))
 	quiet()

@@ -25,6 +25,9 @@ func recovery_time(name: String) -> float:
 func parryable(name: String) -> bool:
 	return name in ["whirl_dash","triple_cut"]
 
+## In the second half the wind it rides is a storm.
+func heavy(name: String) -> bool: return name=="whirl_dash" and phase>0
+
 func attack_sound(name: String) -> String:
 	return {"whirl_dash":"dash","wind_blades":"blade_swing","triple_cut":"katana_3","trio":"blizzard"}[name]
 
@@ -93,4 +96,4 @@ func on_phase(index: int) -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"whirl_dash":["reach"],"wind_blades":["ranged","anti_air"],"triple_cut":["close","counter"],"trio":["area"]}.get(name,[])
+	return {"whirl_dash":["reach"],"wind_blades":["ranged","anti_air"],"triple_cut":["close","counter"],"trio":["area","opener"]}.get(name,[])

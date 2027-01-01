@@ -73,13 +73,17 @@ func _room(id: String,data: Dictionary) -> void:
 			if not (a[2] or b[2]) or absf(a[1].y-b[1].y)>2.0 or _backdrop(a[0]) or _backdrop(b[0]): continue
 			var feet: Vector2=Scenery.FEET[b[0]]
 			if _overlap(a,b[1].x+feet.x,b[1].x+feet.y): crowded.append("%s at %d on %s at %d" % [a[0],a[1].x,b[0],b[1].x])
+	for trap: Array in data.get("traps",[]):
+		var problem: String=_trap(data,trap[0],trap[1],trap[2] if trap.size()>2 else {})
+		if not problem.is_empty(): loose.append("%s at %d %s" % [trap[0],trap[1].x,problem])
 	check(floating.is_empty(),id+": everything stands on the ground"+_list(floating))
 	check(loose.is_empty(),id+": everything that hangs has something to hang from"+_list(loose))
 	check(crowded.is_empty(),id+": signs, shrines and gates keep clear of each other"+_list(crowded))
 
 ## Large scenery that people and signs may stand in front of.
 func _backdrop(kind: String) -> bool:
-	return kind in ["shrine_hall","stilt_house","castle_wall","burning_house","moon_shrine","cherry_tree"]
+	return kind in ["shrine_hall","stilt_house","castle_wall","burning_house","moon_shrine","cherry_tree",
+		"minka","pagoda","great_buddha","water_wheel","camp","ice_arch","siege_tower","watchtower","stall"]
 
 func _overlap(thing: Array,from: float,to: float) -> bool:
 	var feet: Vector2=Scenery.FEET[thing[0]]
@@ -104,14 +108,44 @@ func _hangs(data: Dictionary,kind: String,at: Vector2) -> String:
 				if Scenery.ground_below(data,at+Vector2(side*Scenery.POSTS[kind],0),true)>at.y+320.0: return "has no pole"
 		"icicles":
 			if Scenery.ledge_above(data,at).end.y<at.y-14.0: return "hang from nothing"
-		"frozen_falls":
+		"frozen_falls","waterfall":
 			if not Scenery.cliff_beside(data,at).has_area(): return "has no cliff"
+		"broken_bridge":
+			for side: float in [-1.0,1.0]:
+				var bank: bool=data.platforms.any(func(rect: Rect2) -> bool: return rect.size.y>=Scenery.GROUND_DEPTH and absf((rect.end.x if side<0 else rect.position.x)-at.x)<200.0 and rect.has_point(Vector2(at.x+side*200.0,rect.position.y+1.0)))
+				if not bank: return "has no bank on one side"
+		"sunken_torii":
+			if absf(at.y-float(data.get("water_y",-1.0)))>1.0: return "is not in the water"
+			for x in [-50.0,50.0]:
+				if Scenery.ground_below(data,Vector2(at.x+x,-1000.0),true)<at.y: return "is in the bank"
 		"boat","lily_pads":
 			if absf(at.y-float(data.get("water_y",-1.0)))>1.0: return "is not on the water"
 			for x in [-60.0,0.0,60.0]:
 				if Scenery.ground_below(data,Vector2(at.x+x,-1000.0),true)<at.y: return "is in the bank"
 		"web","cocoon": pass
 		_: return "is not known to Scenery"
+	return ""
+
+## The moving parts of the road stand, hang or swing from something as well.
+func _trap(data: Dictionary,kind: String,at: Vector2,options: Dictionary) -> String:
+	match kind:
+		"spring","gate":
+			for x in ([-20.0,20.0] if kind!="gate" else [0.0]):
+				if absf(Scenery.ground_below(data,at+Vector2(x,-2.0))-at.y)>1.0: return "does not stand on the ground"
+		"dart":
+			# Its post goes down from the mouth of the mask.
+			if not bool(options.get("wall",false)) and Scenery.ground_below(data,at)>at.y+60.0: return "has no ground under its post"
+		"jet":
+			var dir: Vector2=options.get("dir",Vector2.UP)
+			var held: bool=data.platforms.any(func(rect: Rect2) -> bool: return rect.grow(3.0).has_point(at) or rect.grow(3.0).has_point(at-dir*4.0))
+			if not held: return "comes out of nothing"
+		"icicle":
+			if Scenery.ledge_above(data,at).end.y<at.y-14.0: return "hangs from nothing"
+		"log":
+			var reach: float=sin(float(options.get("arc",.95)))*float(options.get("rope",200.0))+78.0
+			for side: float in [-1.0,1.0]:
+				var foot: float=Scenery.ground_below(data,at+Vector2(side*reach,0),true)
+				if foot==INF: return "has a post over a pit"
 	return ""
 
 func _list(names: Array[String]) -> String:

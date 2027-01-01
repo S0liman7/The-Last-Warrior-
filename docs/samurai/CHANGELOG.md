@@ -622,3 +622,475 @@ No button is new. A technique is an attack, heavy or skill press while up or dow
 - All 22 entry points pass on the merged version: **2,352 assertions**. The bot beat all ten bosses on its first attempt. The exported pack passes its 66 checks.
 - Frame rate on the GeForce GTX 1650: 88 to 178 fps in the five busy scenes (`docs/performance/benchmark-2.4-gtx1650.json`; version 2.3: 82 to 172).
 - Release folder: `Game-Last-Warrior-2.4`. The save schema is 6 now, and older versions of the game cannot read a save that 2.4 has written.
+
+
+## Version 2.5: steel on steel (27 December 2026)
+
+The combat was rebuilt in eight steps, so that every blow is sharp and heavy. The ideas come from studying *Hollow Knight*: a cut that pushes back, blades that cross, a wound that stops the world, charms that change how one fights, bosses that leave an opening. None of its characters, pictures, sounds, names or levels are used.
+
+**Unchanged:** the story, the rooms, the twelve skills, the parry and the Ki, every key and button, the PS4 controller, and old saves (the save schema is still 6).
+
+Every number below is an exported variable; each step says where it is in the Inspector.
+
+### 1. He cuts on the run
+
+- The first two cuts no longer stop him: he keeps his running speed (245 of 245 px/s) and may turn away while he cuts. The third cut leaps, stamps and plants his feet.
+- **New strips with running legs**, for all three looks: `attack_1_run`, `attack_2_run` and `draw_cut_run`. Each is a sheet of 16 steps by 10 moments of the cut. The blade follows the time of the cut, the legs follow the ground, so his feet never slide (measured: 0.0 % off).
+- The cuts from a stand were drawn again: a foot that stays on the ground stays where it is (at most 3.5 px).
+- *Inspector:* `data/katana/cut_1.tres` to `cut_3.tres`, group **Footwork** (`Run Share`: 1 runs on, 0 plants his feet).
+
+### 2. Recoil
+
+| A cut meets | He | The enemy |
+| --- | --- | --- |
+| a body | is pushed back 8 px | is thrown further: with the third cut a wolf 153 px, a bandit 83, an armoured samurai 13, an iron monk 9, an oni guard not at all |
+| a raised guard | bounces back 20 px; it rings and sparks | stands firm |
+| a wall | bounces back 16 px; it rings and sparks | |
+
+- The push never throws him off a ledge, and after 0.07 s he has the full speed of his run again.
+- *Inspector:* Player > CombatFeel, group **Recoil** (`Recoil Share` 0 takes it all away); `Weight` in `enemies/*.tres` and `bosses/*.tres`.
+
+### 3. Crossed blades
+
+- If his cut meets an enemy's blade at the same moment, both bounce off: sparks, a freeze of 0.1 s, no wound, 0.3 s of safety and 8 Ki. The enemy comes straight on again.
+- A perfect parry stays the better reward: 25 Ki, and the enemy reels for 1.2 s instead of 0.2.
+- Only a blow that a parry can turn can be crossed, and only from in front. A wolf's bite is no blade.
+- **He cuts arrows out of the air**, and a guardian's kunai and feathers. This gives no Ki; a parry still sends them back.
+- *Inspector:* Player > CombatFeel, group **Crossed blades**; `Blade` in `enemies/*.tres`.
+
+### 4. A slash you can read
+
+- A full white crescent with an edge in the colour of his look (crimson for the Old Ronin). It is exactly as big as the hitbox, for exactly as long as the blade can cut: checked in every frame of all six cuts, both ways.
+- Where a cut lands it leaves a slash mark at the slant of that cut, and ink that falls and dries on the floor.
+- *Inspector:* Player > Effects, groups **Slash** and **Slash mark**; Player > CombatFeel, group **Ink**; the shape of each crescent is in `data/katana/`.
+
+### 5. A hit that hurts
+
+- When he is struck the world stops for 0.2 s, ink bursts out of him, the edges of the screen go dark, the sound is dull for half a second, and the health seal he lost cracks. Then he is safe for 1.3 s (it was 1.05).
+- **Freeze on blows**, a new switch in the settings beside screen shake and flashes, turns off every freeze and the slow motion of the parry.
+- *Inspector:* Player > CombatFeel, group **Wounds**; how long he is safe is `Invulnerability` on Player > Health.
+
+### 6. Enemies that fall
+
+- The last cut throws the body the way it was cut: a rising cut high, a side cut along the ground, the third cut furthest. It turns over, strikes the ground, bounces off walls, lies still for 0.9 s and fades.
+- Weight counts here too: a wolf flies 340 px, a bandit 188, a monk 52, and an oni guard topples like a tree. A ghost has no body: it is blown away.
+- *Inspector:* the enemy scene `scenes/enemy_samurai.tscn`, group **When it falls**.
+
+### 7. Omamori
+
+Twelve charms instead of five, and each one now does something of its own. The ronin ties them to his belt with cords: he has three, and each of the five guardians he beats gives him one more. He changes them only at a shrine.
+
+| Omamori | Cords | What it does | Where |
+| --- | ---: | --- | --- |
+| Deep Well | 1 | +4 Ki for every cut that lands | Forest Edge |
+| Long Reed | 2 | the blade reaches a quarter further | Forest Edge |
+| Swallow's Wing | 2 | cuts are a quarter faster | Whispering Grove |
+| Still Water | 1 | the Healing Breath takes a third less time | Whispering Grove, at the top of the wall-jump shaft |
+| Rooted Bamboo | 1 | nothing he cuts pushes him back | Spider's Hollow |
+| Chestnut Burr | 1 | whoever strikes him up close is cut in return | Bell Courtyard |
+| Temple Bell | 1 | the moment of a parry lasts a third longer | Crow's Ascent |
+| Daruma | 2 | one more health seal | Drowned Rice Fields |
+| Dry Lantern | 1 | safe for half a second longer after a blow | Reed Marsh |
+| Fox Fire | 2 | every Ki move costs a quarter less | Snowbound Trail |
+| White Crane | 1 | the dash is ready again almost twice as soon | Howling Gorge |
+| Last Ember | 2 | double damage while only one health seal is left | Burning Storehouse |
+
+- All twelve together would take 17 cords; he can have at most 8.
+- **Omamori**, a new page in the pause menu, shows what he has, what it costs and where the missing ones wait. At a shrine (a second press of E or D-pad up, once he has rested) the same page lets him change them. It works with keys and with the controller.
+- Old saves: the five charms of version 2.1 keep their places and their +1 Ki for every cut, worn or not.
+- *Inspector:* `data/omamori/*.tres`, one small file for each charm; the cords are on the Player, group **Omamori**.
+
+### 8. Guardians with a rhythm
+
+- Each guardian now strings **two or three attacks** together, with only a short pause between them, and is then out of breath: it lowers its weapon and pants for about two seconds. Nothing on the ground or in the air can hurt him in that time. It is long enough for a whole combination of cuts, or for one Healing Breath, seldom for both.
+- The ten guardians each have their own picture of it: Kurogane leans on his sword, Lady Chōchin's lantern grows dim, the kappa's tongue hangs out, the burning wheel is almost put out. The flying ones sink within reach of a cut.
+- **A parry breaks the string**: the opening comes at once and lasts half a second longer.
+- A string always ends with a real blow, never with a move that only prepares one (smoke, wind, clones).
+- While a guardian is out of breath, cuts count only a quarter toward its stagger meter (`Rest Stagger`). Otherwise one opening would hand out the next free moment as well.
+- The openings are free time for the ronin, so most guardians have **more health**: Tetsu-Oni 42 → 52, Lady Chōchin 36 → 70, Yukiko 40 → 45, Lord Kurogane 60 → 84, Jorōgumo 20 → 46, Karasu-Tengu 22 → 44. Kamaitachi has a little less (24 → 22). Kagemaru (30), the Kappa (24) and Wanyūdō (28) are unchanged.
+- *Inspector:* `bosses/*.tres`, group **Rhythm** (`Strings`, `Link Share`, `Opening Seconds`, `Rest Height`), and the same group on each guardian's scene.
+
+### Are the guardians as hard as before?
+
+For a bot that fought each of them 24 times in both versions, yes. The openings alone had made them easier, so their health was raised until the numbers matched again:
+
+| | Version 2.4 | Version 2.5 | 2.5, healing in the openings |
+| --- | ---: | ---: | ---: |
+| Fights won | 219 of 240 (91 %) | 223 of 240 (93 %) | 116 of 120 (97 %) |
+| Health seals left (of 5) | 2.8 | 2.7 | 3.4 |
+| Seconds of a won fight | 22 | 26 | 31 |
+
+The table for each guardian is in `docs/TESTING.md`. How hard they are for a person, only a person can say.
+
+### Files
+
+- Created: `scripts/omamori.gd` and `data/omamori/*.tres`, `ui/omamori_page.gd`, `scripts/player/combat_feel.gd` (on the new node Player > CombatFeel), `scripts/player/blade_art.gd`, nine sheets in `art/ronin/`, seven sounds (`blade_ring`, `clash`, `arrow_cut`, `wound`, `seal_crack`, `body_fall`, `boss_rest`), `tests/combat_case.gd` and the eight tests below.
+- Edited, by step:
+  1. `tools/generate_ronin.gd`, `scripts/player/katana_cut.gd`, `scripts/player/states/attack.gd`, `scripts/ronin_visual.gd`, `data/katana/*.tres`
+  2. `scripts/player.gd`, `scripts/enemy_tactical.gd`, `scripts/enemy_profile.gd`, `scripts/boss_profile.gd`, `enemies/*.tres`, `bosses/*.tres`
+  3. `scripts/components/` (`hitbox.gd`, `hurtbox.gd`, `strike_area.gd`, `hit_data.gd`), `scripts/projectile.gd`, `scripts/bosses/boss_attack.gd`
+  4. `scripts/player_effects.gd`, `scripts/world_fx.gd`
+  5. `ui/screen_tint.gd`, `ui/ronin_hud.gd`, `scripts/sound.gd`, `scripts/progress.gd`, `ui/interface.gd`
+  6. `scripts/samurai_enemy_visual.gd`, `scripts/pixel_figure.gd`
+  7. `scripts/world/ronin_world.gd`, `scripts/interactable.gd`, `scripts/main.gd`, `scripts/progress.gd`, the player's states
+  8. `scripts/bosses/samurai_boss.gd`, every guardian's script and figure
+- Also edited: `scenes/player.tscn`, `scripts/build_verifier.gd`, `tests/boss_input_test.gd` (it can now weigh the balance, see `tests/README.md`), `tests/perf_benchmark.gd`, `tools/check.ps1` and the documents.
+- No plugin was added.
+
+**By hand**
+- In the open Godot editor choose **Project > Reload Current Project** once, so that it sees the new files.
+- What to try yourself is listed in `docs/TESTING.md`, "Still to be checked by a person".
+- The Windows build has not been exported again: the exported game is still version 2.4.
+
+**Tests:** 30 entry points (the import and 29 tests) with **2,738 assertions**, all passing. Eight tests are new, one for each step: `run_cut_test`, `recoil_test`, `clash_test`, `slash_test`, `hurt_test`, `fall_test`, `omamori_test`, `rhythm_test`. The bot beats all ten bosses by real input. A pack made from this version passes its 68 checks.
+
+**Frame rate** on the GeForce GTX 1650: as fast as version 2.4 in the five busy scenes (85 to 191 fps). A sixth scene is new, cutting without a pause in a crowd of ten: 77 to 80 fps, with version 2.4 at 84 to 85.
+
+## Version 2.6: the harder road (29 December 2026)
+
+The wish behind this version: *it looks good, but with the new skills it is easy to finish; change the difficulty of the levels, add more adventure, and make the design better.* It was begun on version 2.4, put aside for the combat of version 2.5, and is now joined with it: the new rooms are walked with the new blade.
+
+**Unchanged:** the story, the twelve skills, the combat of version 2.5, every key and button, the PS4 controller, and old saves (the save schema is still 6: everything new is a flag in the save).
+
+**Why version 2.4 was easy.** Foes had 2 to 4 health while one skill does 2 to 5; every cut stopped them, so whoever kept cutting was never answered; a Falling Cut could bounce from foe to foe for full damage; healing had no limit but the Ki; and every blow cost one seal, whoever struck it.
+
+### 1. Three paths
+
+One table, `scripts/world/ronin_path.gd`, holds everything that differs. The path is chosen on a page of its own before a new journey, and can be changed in Settings at any time.
+
+| | Traveller 旅 | Ronin 浪 | Master 鬼 |
+| --- | ---: | ---: | ---: |
+| Health seals at the start | 8 | 5 | 4 |
+| Healing Breaths between two shrines | 5 | 3 | 2 |
+| Health of foes | × 0.6 | × 1 | × 1.3 |
+| Warnings and rests of foes | × 1.2 | × 1 | × 0.86 |
+| Health of guardians | × 0.65 | × 1 | × 1.25 |
+| Warnings and pauses of guardians | × 1.12 | × 1 | × 0.9 |
+| Attacks added to every string of a guardian | 0 | 1 | 1 |
+| Seals a heavy blow costs | 1 | 2 | 2 |
+| Foes set their feet; guardians make a last stand | no | yes | yes |
+| Foes of a crowd who may strike at once | 2 | 2 | 3 |
+
+- No warning is ever shorter than 0.3 s (foes) or 0.4 s (guardians), on any path.
+- The *relaxed route* of the older versions is the Traveller's path now; a settings file that had it switched on still means the same.
+
+### 2. Foes that answer
+
+- **More health:** a bandit 3 → 5, an archer 2 → 3, an iron monk 5 → 8, a komainu 4 → 7, a yūrei 2 → 4, a villager 3 → 6, a wolf 3 → 5, an ice archer 3 → 4, an elite samurai 6 → 9, an oni guard 7 → 13.
+- **They set their feet.** After a few cuts in a row (`Patience` in `enemies/*.tres`: 0 to 2) a foe stands his ground for a second: the next cut still wounds him, but no longer stops him, and he strikes back. An Iaido Strike, a Rising Cut, a parry or ice still opens him.
+- **The heavy ones look up.** Whoever bounces on the head of an iron monk, an elite samurai or an oni guard with the Falling Cut is answered with a cut straight up (0.42 s of warning, one seal).
+- **Heavy blows.** A red mark over a foe's head warns of a blow that costs two seals: the monk's staff, the oni's club.
+- **They see a thrown blade coming.** A bandit knocks every second kunai aside, the castle's samurai every one, unless they are striking, reeling or looking away.
+- A man who kneels to breathe is the first one they come for.
+
+### 3. The ronin's own limits
+
+- **Three Healing Breaths** from one shrine to the next (little flames under his Ki). Letters and Jizō give more. One breath takes 1.1 s instead of 1.0.
+- **The Falling Cut** strikes with its full weight once in a flight; after a bounce it cuts for one, until its trial has been passed.
+- **The Earth Breaker** does its full damage near the blade (170 px) and 3 further out.
+
+### 4. Guardians that press harder
+
+- **One more attack in every string** on the Ronin's and the Master's path: three or four, then the opening. The openings are as long as in version 2.5; only Jorōgumo's is a little shorter (2.2 → 2.0 s).
+- **A last stand:** below a quarter of its health a guardian is quicker (× 0.88), sheds sparks, and adds another attack to its strings.
+- **Heavy blows** with the red mark cost two seals: the ogre's overhead blow and leap, the bride's hair, Kurogane's Iaido, one blow of each mini-boss (the weasel's only in its second half), and in the second half Kagemaru's dash and Yukiko's spin.
+- **Kagemaru** fans five kunai instead of three in his second half.
+- Between two attacks it knocks a kunai aside; out of breath it cannot.
+- It comes sooner for a man who kneels, and each time its balance has been broken it takes more to break it again (+25).
+- **The shout.** A Falling Cut throws the ronin up again and costs no Ki, so a guardian could be beaten from above by somebody who never looked at what it did: a bot that knows nothing else beat nine of the ten it was tried on that way (35 of 40 fights). Now, at the third strike from above within five seconds (the second on the Master's path, never on the Traveller's), the guardian draws breath: a circle shows how far it will carry, the sign 喝 is painted over its head stroke by stroke for 0.55 s, and with the last stroke whoever is still inside loses a seal. Getting away or dashing through it is enough. Out of breath, in its opening, it cannot shout. The same bot now wins 2 of 44 fights against all eleven.
+- **Health** (Ronin's path; version 2.5 in brackets): Kagemaru 44 (30), Tetsu-Oni 60 (52), Chōchin 76 (70), Yukiko 58 (45), Lord Kurogane 90 (84), Jorōgumo 52 (46), Karasu-Tengu 58 (44), Kappa 30 (24), Kamaitachi 29 (22), Wanyūdō 32 (28).
+- **The view holds still in a duel.** It used to follow the ronin up, and the guardian vanished behind its own health bar whenever he jumped high or stood on a ledge. Now the ground stays where it is on the screen, both fighters are always in sight, and the bar lies in the earth below them. The same holds for the five thieves.
+
+### 5. The road, built anew
+
+Every room of the road and of the side areas was drawn again: climbs, forks and higher roads instead of flat ground, a second shrine in the long rooms, and a landmark in each one that is easy to remember (a farmhouse, a pagoda, a stone Buddha, a water wheel, a sunken gate, an arch of ice, a siege tower...). The rooms are in a file of their own now, `scripts/world/ronin_rooms.gd`, one function for each region.
+
+| New on the road | What it does |
+| --- | --- |
+| Swinging log | hangs on two ropes across the road; in the castle it is a burning beam |
+| Spring | bent bamboo, a drum, a lotus leaf, a snowy bough: whoever lands on it is thrown high |
+| Bell and gate | any blade that reaches the bell opens the gates of its name for a few seconds |
+| Dart mask | spits a dart in a steady rhythm; its eyes burn first. The dart can be cut down or parried |
+| Fire jet | marsh fire, frost or flames out of a crack; it hisses first |
+| Drifting lantern | a Falling Cut onto it throws him on: a road over the water |
+| Will-o'-wisp | burns on its round; a blade puts it out for a while |
+| Icicle | trembles, falls, grows back |
+| Rising air | carries him under the open umbrella (Lantern Drift) |
+| Rising fire | climbs a tower behind him |
+| Ambush | talismans close the road until the last of the foes has fallen |
+| Hidden cave | a rock face with a few cracks, and something behind it |
+
+- They keep time with the room, so they swing the same way on every visit. Each one warns before it hurts, costs one seal, and lets a dash through.
+- The seven omamori of version 2.5 that hang on the road were given new places in the new rooms.
+
+### 6. Five thieves, five letters
+
+Gonta of the Red Fang, Gankei the Unbowed, the Drowned Groom, Shirogane the White Wolf and Captain Jūbei hold the road, one in each land. Each is larger than his kind, with four or five moves, a name card and a health bar, and fights harder in his second half.
+
+- They have the guardians' rhythm: one, two or three moves together (`STRINGS` in `scripts/champion.gd`), then they stand open.
+- In the second half each has more to show: Gonta leaps twice and whistles for his men, the monk's staff turns longer and his palm comes back, the groom strikes twice when he appears, the wolf leaps three times and howls for the pack, the captain draws a second line and comes back along it.
+- No gate closes behind the ronin. Whoever runs, or drops off a ledge, is let go, and finds the thief rested when he comes back.
+- Each one carries a **letter that never arrived**. The five people it belongs to are on the road (the old woodcutter, the temple elder, the ferrywoman, the frozen pilgrim, the dying retainer), and each gives something in return: a Healing Breath, 25 Ki or a health seal.
+
+### 7. Five trials
+
+Behind a black gate in each land the master left one last lesson. It asks for one technique, and its seal stone masters it: the Falling Cut cuts for two on every strike, the kunai cuts for two and no guard stops it, the Healing Breath takes little more than half the time, the Air Dash is ready again sooner, the Iaido Strike reaches its full power faster.
+
+### 8. Fifteen Jizō
+
+Three in each land, never quite on the way. Greeting one restores the ronin. The fifth gives one more Healing Breath, the tenth 25 Ki, the fifteenth a health seal.
+
+### 9. Behind the black mirror
+
+Once the five trials are passed, the mirror in the training dojo lets the ronin through. **Kage**, his own shadow, fights with what the ronin knows: three cuts (the first two on the run, as in version 2.5), the Iaido Strike, kunai, the Spirit Slash, the Falling and the Rising Cut, a dash that comes out behind him, a parry stance that answers a careless cut, and one Healing Breath, which any blow breaks. The technique used last is the likeliest to come back. Whoever wins may wear the **Dawn Ronin's** look.
+
+### 10. Finding the way
+
+- **Travel:** press again at a shrine to walk to any other shrine that knows him.
+- **Journal** (pause menu or map): the letters, the trials, the Jizō, the mirror.
+- **Map:** small marks for thieves, letters, trials and Jizō, filled once they are done.
+
+### How hard is it now?
+
+A bot that fights with the plain moves only (cuts, Iaido Strike, dash, parry; no healing, no techniques, no omamori) fought everybody 24 times, each fight with its own dice:
+
+| Land | Opponents | Fights won | Seals left |
+| --- | --- | ---: | ---: |
+| Bamboo Forest | Gonta of the Red Fang, Jorōgumo, Kagemaru | 65 of 72 (90 %) | 2.8 |
+| Mountain Temple | Gankei the Unbowed, Karasu-Tengu, Tetsu-Oni | 55 of 72 (76 %) | 2.2 |
+| Lantern Swamp | The Drowned Groom, Kappa, Chōchin | 49 of 72 (68 %) | 2.1 |
+| Frozen Pass | Shirogane, Kamaitachi, Yukiko | 50 of 72 (69 %) | 2.2 |
+| Burning Castle | Captain Jūbei, Wanyūdō, Lord Kurogane | 33 of 72 (46 %) | 1.7 |
+| Beyond the mirror | Kage | 9 of 24 (38 %) | 1.2 |
+
+Against the ten bosses of version 2.5 it won 223 of 240 fights then, and 169 of 240 now. On the Traveller's path it won 30 of 30 fights, on the Master's 6 of 30. The full table is in `docs/TESTING.md`.
+
+A player has the twelve skills, three Healing Breaths and the omamori on top of that. How hard it is for a person, only a person can say; whoever finds it too hard has the Traveller's path.
+
+### Corrected while joining the two versions
+
+- A thief who could not reach the ronin below his ledge went on striking at the air for ever. Now he lets him go, and does not notice him again at once.
+- The captain's second Iaido line never came: the code took his first warning for the second one.
+- The pause menu listed every hidden look, and the third line slipped under the last button. It names only the next one.
+- Kage had no strings, no opening and no running cuts. He has them now, like everybody else.
+
+### Files
+
+- Created: `scripts/world/ronin_path.gd`, `scripts/world/ronin_rooms.gd`, `scripts/world/ronin_quests.gd`, `scripts/world/road_trap.gd` and the twelve scripts in `scripts/world/traps/`, `scripts/world/landmarks.gd`, `scripts/world/hidden_cave.gd`, `scripts/world/mirror_lake.gd`, `scripts/champion.gd` and `scripts/champion_visual.gd` (`scenes/champion.tscn`), `scripts/bosses/kage.gd`, `scripts/bosses/kage_visual.gd`, `scripts/bosses/heavy_mark.gd` (`scenes/bosses/kage.tscn`, `bosses/kage.tres`, `identity/kage.tres`), `identity/ronin_dawn.tres` and the sheets in `art/ronin/dawn/`, `ui/journal_page.gd`, `ui/path_sign.gd`, one piece of music for the mirror, and the tests `difficulty_test`, `traps_test`, `walk_test` (with `walks.gd`), `adventure_test` and `one_trick_test`.
+- Edited, the rules: `scripts/main.gd`, `scripts/room.gd`, `scripts/progress.gd`, `scripts/skills.gd`, `scripts/player.gd` and seven of its states, `scripts/kunai.gd`, `scripts/earth_wave.gd`, `scripts/components/hurtbox.gd` and `hit_data.gd`, `scripts/enemy_tactical.gd`, `scripts/enemy_profile.gd`, `scripts/samurai_enemy.gd`, `scripts/bosses/samurai_boss.gd`, `scripts/bosses/boss_attack.gd` and every guardian, `enemies/*.tres`, `bosses/*.tres`.
+- Edited, the look: `scripts/samurai_enemy_visual.gd`, `scripts/pixel_figure.gd`, `scripts/background.gd`, `scripts/foreground.gd`, `scripts/terrain.gd`, `scripts/world_details.gd`, `scripts/interactable.gd`, `scripts/world/ronin_world.gd`, `scenery.gd`, `kanji_art.gd`, `ambient_life.gd` and `crumble_platform.gd` beside it, `scripts/identity/character_identity.gd`, `ui/interface.gd`, `ui/map_view.gd`, `ui/ronin_hud.gd`, `ui/boss_card.gd`, `ui/health_frame.gd`.
+- Edited, the rest: the generators of the ronin's sheets and of the music in `tools/`, `tools/check.ps1`, the older tests that knew the old rooms, and the documents.
+- Stills of the new road: `docs/road/`, made by `tests/road_gallery.gd`.
+- No plugin was added.
+
+**By hand**
+- In the open Godot editor choose **Project > Reload Current Project** once, so that it sees the new files.
+- What to try yourself is listed in `docs/TESTING.md`, "Still to be checked by a person".
+- The Windows build has not been exported again: the exported game is still version 2.4.
+
+**Tests:** 35 entry points (the import and 34 tests) with **3,768 assertions**, all passing. The bot beats all eleven guardians and mini-bosses and the five thieves by real input. A pack made from this version (6.2 MB) passes its own 68 checks.
+
+**Frame rate** on the GeForce GTX 1650: as fast as version 2.5, measured twice each in turn: 141 to 190 fps in the duels and on the first road, 68 to 80 with ten to fourteen enemies at once. The slowest place of all 33 rooms runs at 93. The table is in `docs/TESTING.md`.
+
+## Version 2.7: the night parade (30 December 2026)
+
+The wish: *more skills and more bosses, ten will be enough.* So there are **ten new bosses and ten new skills**, two of each in every land, and every boss teaches the skill that belongs to it. The idea comes from an old Japanese picture scroll, the **Night Parade of a Hundred Demons** (百鬼夜行): kettles, foxes and giants out of folk tales who walk through the night together. All of them are drawn, named and written for this game.
+
+Nothing of the old road had to give way. The five guardians, the mini-bosses, the thieves and the trials are where they were, and the game is not easier: a skill of the parade costs Ki like any other, and its bosses leave neither health nor Ki behind.
+
+### 1. The night gates
+
+- In every land stand two **night gates**: a black door under a paper lantern that carries the sign of whoever sits behind it. Five burn from the beginning, beside the road. Four stand in the arena of a guardian and are lit when that guardian falls. The last one, before the burning castle, waits until the other nine are beaten.
+- A gate that does not burn says whose fall it waits for. The map shows each one as a small lantern: empty, burning, or out.
+- Behind each gate lies an arena of its own, at night: a hollow in the bamboo, a shrine of red gates, a terrace in the storm, a mine, the black sea, an inn, a quarry, a field under a huge moon, a battlefield, and the square where the parade rests. A sign at the entrance tells the tale and gives a hint.
+
+### 2. Ten yokai
+
+They live by the same rules as the guardians: a warning of 0.4 to 0.8 seconds before every blow, a red mark over the heavy ones, two to four attacks in a string and then a clear opening, a second half (the last one has three phases), a last stand, and a shout for whoever dances on their head. Each has five to seven moves of its own, 58 in all, an entrance, a way to pant, to taunt and to fall, its own frame around the health bar, a name card and a voice.
+
+| Land | Yokai | Its gate | What it does |
+| --- | --- | --- | --- |
+| Bamboo Forest | **Bunbuku, the Kettle That Walked Off** | Whispering Grove | rolls and bounces off the walls, throws his lid like a disc, blows steam, drops with all his weight; shut in his kettle no blade bites, and then he boils over |
+| | **Okon, the Nine-Tailed Fox** | Moonlit Clearing, after Kagemaru | leaps, sends blue fires one by one, lets her tails grow out of the ground, goes in at one red gate and comes out of another; at the end it rains fire |
+| Mountain Temple | **Raitarō, the Child of Thunder** | Thousand Steps | lets a bolt fall with every beat of his drums, dives on his cloud, sends balls of lightning along the floor, rides over the field |
+| | **Ōmukade, the Mountain's Hundred Legs** | Bell Tower Hall, after Tetsu-Oni | digs and breaks out under his feet, races along the floor, spits venom that stays, shakes stones loose, closes two loops of its body |
+| Lantern Swamp | **Umibōzu, the Monk of the Black Sea** | Drowned Rice Fields | hands as big as boats fall and sweep, waves run up the beach, two palms clap, an undertow drags; the hand that struck can be cut |
+| | **Oroku, the Long-Necked Innkeeper** | The Bride's Pier, after Lady Chōchin | her neck bites, lashes low and high, and ties a noose; in the second half her head flies alone, and the body cannot defend itself |
+| Frozen Pass | **Iwao, the White Ape of the Quarry** | Glacier Cliffs | three blows of his fists, boulders, a leap that cracks the ice, a roar that brings down icicles; hangs on the gate and comes down from there |
+| | **Mochizuki, the Hare of the Moon** | Frozen Shrine, after Yukiko | strikes and whirls with a rice mallet, throws dough that holds the feet, calls the moonlight down, leaps out of the picture: watch his shadow |
+| Burning Castle | **Gashadokuro, the Hunger of the Unburied** | Burning Gate | hands out of the graves, ribs that close like a gate, skulls, its own skull from above; falls to pieces and stands up elsewhere |
+| | **Nurarihyon, Lord of the Night Parade** | Burning Gate, after the other nine | a blade in his cane, a stroll that ends behind the ronin, a ring of lanterns, his whole parade in rows, one cut as wide as the square; and he borrows the arts of the others |
+
+### 3. Ten secret arts
+
+One new button uses them: **I** on the keyboard, **L2** on a controller. Three arts are worn at a time: one for the button alone, one with up, one with down. **Secret arts** in the pause menu shows what he knows, who taught it, and where the others wait; there he can change them whenever no foe is near. The first three go to his hand by themselves.
+
+| Secret art | Ki | What it does | Learned from |
+| --- | ---: | --- | --- |
+| Iron Kettle | 45 | He turns to iron for a breath; the next blow rings off him, and the ring strikes everybody near | Bunbuku |
+| Fox Fire | 40 | Three foxfires circle him for a while, and each leaps at a foe that comes near | Okon |
+| Thunder Cut | 45 | Lightning falls on the nearest foe ahead | Raitarō |
+| Chain Hook | 20 | A claw on a chain drags a light foe to him, and him to a heavy one | Ōmukade |
+| Great Wave | 40 | A wave runs ahead, carries foes away and swallows arrows and fire | Umibōzu |
+| Returning Blade | 35 | His short sword flies out and comes back, and cuts deeper on the way back | Oroku |
+| Kiai | 35 | A shout that stops small foes where they stand, shakes great ones and breaks arrows in the air | Iwao |
+| Full Moon Cut | 35 | One whirl, three cuts all around him, on the ground or in the air | Mochizuki |
+| Bone Hand | 35 | A hand of bone waits in the ground and seizes the first foe that steps on it | Gashadokuro |
+| Night Parade | 100 | The whole parade runs ahead of him, over everything in its way | Nurarihyon |
+
+- **No art makes the game easier.** For its Ki none of them cuts deeper than the Iaido Strike or the Spirit Slash. Each is a different answer, not a stronger one. An art that is broken off by a blow before it happens costs nothing.
+- **Kage knows nothing of them,** and the Boss Rush stays with the five guardians. (What he has learned from the ten goes with him into it, like his omamori.)
+- All their numbers are in one place, on the `Art` state of the Player: Ki, wind-up, recovery, damage, reach.
+
+### 4. How hard are they?
+
+The same bot as before (plain moves only: no healing, no techniques, no omamori) fought each of them 24 times on the Ronin's path:
+
+| Land | Yokai | Fights won | Seals left |
+| --- | --- | ---: | ---: |
+| Bamboo Forest | Bunbuku | 16 of 24 (67 %) | 1.4 |
+|  | Okon | 12 of 24 (50 %) | 1.3 |
+| Mountain Temple | Raitarō | 15 of 24 (63 %) | 1.5 |
+|  | Ōmukade | 14 of 24 (58 %) | 1.2 |
+| Lantern Swamp | Umibōzu | 13 of 24 (54 %) | 1.1 |
+|  | Oroku | 16 of 24 (67 %) | 1.3 |
+| Frozen Pass | Iwao | 15 of 24 (63 %) | 1.1 |
+|  | Mochizuki | 12 of 24 (50 %) | 1.2 |
+| Burning Castle | Gashadokuro | 13 of 24 (54 %) | 1.1 |
+|  | Nurarihyon | 8 of 24 (33 %) | 0.6 |
+
+On the Traveller's path it won 40 of 40 fights, on the Master's 5 of 40. The sixteen opponents of version 2.6 are as hard as before (94 of 128 fights won, 73 %; then 68 %, which is no real difference in so few fights). The full tables are in `docs/TESTING.md`.
+
+- The five whose gates burn from the beginning are for whoever comes by (the bot won 72 of 120 fights, 60 %); the four behind the guardians are a little harder (54 of 96, 56 %); the lord of the parade is the hardest of the ten (8 of 24, 33 %).
+- **No single art wins by itself.** Ten more bots spent all their Ki on one art each. The best of them won 13 of 24 fights, the plain bot 15. (The Iron Kettle had won 17 at first; it costs more Ki now, and its ring is weaker.)
+- Health (Ronin's path): Bunbuku 48, Okon 62, Raitarō 70, Ōmukade 68, Umibōzu 70, Oroku 70, Iwao 74, Mochizuki 74, Gashadokuro 94, Nurarihyon 74.
+
+- **After the last page, a harder path.** Whoever has finished the road and begins a new journey finds the cursor on the next harder path ("The Traveller's path is behind you. The Ronin's is waiting."). The end of the road names the path that was walked, and a finished journey on the Traveller's path is told that two harder ones are in Settings. Nothing changes by itself.
+
+### 5. What the bot found out
+
+The bot is not clever, but it is fair: where it never escaped, something was wrong.
+
+- **Beside a gate** a row of marks was pushed together, and closed the very gap in which the ronin stood. A row ends at the gate now. What is aimed at him reaches him everywhere, so no corner is a hiding place either. A test stands in both corners and checks it.
+- **The hare's turning mallet** was wider (142 pixels) than a dash is long (122). It is 114 wide now, so there is a moment for it. The waves of his landing gather for a fifth of a second before they run.
+- **The hare's moonbeams** came down in a row so close to the next one that nobody could stand between them. The third row waits now until the middle is dark again.
+- **Two closing palms** can only be left with a dash. The words over the fight say so now.
+- **Nurarihyon's rows** followed each other too closely to land between them.
+- In return, the ones that turned out too easy got more health or one more blow.
+- The bot itself learned to read new kinds of danger: what is thrown in an arc, what stands as high as a gate, what closes from two sides, what falls out of the sky while he runs. The last thing it learned was not to dash at a tired lord while his rows are still running.
+
+### Files
+
+- Created, the parade: `scripts/arts.gd` (the ten arts and the ten yokai in one table), `scripts/player/states/art.gd` (what his body does, and every number), `scripts/arts/` (what an art leaves in the world, one small script each), `scripts/bosses/night_yokai.gd`, `night_attack.gd` and `night_figure.gd` (what the ten share), one script and one `_visual.gd` for each yokai, `bosses/*.tres`, `identity/*.tres` and `scenes/bosses/*.tscn` for each, `scripts/world/night_sky.gd` (their arenas), `ui/arts_page.gd`, `ui/night_frame.gd`.
+- Created, the rest: `tools/generate_night_parade.gd` (writes the ten profiles, looks and scenes), `tools/generate_night_audio.gd` (18 sounds), 19 sound files, `tests/night_parade_test.gd`, `tests/night_gallery.gd`, `docs/night/`.
+- Edited: `scripts/main.gd`, `scripts/build_verifier.gd` (the packed game visits the ten as well), `scripts/player.gd`, `scripts/player/player_state.gd`, `scripts/progress.gd`, `scripts/controls.gd`, `scripts/room.gd`, `scripts/interactable.gd`, `scripts/background.gd`, `scripts/foreground.gd`, `scripts/world_details.gd`, `scripts/ronin_visual.gd`, `scripts/components/hurtbox.gd`, `scripts/bosses/boss_attack.gd`, `scripts/identity/character_identity.gd`, `scripts/world/ronin_path.gd` (the next harder path), `ronin_rooms.gd`, `ronin_world.gd`, `ronin_quests.gd` and `ambient_life.gd`, `ui/interface.gd`, `ui/map_view.gd`, `ui/ronin_hud.gd`, `ui/skill_card.gd`, `ui/health_frame.gd`, `scenes/player.tscn`, `project.godot` (the new button), `tools/generate_samurai_music.gd` (the music of the parade), `tools/check.ps1`, and the older tests that count rooms, bosses or Ki moves.
+- No plugin was added.
+
+**Saves:** nothing changes for an old journey. When it is continued, one line says that the Night Parade walks now, and that its lanterns are on the map (until the first of the ten is beaten). The arts he wears are one new entry in the save (`arts`); which ones he knows follows from the yokai he has beaten. Older key bindings get the new button; if that key was already in use, the first free one is taken.
+
+**By hand**
+- In the open Godot editor choose **Project > Reload Current Project** once, so that it sees the new files.
+- What to try yourself is listed in `docs/TESTING.md`, "Still to be checked by a person".
+- The Windows build has not been exported again: the exported game is still version 2.4.
+
+**Tests:** 36 entry points (the import and 35 tests) with **5,611 assertions**, all passing. The bot beats all twenty-one guardians, mini-bosses and yokai and the five thieves by real input. A fresh pack of the project (7.0 MB) passes its own 91 checks: it walks through the first night gate, meets all ten yokai, learns what they teach and uses a secret art.
+
+**Frame rate** on the GeForce GTX 1650: as fast as version 2.6 (measured twice each, in turn). The slowest place of all 43 rooms runs at 102 fps, the busiest fight of the ten at 118. The table is in `docs/TESTING.md`.
+
+## Version 2.8: every stone and every leaf (1 January 2027)
+
+The wish: *add more details.* So this version adds nothing to what the ronin can do, and it makes nothing easier or harder. It changes what one sees. Until now the land, the houses, the animals and every blow were made of plain shapes, drawn by the game while it ran. Now they are **425 painted pictures**, dot by dot, and the guardians, the foes and the Old Ronin himself carry the marks of their fights. There is one new page, a painted scroll with the faces of everybody he has crossed blades with, and the story has pictures of its own, from the title to the last page.
+
+Two rules hold for all of it, so that it stays one picture:
+- **One light,** from the upper left, and a dark outline around everything that lives or hurts. What only stands beside the road is softer and has less contrast, so that no foe and no warning is ever lost in it.
+- **One size of dot:** two screen pixels for the land, one for whoever lives in it.
+
+![The same places in version 2.7 (left) and 2.8 (right)](../details/before-after.png)
+
+### 1. The five lands
+
+- **The ground** is made of something now: forest earth with roots and pebbles, hewn temple masonry with moss in its joints, mud with sunken planks, frozen rock with veins of blue ice, and the black stones of a castle that still glow inside. Its edge is turf, slabs, mud, snow or scorched coping. Here and there something lies in it: a fox asleep in its den, a small Buddha in a niche, the ribs of a boat, a warrior the glacier has kept, a cellar window where somebody forgot the lamp.
+- **Behind the road** every land has its own clouds, mountains, forests and villages, three or four layers deep, and so have the two halls, the dawn and the ten arenas of the night parade. The lake behind the black mirror shows the whole road upside down.
+- **Beside the road** every house, gate, shrine, lantern, tree, cart and door is painted, many of them once more under snow or charred. Windows flicker, flags and webs bend with the wind, candles burn in the hidden caves. The moving things (logs, bells, masks, icicles, fire) have pictures of their own for every land.
+- **The ten travellers** breathe, blink, and each has one small habit.
+
+### 2. What answers him
+
+- **Small plants** grow at his feet: ferns and bluebells, red spider lilies, irises and pale mushrooms, berries under the snow, and broken arrows where nothing grows any more. They lean in the wind, bend when he walks through them, rustle, and fall when his blade goes through them. When he comes back they have grown again.
+- **Footprints** stay in snow, mud and ash for some seconds. In the pass his breath shows. In the forest and at the temple he whirls up leaves.
+- **Animals:** deer, a tanuki, cats, monkeys, a heron, carp, a fox, rats, cranes and dragonflies have joined the sparrows, crows, frogs, hares and butterflies. Each has a habit and its own way to take fright; a flock flies up together. Eight new soft sounds belong to them and to the leaves.
+
+All of this is only there to be looked at: nothing of it can be stood on, blocks the way, or gives Ki, health or secrets.
+
+### 3. The marks of a fight
+
+- **All twenty-one guardians and yokai** were drawn again in detail: laced armour, feathers, scales, fur, woven patterns. Every blow leaves a mark, and as its health falls each of them loses pieces of itself, always in the same order: Kagemaru half of his scarf, and later his hood is torn; Tetsu-Oni a plate of his armour, a horn, and at last the spikes of his club; the Lantern Bride her hood, a sleeve, and the paper of her lantern. Whoever looks at the guardian needs no bar to see how the fight stands. Nothing closes again while he lives.
+- **The ten kinds of foes and the five thieves** have faces, sleeves, laced armour and better weapons, and their clothes tear as well.
+- **Kagemaru's shadows** have lost what he has lost: his wounds do not give him away. (His real self is still the only one that casts a shadow.)
+- **The Old Ronin's coat** shows how many seals he has lost. It is whole again when he has healed.
+
+![Four guardians: unhurt, half beaten, nearly beaten](../details/2-marks-of-a-fight.png)
+
+### 4. What flies through a fight
+
+Everything that is thrown, called down or let rise, by a guardian or by the ronin's ten secret arts, has a painted picture: 77 of them, from a pin to a wave. Blades and arrows come in seventeen directions, and once more in gold, for when he has parried them back.
+
+**When, where and how hard a blow strikes has not changed at all.** But every picture was held against the space that hurts, and a picture may be larger than its blow, never smaller. The mark on the ground is still exactly as wide as what will be struck; it has a dark edge now, so that it can be read on snow as well as on black earth.
+
+![Some of the painted blows](../details/3-blows.png)
+
+### 5. Faces of the road
+
+A new page in the pause menu: a painted scroll with all twenty-six opponents, land after land.
+- Whom he has not met is a black shape in the mist, and a rumour.
+- Whom he has met stands there as a drawing in ink.
+- Whom he has beaten has colours. The first time one opens the scroll after a victory, the colours run into the picture and a red seal comes down on it.
+- Below stands a short tale about each of them, what became of them, and **how it went:** how often they met, how often he fell, how long the fight took, how many seals it cost, and on which path.
+
+Older journeys keep everything. Whom he had beaten before stands there in colour; only nobody had kept count, and the page says so.
+
+![Faces of the road](../details/4-faces-of-the-road.png)
+
+### 6. The story
+
+- **The title:** the ronin stands on a terrace above the whole road at dusk. In the burning sky over the castle hangs the face of the demon, and the name of the game is underlined with one red stroke of a brush.
+- **Before the journey** lies a painted picture beside the words: the lamp, the sealed letter, and the burning castle in the window.
+- **The four pictures of the ending** are painted too, and a little moves in each: the demon's face thins out above the man it has left, dust hangs in the light that falls on the letter, petals come down, cranes cross the morning.
+
+![The title, the letter before the journey, and the four pictures of the ending](../details/6-the-story.png)
+
+### How it is made
+
+Every picture is painted once, by a program in `tools/`, and saved as a PNG file in `art/`. The game only loads them. A painter is an ordinary script: a few ramps of colours from dark to light, some brushes (stone, timber, tiles, thatch, fur), and one short function for each picture. **To change a picture,** change its function and run the tool again, or simply open the PNG and paint it better by hand: the game does not mind where it comes from. `docs/SCENES.md` says which tool paints what.
+
+### What the new test found
+
+- Three pictures were smaller than their blow: the falling skull, the falling rock and the low crescent of the moon hare. They were painted again.
+- A damaged record in a save (a number where yes or no belongs) caused an error when the save was opened. It is put right now, like every other damaged number.
+- On the scroll, down and up pressed quickly while it was still rolling lost the face one had been looking at.
+- The hills of the moon field had a seam every two thousand pixels.
+- In a room whose guardian speaks at once, the corner of the screen still named the room before it. (That fault was older than this version.)
+- What a guardian lifted was not yet what he threw: the bell on Tetsu-Oni's club and the boulder over Iwao's head were still plain shapes. Now they are the same pictures that fall and fly a moment later.
+
+### As fast as before
+
+The painted road is faster to draw than the plain one, but figures with so many more parts had become slower: with ten foes and a blade that never rests, the frame rate had fallen from 78 to 60. So the way figures are drawn was written anew (`scripts/pixel_figure.gd`). A part is cut into triangles the moment it is named, and a whole figure goes to the graphics card in two pieces (its outline, its fill) instead of eight; the light on the edges is made by the shader. 840 pictures of 35 figures were compared before and after, dot by dot: apart from a dot here and there on the edge of something round, they are the same.
+
+### Files
+
+- Created, in the game: `art/ground/`, `land/`, `night/`, `plants/`, `life/`, `people/`, `scenery/`, `faces/`, `blows/`, `story/` and `faces.gdshader`; `scripts/blow_art.gd`, `scripts/world/ground_art.gd`, `scenery_art.gd`, `life_art.gd` (each knows its pictures and how to lay them), `undergrowth.gd` (the plants), `traces.gd` (prints, breath, leaves), `room_gates.gd` (exits, barriers, spikes), `ronin_faces.gd` (the tales and the records), `ui/faces_page.gd`, `ui/story_picture.gd` (one painted picture of the story); eight sounds.
+- Created, the painters: `tools/land_painter.gd`, `scenery_tool.gd` and `blow_tool.gd` (the brushes), `tools/generate_ground_art.gd`, `_landscape_`, `_night_`, `_plant_`, `_scenery_`, `_house_`, `_nature_`, `_wayside_`, `_place_`, `_trap_`, `_people_`, `_life_`, `_missile_`, `_force_`, `_scroll_` and `_story_art.gd`, `tools/generate_life_audio.gd`.
+- Created, the checks: `tests/detail_test.gd`, `tests/detail_gallery.gd`, `docs/details/`.
+- Edited: everything that draws (`art/character.gdshader`, `scripts/terrain.gd`, `background.gd`, `foreground.gd`, `world_details.gd`, `world_fx.gd`, `interactable.gd`, `pixel_figure.gd`, `ronin_visual.gd`, `samurai_enemy_visual.gd`, `champion_visual.gd`, all of `scripts/bosses/*_visual.gd`, `boss_attack.gd`, `night_attack.gd`, `night_figure.gd`, `scripts/arts/`, `scripts/world/traps/`, `landmarks.gd`, `night_sky.gd`, `ambient_life.gd`, `breakable_wall.gd`, `hidden_cave.gd`), for the scroll `scripts/main.gd`, `scripts/progress.gd` and `ui/interface.gd`, for the story `ui/title_stage.gd` and `ui/cutscene.gd`, and for the checks `scripts/build_verifier.gd` and `tests/perf_benchmark.gd`. In `ronin_rooms.gd` a few pieces of scenery moved by some pixels, because their painted feet are wider; in three arenas a gate that stands in the picture behind them now was taken out of the room.
+- No plugin was added.
+
+**Saves:** schema 6 as before, with one new entry (`records`). Saves of every version since 2.0 load, and older versions can still read the new ones.
+
+**By hand**
+- In the open Godot editor choose **Project > Reload Current Project** once. It imports the new pictures.
+- What to try yourself is listed in `docs/TESTING.md`, "Still to be checked by a person".
+- The Windows build has not been exported again: the exported game is still version 2.4.
+
+**Tests:** 37 entry points (the import and 36 tests) with **5,760 assertions**, all passing. The bot beats all twenty-one guardians, mini-bosses and yokai and the five thieves by real input, as before. A fresh pack of the project (8.7 MB) passes its own 93 checks. Two of them are new: the painted road is in the pack, and the scroll shows all twenty-six faces.
+
+**Frame rate** on the GeForce GTX 1650 (versions 2.7 and 2.8 measured twice each, in turn): the first road at 243 fps instead of 177, fourteen enemies at 98 instead of 85, ten foes and a blade that never rests at 70 and 75 (2.7: 81 and 75). The slowest place of all 43 rooms runs at 107 fps, the busiest fight of the ten at 142. The title appears 1.4 s later, because all pictures are loaded at the start. The table is in `docs/TESTING.md`.

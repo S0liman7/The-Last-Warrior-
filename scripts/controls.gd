@@ -6,7 +6,7 @@ extends Node
 ## - Rebinding for the keyboard and the controller, the stick dead zone and vibration on/off, all
 ##   saved to user://controls.cfg and loaded at startup (older user://controls.json keys are read
 ##   once). The project's InputMap holds the defaults: PS4 layout ✕ jump, □ attack, △ heavy (hold),
-##   ○ dash, R1 parry, L1 skill, OPTIONS pause, the touchpad (or SELECT) for the map.
+##   ○ dash, R1 parry, L1 skill, L2 secret art, OPTIONS pause, the touchpad (or SELECT) for the map.
 ## - Controllers come and go (Input.joy_connection_changed) and are named. One Godot does not know
 ##   gets a standard PS2-adapter layout and the "Map your controller" screen, whose answers become
 ##   an SDL mapping (Input.add_joy_mapping), saved per controller and restored at startup.
@@ -20,10 +20,10 @@ const CONTROLS_FILE:="user://controls.cfg"
 const LEGACY_FILE:="user://controls.json"
 ## Actions the player may rebind on the keyboard. Escape (pause and back) stays fixed so the
 ## menus can always be reached.
-const REBINDABLE: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","interact","map"]
+const REBINDABLE: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","art","interact","map"]
 ## Actions the player may rebind on the controller. Movement (stick and D-pad left/right) and
 ## OPTIONS (pause and back) stay fixed for the same reason.
-const PAD_REBINDABLE: Array[String]=["jump","attack","heavy","dash","parry","skill","interact","map"]
+const PAD_REBINDABLE: Array[String]=["jump","attack","heavy","dash","parry","skill","art","interact","map"]
 ## Buttons a controller binding may not take: PS, OPTIONS, D-pad left and right.
 const PAD_RESERVED: Array[int]=[JOY_BUTTON_GUIDE,JOY_BUTTON_START,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]
 const MOVE_ACTIONS: Array[String]=["move_left","move_right"]
@@ -244,10 +244,10 @@ func short(action: String) -> String:
 	return label(action) if gamepad else label(action).get_slice(" ",0)
 
 ## Names that texts may use in braces.
-const TEXT_KEYS: Array[String]=["move","up","down","jump","attack","heavy","parry","dash","skill","interact","advance","map","pause","back"]
+const TEXT_KEYS: Array[String]=["move","up","down","jump","attack","heavy","parry","dash","skill","art","interact","advance","map","pause","back"]
 
 func expand(text: String) -> String:
-	# Lore and tutorial copy uses {move}, {jump}, {attack}, {heavy}, {parry}, {dash}, {skill}, {interact}.
+	# Lore and tutorial copy uses {move}, {jump}, {attack}, {heavy}, {parry}, {dash}, {skill}, {art}, {interact}.
 	var names: Dictionary={}
 	for key in TEXT_KEYS: names[key]=label(key)
 	return text.format(names)
@@ -421,7 +421,7 @@ static func mapping_string(guid: String,name: String,body: String) -> String:
 ## action's step targets the button that action is bound to now, so a rebinding still holds.
 func mapping_steps() -> Array:
 	var steps: Array=[]
-	for pair in [["jump","JUMP"],["attack","ATTACK"],["heavy","HEAVY ATTACK"],["dash","DASH"],["parry","PARRY"],["skill","SKILL"],["pause_game","PAUSE"],["map","MAP"]]:
+	for pair in [["jump","JUMP"],["attack","ATTACK"],["heavy","HEAVY ATTACK"],["dash","DASH"],["parry","PARRY"],["skill","SKILL"],["art","SECRET ART"],["pause_game","PAUSE"],["map","MAP"]]:
 		var target: String=_sdl_target(pair[0])
 		if not target.is_empty(): steps.append({"prompt":"Press the button for "+pair[1],"target":target,"kind":"button","action":pair[0]})
 	for pair in [["dpup","UP"],["dpdown","DOWN"],["dpleft","LEFT"],["dpright","RIGHT"]]:
@@ -514,15 +514,16 @@ func load_controls() -> void:
 	var config:=ConfigFile.new()
 	if FileAccess.file_exists(controls_path) and config.load(controls_path)==OK:
 		for action in REBINDABLE:
-			var events: Array=_keyboard_from(config.get_value("keyboard",action,null))
+			var events: Array=_keyboard_from(config.get_value("keyboard",action,[]))
 			if events.is_empty(): continue
 			for old in _keyboard_events(action): InputMap.action_erase_event(action,old)
 			for event in events: InputMap.action_add_event(action,event)
 		for action in PAD_REBINDABLE:
-			var events: Array=_pad_from(config.get_value("gamepad",action,null))
+			var events: Array=_pad_from(config.get_value("gamepad",action,[]))
 			if events.is_empty(): continue
 			for old in _pad_events(action): InputMap.action_erase_event(action,old)
 			for event in events: InputMap.action_add_event(action,event)
+		_settle_new_actions(config)
 		var zone=config.get_value("options","deadzone",DEFAULT_DEADZONE)
 		if (zone is float or zone is int) and is_finite(float(zone)): deadzone=clampf(float(zone),.05,.6)
 		var buzz=config.get_value("options","vibration",true)
@@ -537,6 +538,31 @@ func load_controls() -> void:
 	elif FileAccess.file_exists(legacy_path):
 		_load_legacy()
 	apply_deadzone()
+
+## An action the file does not know yet (it is newer than the file) keeps its default key and button,
+## unless the player has given them to something else: then it takes the first one that is free.
+const SPARE_KEYS: Array[Key]=[KEY_I,KEY_O,KEY_Y,KEY_H,KEY_G,KEY_N,KEY_B]
+func _settle_new_actions(config: ConfigFile) -> void:
+	for action in REBINDABLE:
+		if config.has_section_key("keyboard",action) or not config.has_section("keyboard"): continue
+		var taken: Callable=func(event: InputEvent) -> bool:
+			return REBINDABLE.any(func(other: String) -> bool: return other!=action and _keyboard_events(other).any(func(e: InputEvent) -> bool: return _same(e,event)))
+		for event in _keyboard_events(action):
+			if taken.call(event): InputMap.action_erase_event(action,event)
+		for code in SPARE_KEYS:
+			if not _keyboard_events(action).is_empty(): break
+			var key:=InputEventKey.new()
+			key.physical_keycode=code
+			if not taken.call(key): InputMap.action_add_event(action,key)
+	for action in PAD_REBINDABLE:
+		if config.has_section_key("gamepad",action) or not config.has_section("gamepad"): continue
+		var taken: Callable=func(event: InputEvent) -> bool:
+			return PAD_REBINDABLE.any(func(other: String) -> bool: return other!=action and _pad_events(other).any(func(e: InputEvent) -> bool: return _same_pad(e,event)))
+		for event in _pad_events(action):
+			if taken.call(event): InputMap.action_erase_event(action,event)
+		for spare: InputEvent in _pad_from([{"axis":JOY_AXIS_TRIGGER_LEFT},{"axis":JOY_AXIS_TRIGGER_RIGHT},{"button":JOY_BUTTON_LEFT_STICK},{"button":JOY_BUTTON_RIGHT_STICK}]):
+			if not _pad_events(action).is_empty(): break
+			if not taken.call(spare): InputMap.action_add_event(action,spare)
 
 func _keyboard_from(list) -> Array:
 	var events: Array=[]

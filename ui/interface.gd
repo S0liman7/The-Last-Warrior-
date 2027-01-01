@@ -1,6 +1,13 @@
 extends CanvasLayer
 ## Menus use PROCESS_MODE_ALWAYS; gameplay, including platforms, pauses separately.
 signal command(action: String)
+@export_group("When he is struck")
+## The edges of the screen go dark: how much (0..1), how far in (px), and how long until they clear.
+@export_range(0.0,1.0) var edge_darkness: float=0.9
+@export var edge_reach: float=230.0
+@export var edge_clearing: float=0.6
+## How long the lost health seal takes to break and fall (seconds).
+@export var seal_breaking: float=0.7
 const IVORY := Color("dee7e3")
 const MUTED := Color("9dafba")
 const TEAL := Color("8edbca")
@@ -13,6 +20,7 @@ var hud: Control
 var mode: String = "title"
 var health_label: Label
 var status_panel: Panel
+var arts_panel: Panel
 ## The plate behind the room's name, as wide as the name needs.
 var room_panel: Panel
 ## Health seals, Ki bar, dash readiness and skill icons (ui/ronin_hud.gd).
@@ -70,10 +78,17 @@ func _ready() -> void:
 	root.add_child(hud)
 	tint = Control.new()
 	tint.set_script(preload("res://ui/screen_tint.gd"))
+	tint.darkness=edge_darkness
+	tint.reach=edge_reach
+	tint.clearing=edge_clearing
 	hud.add_child(tint)
-	status_panel=panel(hud,Rect2(22,14,300,120),Color(.05,.06,.09,.9))
+	status_panel=panel(hud,Rect2(22,14,300,132),Color(.05,.06,.09,.9))
+	# The secret arts he wears have a small panel of their own below it.
+	arts_panel=panel(hud,Rect2(22,150,142,50),Color(.05,.06,.09,.9))
+	arts_panel.visible=false
 	stamp_art=Node2D.new()
 	stamp_art.set_script(preload("res://ui/ronin_hud.gd"))
+	stamp_art.breaking=seal_breaking
 	stamp_art.position=Vector2(36,26)
 	hud.add_child(stamp_art)
 	health_label = label(hud,Rect2(196,27,110,26),"",16,AMBER)
@@ -90,7 +105,7 @@ func _ready() -> void:
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var motion_panel := Control.new()
 	motion_panel.set_script(preload("res://ui/motion_panel.gd"))
-	motion_panel.position = Vector2(22,144)
+	motion_panel.position = Vector2(22,206)
 	hud.add_child(motion_panel)
 	boss_name = label(hud,Rect2(280,575,720,24),"",16,IVORY)
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -208,7 +223,7 @@ func _input(event: InputEvent) -> void:
 			command.emit("cutscene_done")
 			get_viewport().set_input_as_handled()
 			return
-		if mode in ["none","pause","map"]:
+		if mode in ["none","pause","map","travel"]:
 			command.emit("pause" if mode=="none" else "resume")
 			get_viewport().set_input_as_handled()
 		elif mode=="pad_lost":
@@ -217,10 +232,19 @@ func _input(event: InputEvent) -> void:
 		elif mode=="pad_map_offer":
 			command.emit("pad_map_keep")
 			get_viewport().set_input_as_handled()
+		elif mode=="journal":
+			command.emit(journal_back)
+			get_viewport().set_input_as_handled()
 		elif mode in ["settings","controls","skills"]:
 			command.emit("back_pause" if return_to_pause else "back_title")
 			get_viewport().set_input_as_handled()
-		elif mode=="confirm":
+		elif mode=="omamori":
+			command.emit("back_pause_omamori" if return_to_pause else "resume")
+			get_viewport().set_input_as_handled()
+		elif mode in ["arts","faces"]:
+			command.emit("back_pause_"+mode)
+			get_viewport().set_input_as_handled()
+		elif mode in ["confirm","path"]:
 			command.emit("back_title")
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("map") and mode in ["none","map"]:
@@ -239,7 +263,7 @@ func clear(next_mode: String) -> void:
 	for child in overlay.get_children():
 		overlay.remove_child(child)
 		child.queue_free()
-	hud.visible = next_mode not in ["title","intro","confirm","ending","cutscene"]
+	hud.visible = next_mode not in ["title","path","intro","confirm","ending","cutscene"]
 	prompt_label.text = ""
 
 func dismiss() -> void:
@@ -282,7 +306,7 @@ func title() -> void:
 	label(overlay,Rect2(82,110,640,30),"AN OLD RONIN'S PROMISE",14,TEAL)
 	var title_label := label(overlay,Rect2(76,160,680,170),"THE LAST\nWARRIOR",70,IVORY)
 	title_label.add_theme_constant_override("line_spacing",-8)
-	label(overlay,Rect2(83,354,590,80),"One sealed letter. Five burning lands.\nCarry your master's last words home.",20,MUTED)
+	label(overlay,Rect2(83,362,590,80),"One sealed letter. Five burning lands.\nCarry your master's last words home.",20,Color("d3ded6"))
 	var card := panel(overlay,Rect2(948,222,260,416),Color(.025,.043,.065,.96))
 	var new_button := button(card,Rect2(20,22,220,44),"New Game","new")
 	var continue_button := button(card,Rect2(20,78,220,44),"Continue","continue")
@@ -306,18 +330,64 @@ func title() -> void:
 	button(card,Rect2(20,352,220,40),"Quit","quit")
 	if saved.is_empty(): new_button.grab_focus()
 	else: continue_button.grab_focus()
-	label(overlay,Rect2(83,670,800,22),"THE OLD RONIN  /  A DELIVERY IS A PROMISE",12,MUTED)
-	var version := label(overlay,Rect2(948,670,260,22),"VERSION "+str(ProjectSettings.get_setting("application/config/version","1.1.0")),12,MUTED)
+	label(overlay,Rect2(83,670,800,22),"THE OLD RONIN  /  A DELIVERY IS A PROMISE",12,Color("c6d2ca"))
+	var version := label(overlay,Rect2(948,670,260,22),"VERSION "+str(ProjectSettings.get_setting("application/config/version","1.1.0")),12,Color("c6d2ca"))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 func intro() -> void:
 	clear("intro")
-	dimmer(.90)
-	label(overlay,Rect2(200,175,880,36),"THE LAST LETTER",15,TEAL).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var text := label(overlay,Rect2(215,225,850,230),"Lord Kurogane, the master you once served, has fallen to a demon's fury, and his castle burns. Years ago he gave you a sealed letter: bring this back to me, if I ever forget who I am. Five lands lie between you and the castle, and the stones where he once taught you still stand beside the road. The old ronin begins his last delivery.",26,IVORY)
+	dimmer(.93)
+	_story("night_before",52)
+	label(overlay,Rect2(200,302,880,30),"THE LAST LETTER",15,TEAL).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var text := label(overlay,Rect2(165,334,950,220),"Lord Kurogane, the master you once served, has fallen to a demon's fury, and his castle burns. Years ago he gave you a sealed letter: bring this back to me, if I ever forget who I am. Five lands lie between you and the castle, and the stones where he once taught you still stand beside the road. The old ronin begins his last delivery.",26,IVORY)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button(overlay,Rect2(490,480,300,52),"Begin the journey","intro_done").grab_focus()
+	button(overlay,Rect2(490,584,300,52),"Begin the journey","intro_done").grab_focus()
+
+## A painted picture of the story (story_picture.gd) in the middle of the page, `top` px from above.
+func _story(id: String,top: float) -> Node2D:
+	var picture := Node2D.new()
+	picture.set_script(preload("res://ui/story_picture.gd"))
+	picture.turn_to(id)
+	picture.corner=Vector2(roundf(640.0-picture.size().x*.5),top)
+	overlay.add_child(picture)
+	return picture
+
+## Before a new journey: how hard the road will be (RoninPath). The path he walked last is chosen;
+## whoever has finished the road is offered the next harder one.
+func path_menu() -> void:
+	clear("path")
+	dimmer(.93)
+	var chosen: String=Progress.path()
+	var heading: String="BEFORE THE FIRST STEP"
+	var harder: String=RoninPath.harder(chosen)
+	if Progress.rush_unlocked() and not harder.is_empty():
+		heading="The %s's path is behind you. The %s's is waiting." % [RoninPath.info(chosen).name,RoninPath.info(harder).name]
+		chosen=harder
+	label(overlay,Rect2(180,54,920,26),heading,14 if chosen==Progress.path() else 17,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(overlay,Rect2(180,82,920,54),"Choose your path",40,IVORY).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var signs: Array[Color]=[Color("8edbca"),Color("e9bd80"),Color("f0705c")]
+	var targets: Dictionary={}
+	for index in RoninPath.ORDER.size():
+		var id: String=RoninPath.ORDER[index]
+		var way: Dictionary=RoninPath.info(id)
+		var card := panel(overlay,Rect2(118+index*352,156,340,420),Color("101a29"))
+		var sign := Node2D.new()
+		sign.set_script(preload("res://ui/path_sign.gd"))
+		sign.character=way.kanji
+		sign.colour=signs[index]
+		sign.position=Vector2(170,82)
+		card.add_child(sign)
+		label(card,Rect2(16,150,308,38),way.name,27,IVORY).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		var line := label(card,Rect2(20,190,300,46),way.line,14,signs[index])
+		line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		for row in way.notes.size():
+			label(card,Rect2(16,244+row*30,308,24),way.notes[row],15,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		targets[id]=button(card,Rect2(30,350,280,48),"Walk this path","path_"+id)
+	label(overlay,Rect2(180,592,920,24),"You can change your path at any time in Settings. Nothing is lost.",14,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	button(overlay,Rect2(540,628,200,42),"Back","back_title")
+	targets[chosen].grab_focus()
 
 func confirm_new() -> void:
 	clear("confirm")
@@ -332,7 +402,7 @@ func confirm_new() -> void:
 func pause_menu(rush_status: String="",focus: String="resume") -> void:
 	clear("pause")
 	dimmer(.75)
-	var card := panel(overlay,Rect2(440,54,400,612),Color("101a29"))
+	var card := panel(overlay,Rect2(440,28,400,664),Color("101a29"))
 	label(card,Rect2(30,28,340,40),"A moment of stillness",27,IVORY)
 	label(card,Rect2(30,74,340,30),"The light can wait for you.",16,MUTED)
 	# One sentence of direction, so a returning player never has to guess the road.
@@ -342,26 +412,34 @@ func pause_menu(rush_status: String="",focus: String="resume") -> void:
 	var carried := label(card,Rect2(30,202,340,36),"Nothing is saved during the rush." if not rush_status.is_empty() else RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress),12,AMBER)
 	carried.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var targets: Dictionary={}
-	targets["resume"]=button(card,Rect2(30,248,340,44),"Resume","resume")
-	targets["skills"]=button(card,Rect2(30,300,340,44),"Skills   (%d / %d)" % [Progress.skills.size(),Progress.SKILL_IDS.size()],"skills")
-	targets["settings"]=button(card,Rect2(30,352,340,44),"Settings","settings_pause")
-	targets["controls"]=button(card,Rect2(30,404,340,44),"Controls","controls_pause")
+	targets["resume"]=button(card,Rect2(30,242,340,36),"Resume","resume")
+	targets["skills"]=button(card,Rect2(30,282,340,36),"Skills   (%d / %d)" % [Progress.skills.size(),Progress.SKILL_IDS.size()],"skills")
+	targets["arts"]=button(card,Rect2(30,322,340,36),"Secret arts   (%d / %d)" % [RoninArts.known(Progress).size(),RoninArts.ORDER.size()],"arts")
+	targets["omamori"]=button(card,Rect2(30,362,340,36),"Omamori   (%d / %d)" % [Progress.found_omamori().size(),Omamori.ORDER.size()],"omamori")
+	targets["journal"]=button(card,Rect2(30,402,340,36),"Journal   (%d / %d)" % [RoninQuests.delivered(Progress)+RoninQuests.seals(Progress)+RoninQuests.jizo(Progress),RoninQuests.LETTERS.size()+RoninQuests.TRIALS.size()+RoninQuests.JIZO_COUNT],"journal")
+	targets["journal"].disabled=not rush_status.is_empty()
+	targets["faces"]=button(card,Rect2(30,442,340,36),"Faces of the road   (%d / %d)%s" % [RoninFaces.beaten_count(Progress),RoninFaces.order().size(),"  ·  new" if RoninFaces.fresh_count(Progress)>0 else ""],"faces")
+	targets["faces"].disabled=not rush_status.is_empty()
+	targets["settings"]=button(card,Rect2(30,482,166,36),"Settings","settings_pause")
+	targets["controls"]=button(card,Rect2(204,482,166,36),"Controls","controls_pause")
 	# The Old Ronin's look: each press moves to the next unlocked one.
 	var looks: Array[String]=Progress.unlocked_skins()
 	var current: String=Progress.current_skin()
 	var look: CharacterIdentity=CharacterIdentity.find(current)
 	var look_name: String=look.display_name if look!=null else "The Old Ronin"
-	targets["skin"]=button(card,Rect2(30,456,340,44),"Look:  %s   (%d / %d)" % [look_name,looks.find(current)+1,looks.size()],"skin_next")
+	targets["skin"]=button(card,Rect2(30,522,340,36),"Look:  %s   (%d / %d)" % [look_name,looks.find(current)+1,looks.size()],"skin_next")
 	targets["skin"].disabled=looks.size()<2
-	var locked: Array[String]=[]
+	# Only the next look that is still hidden, and what it asks for: a list of them all did not fit.
+	var hint_text: String="Every look is yours. Press to change."
 	for id in Progress.SKINS:
-		if not looks.has(id):
-			var hidden_look: CharacterIdentity=CharacterIdentity.find(id)
-			if hidden_look!=null: locked.append("%s: %s" % [hidden_look.display_name,hidden_look.unlock_hint.to_lower()])
-	var hint := label(card,Rect2(30,502,340,34),"Locked  ·  "+"  ·  ".join(locked) if not locked.is_empty() else "Every look is yours. Press to change.",11,MUTED)
+		var hidden_look: CharacterIdentity=null if looks.has(id) else CharacterIdentity.find(id)
+		if hidden_look!=null:
+			hint_text="Next look  ·  %s: %s" % [hidden_look.display_name,hidden_look.unlock_hint.left(1).to_lower()+hidden_look.unlock_hint.substr(1)]
+			break
+	var hint := label(card,Rect2(30,562,340,34),hint_text,11,MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if rush_status.is_empty(): targets["leave"]=button(card,Rect2(30,544,340,44),"Save & Return to Title","return_title")
-	else: targets["leave"]=button(card,Rect2(30,544,340,44),"Leave the Boss Rush","rush_quit")
+	if rush_status.is_empty(): targets["leave"]=button(card,Rect2(30,600,340,42),"Save & Return to Title","return_title")
+	else: targets["leave"]=button(card,Rect2(30,600,340,42),"Leave the Boss Rush","rush_quit")
 	var wanted: Control=targets.get(focus,targets["resume"])
 	if wanted is BaseButton and wanted.disabled: wanted=targets["resume"]
 	wanted.grab_focus()
@@ -381,6 +459,79 @@ func skills_menu() -> void:
 	page.size=Vector2(1128,536)
 	card.add_child(page)
 	button(card,Rect2(432,614,300,46),"Back","back_pause_skills").grab_focus()
+
+## The ten secret arts, and which three of them he wears. In the middle of a fight he can only look.
+func arts_menu(may_change: bool) -> void:
+	return_to_pause=true
+	clear("arts")
+	dimmer(.90)
+	var card := panel(overlay,Rect2(58,22,1164,676),Color("1b2238"))
+	label(card,Rect2(18,12,700,40),"Secret arts",30,IVORY)
+	label(card,Rect2(700,24,446,24),"%d of %d lanterns are out" % [RoninArts.beaten_count(Progress),RoninArts.PARADE.size()],15,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var page := Control.new()
+	page.set_script(preload("res://ui/arts_page.gd"))
+	page.costs=stamp_art.costs
+	page.may_change=may_change
+	page.position=Vector2(18,58)
+	page.size=Vector2(1128,540)
+	card.add_child(page)
+	button(card,Rect2(432,618,300,46),"Back","back_pause_arts")
+	page.cells[RoninArts.ORDER.find(page.chosen)].grab_focus()
+
+## The painted scroll with everybody he has crossed blades with, and everybody he still will.
+func faces_menu() -> void:
+	return_to_pause=true
+	clear("faces")
+	dimmer(.92)
+	var card := panel(overlay,Rect2(58,22,1164,676),Color("241b1e"))
+	label(card,Rect2(18,12,700,40),"Faces of the road",30,IVORY)
+	label(card,Rect2(700,24,446,24),"%d of %d beaten" % [RoninFaces.beaten_count(Progress),RoninFaces.order().size()],15,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var page := Control.new()
+	page.set_script(preload("res://ui/faces_page.gd"))
+	page.position=Vector2(18,60)
+	page.size=Vector2(1128,546)
+	card.add_child(page)
+	page.leave=button(card,Rect2(432,618,300,46),"Back","back_pause_faces")
+	page.open_at(RoninFaces.latest(Progress))
+
+## The twelve omamori. At a shrine he can change what he wears; elsewhere he can only look. With
+## `roads` the old roads are open as well, and a second button leads there.
+func omamori_menu(cords: int,at_shrine: bool,from_pause: bool,roads: bool=false) -> void:
+	return_to_pause=from_pause
+	clear("omamori")
+	dimmer(.90)
+	var card := panel(overlay,Rect2(58,22,1164,676),Color("162f40"))
+	label(card,Rect2(18,12,700,40),"Omamori",30,IVORY)
+	label(card,Rect2(700,24,446,24),"%d of %d found" % [Progress.found_omamori().size(),Omamori.ORDER.size()],15,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var page := Control.new()
+	page.set_script(preload("res://ui/omamori_page.gd"))
+	page.cords=cords
+	page.at_shrine=at_shrine
+	page.position=Vector2(18,58)
+	page.size=Vector2(1128,520)
+	card.add_child(page)
+	button(card,Rect2(276 if roads else 432,618,300,46),"Back" if from_pause else "Walk on","back_pause_omamori" if from_pause else "resume")
+	if roads: button(card,Rect2(588,618,300,46),"Travel to another shrine","roads")
+	page.cells[0].grab_focus()
+
+## Letters, trials, Jizo and the mirror. `back` is the command its Back button gives: the journal can
+## be opened from the pause menu and from the map.
+var journal_back: String="back_pause_journal"
+func journal_menu(back: String) -> void:
+	journal_back=back
+	clear("journal")
+	dimmer(.90)
+	var card := panel(overlay,Rect2(58,22,1164,676),Color("1d2434"))
+	label(card,Rect2(18,12,700,40),"The journal",30,IVORY)
+	var minis: int=RoninWorld.MINI_BOSSES.filter(func(id: String) -> bool: return Progress.flags.has(id+"_defeated")).size()
+	var guardians: int=RoninWorld.GUARDIANS.filter(func(id: String) -> bool: return Progress.flags.has(id+"_defeated")).size()
+	label(card,Rect2(300,24,846,24),"GUARDIANS  %d / %d  ·  MINI-BOSSES  %d / %d  ·  " % [guardians,RoninWorld.GUARDIANS.size(),minis,RoninWorld.MINI_BOSSES.size()]+RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress),13,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var page := Control.new()
+	page.set_script(preload("res://ui/journal_page.gd"))
+	page.position=Vector2(18,64)
+	page.size=Vector2(1128,536)
+	card.add_child(page)
+	button(card,Rect2(432,614,300,46),"Back",back).grab_focus()
 
 ## Shown after the ronin falls: retry from the last shrine (or the guardian, in the rush).
 func death_screen(rush: bool) -> void:
@@ -442,11 +593,11 @@ func settings_menu(from_pause: bool,focus: String="back") -> void:
 		focus_box(slider)
 		card.add_child(slider)
 	var targets: Dictionary={}
-	var toggles: Array=[["shake","Screen shake  ·  vibration is in Controls"],["flashes","Screen flashes  ·  wounds and perfect parries"],["fullscreen","Fullscreen  ·  F11"],["assist","Relaxed route  ·  three extra health seals"]]
+	var toggles: Array=[["shake","Screen shake  ·  vibration is in Controls"],["freeze","Freeze on blows  ·  cuts, wounds and parries"],["flashes","Screen flashes  ·  wounds and perfect parries"],["fullscreen","Fullscreen  ·  F11"]]
 	for index in toggles.size():
 		var key: String=toggles[index][0]
 		var check := CheckButton.new()
-		check.position = Vector2(30,194+index*42)
+		check.position = Vector2(30,190+index*38)
 		check.size = Vector2(516,34)
 		check.text = toggles[index][1]
 		check.add_theme_font_size_override("font_size",17)
@@ -455,10 +606,13 @@ func settings_menu(from_pause: bool,focus: String="back") -> void:
 		focus_box(check)
 		card.add_child(check)
 		targets[key]=check
-	var note := label(card,Rect2(34,360,512,22),"On the relaxed route, shrines also restore health as you pass.",13,MUTED)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	targets["keys"]=button(card,Rect2(32,392,516,44),"Key bindings…","controls_pause" if from_pause else "controls_title")
-	targets["back"]=button(card,Rect2(32,462,516,44),"Back","back_pause" if from_pause else "back_title")
+	# How hard the road is: each press moves to the next path, at once and in the middle of a journey.
+	var way: Dictionary=RoninPath.info(Progress.path())
+	targets["path"]=button(card,Rect2(32,346,516,42),"Path:  %s   (%d / %d)" % [way.name,RoninPath.ORDER.find(Progress.path())+1,RoninPath.ORDER.size()],"path_next")
+	var note := label(card,Rect2(34,390,512,22),"  ·  ".join(way.notes.slice(0,2)),13,MUTED)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	targets["keys"]=button(card,Rect2(32,418,516,42),"Key bindings…","controls_pause" if from_pause else "controls_title")
+	targets["back"]=button(card,Rect2(32,472,516,44),"Back","back_pause" if from_pause else "back_title")
 	# Rebuilding after a change keeps the cursor on the control that was just used.
 	targets.get(focus,targets["back"]).grab_focus()
 
@@ -496,6 +650,7 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 		["Parry · just before a blow lands",["parry"],"parry",""],
 		["Dash · passes through attacks",["dash"],"dash",""],
 		["Spirit Slash, kunai, breath · cost Ki",["skill"],"skill",""],
+		["Secret art · three to wear · costs Ki",["art"],"art",""],
 		["Aim a technique · hold with its button",Controls.aim_keys(),"Left stick or D-pad  ↑ ↓",""],
 		["Read · talk · rest at a shrine",["interact"],"interact",""],
 		["Map",["map"],"map",""],
@@ -505,11 +660,11 @@ func controls_menu(from_pause: bool,focus_action: String="") -> void:
 	# Per row: [keyboard buttons, controller button or null], for the focus neighbours.
 	var grid: Array=[]
 	for index in rows.size():
-		var y: float=80+index*32
+		var y: float=78+index*30
 		if index%2==0:
 			var stripe := ColorRect.new()
 			stripe.position = Vector2(24,y-3)
-			stripe.size = Vector2(852,31)
+			stripe.size = Vector2(852,29)
 			stripe.color = Color(1,1,1,.035)
 			stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(stripe)
@@ -825,22 +980,72 @@ func pad_found(name: String) -> void:
 	lost_label.text="%s is back. Press %s to carry on." % [name,Controls.button_name(JOY_BUTTON_A)]
 	lost_label.add_theme_color_override("font_color",TEAL)
 
-func map_menu(room_id: String) -> void:
+func map_menu(room_id: String,focus: String="resume") -> void:
 	clear("map")
 	dimmer(.91)
-	var card := panel(overlay,Rect2(95,92,1090,528),Color("121d32"))
+	var card := panel(overlay,Rect2(95,78,1090,564),Color("121d32"))
 	label(card,Rect2(38,20,1014,40),"The five lands",32,IVORY)
-	label(card,Rect2(38,66,1014,24),"NEXT  ·  "+RoninWorld.objective(Progress),15,TEAL)
-	label(card,Rect2(38,94,1014,22),"Visited places only. Gold: you · Red mark: shrine · Banner: a guardian's arena",13,MUTED)
+	label(card,Rect2(38,64,1014,24),"NEXT  ·  "+RoninWorld.objective(Progress),15,TEAL)
+	var parade:=label(card,Rect2(538,34,514,24),"NIGHT PARADE  ·  %d of %d lanterns have gone out" % [RoninArts.beaten_count(Progress),RoninArts.PARADE.size()],14,Color("c9a0ff"))
+	parade.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	_road_map(card,room_id)
+	label(card,Rect2(38,426,1014,22),"HERE  ·  "+RoninQuests.open_here(Progress,RoninWorld.room(room_id)),13,TEAL)
+	var minis: int=RoninWorld.MINI_BOSSES.filter(func(id: String) -> bool: return Progress.flags.has(id+"_defeated")).size()
+	label(card,Rect2(38,450,1014,22),RoninQuests.letter_line(Progress)+"  ·  "+RoninQuests.trial_line(Progress)+"  ·  "+RoninQuests.jizo_line(Progress)+"  ·  "+RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress)+"  ·  MINI-BOSSES  %d / %d" % [minis,RoninWorld.MINI_BOSSES.size()]+"  ·  SKILLS  "+str(Progress.skills.size())+" / "+str(Progress.SKILL_IDS.size()),13,AMBER)
+	var targets: Dictionary={}
+	targets["resume"]=button(card,Rect2(38,490,660,44),"Return to the road  [%s]" % Controls.label("map").to_upper(),"resume")
+	targets["journal"]=button(card,Rect2(712,490,340,44),"Journal","journal_map")
+	targets.get(focus,targets["resume"]).grab_focus()
+
+func _road_map(card: Control,room_id: String) -> Control:
 	var map := Control.new()
 	map.set_script(load("res://ui/map_view.gd"))
 	map.current_room = room_id
-	map.position = Vector2(38,124)
-	map.size = Vector2(1010,290)
+	map.position = Vector2(38,98)
+	map.size = Vector2(1010,320)
 	card.add_child(map)
-	var minis: int=RoninWorld.MINI_BOSSES.filter(func(id: String) -> bool: return Progress.flags.has(id+"_defeated")).size()
-	label(card,Rect2(38,420,1014,22),RoninWorld.scroll_line(Progress)+"  ·  "+RoninWorld.charm_line(Progress)+"  ·  MINI-BOSSES  %d / %d" % [minis,RoninWorld.MINI_BOSSES.size()]+"  ·  SKILLS  "+str(Progress.skills.size())+" / "+str(Progress.SKILL_IDS.size()),13,AMBER)
-	button(card,Rect2(38,452,1014,44),"Return to the road  [%s]" % Controls.label("map").to_upper(),"resume").grab_focus()
+	return map
+
+## The old roads: from the shrine he has just rested at to any other he knows. Every shrine on the map
+## is a button; the line below says what is still open there.
+func travel_menu(room_id: String,shrines: Array[String]) -> void:
+	clear("travel")
+	dimmer(.91)
+	var card := panel(overlay,Rect2(95,78,1090,564),Color("121d32"))
+	label(card,Rect2(38,20,1014,40),"The old roads",32,IVORY)
+	label(card,Rect2(38,64,1014,24),"Every shrine that knows you is a night's walk away. Where to?",15,TEAL)
+	var map := _road_map(card,room_id)
+	var place := label(card,Rect2(38,426,1014,24),"",17,IVORY)
+	var open := label(card,Rect2(38,452,1014,22),"",13,AMBER)
+	var stay := button(card,Rect2(38,490,1014,44),"Stay here","resume")
+	stay.focus_entered.connect(func() -> void:
+		map.picked=""
+		map.queue_redraw()
+		place.text=RoninWorld.room(room_id).name
+		open.text="You are here")
+	for id in shrines:
+		var data: Dictionary=map.rooms[id]
+		var spot := Button.new()
+		var frame: Rect2=map.frame_of(id)
+		spot.name="Shrine_"+id
+		spot.flat=true
+		spot.position=map.position+frame.position
+		spot.size=frame.size
+		focus_box(spot)
+		for look in ["normal","hover","pressed"]: spot.add_theme_stylebox_override(look,StyleBoxEmpty.new())
+		spot.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+		spot.mouse_entered.connect(spot.grab_focus)
+		spot.focus_entered.connect(func() -> void:
+			map.picked=id
+			map.queue_redraw()
+			place.text=str(data.name)+"  ·  "+str(RoninWorld.region(data.region).name)
+			open.text="You are here" if id==room_id else RoninQuests.open_here(Progress,data).capitalize().substr(0,1)+RoninQuests.open_here(Progress,data).substr(1))
+		spot.pressed.connect(func() -> void:
+			Sound.play("ui",-14)
+			command.emit("travel:"+id))
+		card.add_child(spot)
+		if id==room_id: spot.grab_focus()
+	if not shrines.has(room_id): stay.grab_focus()
 
 func dialog(lines: Array[String]) -> void:
 	clear("dialog")
@@ -893,29 +1098,34 @@ func cutscene(panels: Array) -> void:
 	cutscene_stage.panels=panels
 	cutscene_stage.finished.connect(func() -> void: command.emit("cutscene_done"))
 	overlay.add_child(cutscene_stage)
-	button(overlay,Rect2(820,600,200,40),"Continue  [%s]" % Controls.label("advance"),"cutscene_next").grab_focus()
-	button(overlay,Rect2(600,600,200,40),"Skip  [%s]" % Controls.label("back").to_upper(),"cutscene_done")
+	button(overlay,Rect2(790,600,230,40),"Continue  [%s]" % Controls.label("advance"),"cutscene_next").grab_focus()
+	button(overlay,Rect2(580,600,194,40),"Skip  [%s]" % Controls.label("back").to_upper(),"cutscene_done")
 
 func advance_cutscene() -> void:
 	if is_instance_valid(cutscene_stage): cutscene_stage.advance()
 
 func completion() -> void:
 	clear("ending")
-	dimmer(.87)
-	label(overlay,Rect2(180,150,920,28),"THE LAST WARRIOR",15,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	label(overlay,Rect2(150,220,980,60),"The letter has come home.",38,IVORY).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	dimmer(.93)
+	_story("home",30)
+	var way: String=RoninPath.info(Progress.path()).name
+	label(overlay,Rect2(180,246,920,28),"THE LAST WARRIOR   ·   THE %s'S PATH" % way.to_upper(),15,TEAL).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(overlay,Rect2(150,276,980,60),"The letter has come home.",38,IVORY).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var minutes := int(Progress.play_time)/60
 	var seconds := int(Progress.play_time)%60
 	var minis: int=RoninWorld.MINI_BOSSES.filter(func(id: String) -> bool: return Progress.flags.has(id+"_defeated")).size()
-	label(overlay,Rect2(140,320,1000,45),"TIME  %02d:%02d   ·   DEATHS  %d   ·   SCROLLS  %d / %d   ·   CHARMS  %d / %d   ·   MINI-BOSSES  %d / %d" % [minutes,seconds,Progress.deaths,Progress.keepsakes.size(),RoninWorld.SCROLLS.size(),Progress.charms(),RoninWorld.CHARMS.size(),minis,RoninWorld.MINI_BOSSES.size()],16,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(overlay,Rect2(140,352,1000,45),"TIME  %02d:%02d   ·   DEATHS  %d   ·   SCROLLS  %d / %d   ·   %s   ·   MINI-BOSSES  %d / %d" % [minutes,seconds,Progress.deaths,Progress.keepsakes.size(),RoninWorld.SCROLLS.size(),RoninWorld.charm_line(Progress),minis,RoninWorld.MINI_BOSSES.size()],16,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var text := "The fires are out. Five lands remember the old ronin who carried one sealed letter through all of them, and laid it where his master first put a sword in his hands."
 	if Progress.keepsakes.size()==RoninWorld.SCROLLS.size():
 		text += "\nEvery scroll found: the whole story of Lord Kurogane is yours."
-	var message := label(overlay,Rect2(235,395,810,80),text,20,MUTED)
+	var harder: String=RoninPath.harder(Progress.path())
+	if not harder.is_empty(): text += "\nThis was the %s's path. The %s's is harder, and it is waiting." % [way,RoninPath.info(harder).name]
+	label(overlay,Rect2(140,382,1000,30),RoninQuests.letter_line(Progress)+"   ·   "+RoninQuests.trial_line(Progress)+"   ·   "+RoninQuests.jizo_line(Progress),16,AMBER).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var message := label(overlay,Rect2(200,428,880,150),text,20,MUTED)
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	message.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	button(overlay,Rect2(330,535,295,48),"Return to Title","return_title").grab_focus()
-	button(overlay,Rect2(655,535,295,48),"New Adventure","new")
+	button(overlay,Rect2(330,612,295,48),"Return to Title","return_title").grab_focus()
+	button(overlay,Rect2(655,612,295,48),"New Adventure","new")
 
 func update_hud(hp: int, max_hp: int, ki: float, max_ki: float, dash_ready: bool, room_name: String) -> void:
 	health_label.text = "%d / %d" % [hp,max_hp]
@@ -925,6 +1135,8 @@ func update_hud(hp: int, max_hp: int, ki: float, max_ki: float, dash_ready: bool
 	stamp_art.ki_maximum=max_ki
 	stamp_art.dash_ready=dash_ready
 	stamp_art.skills=Progress.skills
+	stamp_art.arts=Progress.arts
+	arts_panel.visible=Progress.arts!=["","",""]
 	# Extra seals sit closer together; the count follows the last seal.
 	health_label.position.x=36.0+max_hp*stamp_art.pitch()+10.0
 	tint.low=hp==1
@@ -960,6 +1172,7 @@ func white_flash(strength: float=.55,seconds: float=.18) -> void:
 	white_tween.tween_property(white_rect,"modulate:a",0.0,seconds)
 
 func show_region_card(index: int) -> void:
+	banner_left=0
 	region_card.show_region(index)
 
 func boss_visible(value: bool) -> void:
@@ -974,8 +1187,9 @@ func boss_visible(value: bool) -> void:
 		kanji.stop()
 
 ## Shows the name card and the bottom health bar for a guardian. `thresholds` are the health
-## fractions where its later phases begin, marked on the bar.
-func reveal_boss(profile: BossProfile,thresholds: Array=[]) -> void:
+## fractions where its later phases begin, marked on the bar. A named foe of the road gets a small
+## card, because the fight has already begun, and no stagger meter.
+func reveal_boss(profile: BossProfile,thresholds: Array=[],named_foe: bool=false) -> void:
 	for tick in boss_ticks: tick.queue_free()
 	boss_ticks.clear()
 	for fraction in thresholds:
@@ -987,20 +1201,22 @@ func reveal_boss(profile: BossProfile,thresholds: Array=[]) -> void:
 		hud.add_child(tick)
 		boss_ticks.append(tick)
 	boss_visible(true)
+	boss_stagger.visible=not named_foe
 	boss_name.text=profile.display_name.to_upper()+("  ·  "+profile.title.to_upper() if not profile.title.is_empty() else "")
 	# The bar, its frame and the name take the guardian's signature colour and frame style.
 	boss_identity=profile.identity if profile.identity!=null else CharacterIdentity.find(profile.id)
 	boss_phase=-1
 	boss_frame.show_frame(boss_identity)
 	set_boss_phase(0)
-	boss_bar.max_value=profile.health_points
-	boss_bar.value=profile.health_points
-	boss_chip.max_value=profile.health_points
-	boss_chip.value=profile.health_points
+	var points: int=RoninPath.boss_health(profile.health_points,Progress.path())
+	boss_bar.max_value=points
+	boss_bar.value=points
+	boss_chip.max_value=points
+	boss_chip.value=points
 	boss_stagger.value=0.0
 	# The guardian's card replaces a region card still on screen (a respawn at the arena shrine).
 	region_card.visible=false
-	boss_card.show_card(profile)
+	boss_card.show_card(profile,named_foe)
 
 ## Colours the bar for the guardian's phase (Lord Kurogane: gold, then flame, then demon red).
 func set_boss_phase(index: int) -> void:
@@ -1024,8 +1240,9 @@ func show_skill(id: String) -> void:
 	region_card.visible=false
 	skill_card.show_skill(id)
 
-## A line across the screen for a mini-boss's gift.
+## A line across the screen for a gift. It stands where the card of the region stands.
 func skill_banner(title: String, body: String) -> void:
+	region_card.visible=false
 	banner.text=title
 	banner_left=7.0
 	toast(body,8)

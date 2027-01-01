@@ -180,8 +180,16 @@ func forgiveness_checks() -> void:
 	check(not await late_jump(12),"...but not long after it")
 	check(await early_jump(6),"A jump pressed 0.1 s before landing goes off on touchdown (jump buffer, %.2f s)" % p.jump_buffer_time)
 	check(not await early_jump(16),"...but not one pressed long before")
-	# Rising into the corner of a ledge: he slides around it. The dojo's upper beam ends at x=760;
-	# his shoulder is 12 px wide, so at 753 it overlaps the beam by 5 px.
+	# Rising into the corner of a rock: he slides around it. (He jumps through the dojo's own ledges,
+	# so a solid beam is put there for this.) It begins at x=760; his shoulder is 12 px wide, so at
+	# 753 it overlaps the beam by 5 px.
+	var beam:=StaticBody2D.new()
+	var beam_shape:=CollisionShape2D.new()
+	beam_shape.shape=RectangleShape2D.new()
+	beam_shape.shape.size=Vector2(150,20)
+	beam_shape.position=Vector2(835,490)
+	beam.add_child(beam_shape)
+	game.room.add_child(beam)
 	var tops: Array[float]=[]
 	for nudge in [p.corner_nudge,0]:
 		var kept: int=p.corner_nudge
@@ -195,6 +203,7 @@ func forgiveness_checks() -> void:
 		release_all()
 		p.corner_nudge=kept
 		tops.append(640.0-top)
+	beam.queue_free()
 	check(tops[0]>OLD_HEIGHT*.95 and tops[1]<tops[0]-3,"A head that clips a corner by a few pixels slides around it (%.0f px high instead of %.0f)" % tops)
 	# A jump that falls a few pixels short of a ledge steps up onto it. The dojo's second floor
 	# begins at x=1160.
@@ -341,9 +350,9 @@ func climb(at: Vector2,goal: float,hold: int,wait: int) -> int:
 	return kicks if p.position.y<=goal else 99
 
 func climb_checks() -> void:
-	# Version 2.2 needed 9 and 7 wall jumps in the ice chimney, 9 and 6 in the lantern shaft.
+	# Version 2.2 needed 9 and 6 wall jumps in the lantern shaft. (The ice chimney is a new one.)
 	progress.unlock_skill("wall_jump")
-	for shaft in [["glacier_cliffs",Vector2(1250,1239),712.0,9,7],["lantern_village",Vector2(1560,639),262.0,9,6]]:
+	for shaft in [["glacier_cliffs",Vector2(1120,1439),1010.0,8,6],["lantern_village",Vector2(1560,639),262.0,9,6]]:
 		await enter(shaft[0],shaft[1])
 		var short: int=await climb(shaft[1],shaft[2],8,1)
 		var easy: int=await climb(shaft[1],shaft[2],12,6)

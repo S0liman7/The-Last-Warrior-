@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/gashadokuro.tres" id="1_ah13u"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_6q0sa"]
+
+[resource]
+script = ExtResource("2_6q0sa")
+id = "gashadokuro"
+display_name = "Gashadokuro"
+title = "The Hunger of the Unburied"
+phase_message = "More bones climb out of the ground, and it stands higher."
+accent = Color(0.62352943, 0.8784314, 0.7529412, 1)
+identity = ExtResource("1_ah13u")
+health_points = 94
+intro_seconds = 2.2
+defeat_seconds = 2.6
+body_size = Vector2(96, 120)
+body_center = Vector2(0, -60)
+hurt_size = Vector2(112, 128)
+hurt_center = Vector2(0, -64)
+weight = 12.0
+strings = Array[int]([2, 3, 3])
+opening_seconds = 2.3

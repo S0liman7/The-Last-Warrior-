@@ -38,6 +38,8 @@ func recovery_time(name: String) -> float:
 func parryable(name: String) -> bool:
 	return name in ["combo","dash_cut","iaido","flame_combo","flurry","desperation","guard"]
 
+func heavy(name: String) -> bool: return name in ["iaido","desperation"]
+
 func attack_sound(name: String) -> String:
 	return {"combo":"katana_1","dash_cut":"dash","guard":"parry_whiff","iaido":"iaido","flame_combo":"fire_burst","fire_wave":"fire_burst",
 		"collapse":"crumble","flurry":"katana_3","debris":"crumble","desperation":"kanji_slash"}[name]
@@ -199,4 +201,4 @@ func on_death() -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"combo":["close"],"dash_cut":["reach"],"guard":["close","counter"],"iaido":["reach"],"flame_combo":["close","area"],"fire_wave":["area","ranged"],"collapse":["area"],"flurry":["close"],"debris":["area","anti_air"],"desperation":["reach","finisher"]}.get(name,[])
+	return {"combo":["close"],"dash_cut":["reach"],"guard":["close","counter"],"iaido":["reach"],"flame_combo":["close","area"],"fire_wave":["area","ranged","opener"],"collapse":["area","opener"],"flurry":["close"],"debris":["area","anti_air","opener"],"desperation":["reach","finisher"]}.get(name,[])

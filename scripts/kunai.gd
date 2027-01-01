@@ -20,6 +20,9 @@ func _ready() -> void:
 	add_child(hitbox)
 	var hit:=HitData.make(damage,Vector2(signf(motion.x),0),source,false)
 	hit.kind="skill"
+	hit.thrown=true
+	# Mastered in the Trial of the Silent Bell, no guard stops it.
+	hit.sure=Progress.mastered("kunai")
 	hit.knockback=70.0
 	hit.stagger=4.0
 	hitbox.activate(Vector2.ZERO,Vector2(28,12),hit)
@@ -63,10 +66,9 @@ func _sparks() -> void:
 func _draw() -> void:
 	var fade: float=1.0 if stuck_left<0 else clampf(stuck_left/.3,0.0,1.0)
 	if stuck_left<0:
-		draw_line(Vector2(-46,0),Vector2(-10,0),Color(1,1,1,.22),1.0)
-		draw_line(Vector2(-30,0),Vector2(-10,0),Color(1,1,1,.35),2.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(-2,-4),Vector2(11,0),Vector2(-2,4),Vector2(-4,0)]),Color(.08,.08,.11,fade))
-	draw_colored_polygon(PackedVector2Array([Vector2(-1,-2.6),Vector2(9,0),Vector2(-1,0)]),Color(.92,.95,1.0,fade))
-	draw_colored_polygon(PackedVector2Array([Vector2(-1,0),Vector2(9,0),Vector2(-1,2.6)]),Color(.62,.66,.74,fade))
-	draw_line(Vector2(-9,0),Vector2(-3,0),Color(.42,.13,.13,fade),2.0)
-	draw_arc(Vector2(-11,0),2.2,0,TAU,10,Color(.75,.78,.85,fade),1.2)
+		draw_line(Vector2(-50,0),Vector2(-16,0),Color(1,1,1,.22),1.0)
+		draw_line(Vector2(-34,0),Vector2(-16,0),Color(1,1,1,.35),2.0)
+	# The picture has its own cell for every direction; the node itself is turned.
+	draw_set_transform(Vector2.ZERO,-rotation)
+	BlowArt.aimed(self,"kunai",motion,Vector2.ZERO,0,Color(1,1,1,fade))
+	draw_set_transform(Vector2.ZERO)

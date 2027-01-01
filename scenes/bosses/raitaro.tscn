@@ -1,0 +1,10 @@
+[gd_scene load_steps=5 format=3]
+[ext_resource type="PackedScene" path="res://scenes/bosses/samurai_boss.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/bosses/raitaro.gd" id="2"]
+[ext_resource type="Resource" path="res://bosses/raitaro.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/bosses/raitaro_visual.gd" id="4"]
+[node name="Raitaro" instance=ExtResource("1")]
+script = ExtResource("2")
+profile = ExtResource("3")
+[node name="Visual" parent="."]
+script = ExtResource("4")

@@ -45,7 +45,7 @@ func _rise() -> void:
 	p.consume_jump()
 	p.air_rises=0
 	p.katana.activate(Vector2(cut.hitbox_offset.x*p.facing,cut.hitbox_offset.y),cut.hitbox_size,p.make_cut_hit(cut))
-	p.effects.slash(p.global_position+Vector2(0,-12),p.facing,cut)
+	p.effects.swing(p.facing,cut)
 	p.jumped.emit()
 
 func exit() -> void:

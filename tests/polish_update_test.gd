@@ -125,9 +125,9 @@ func run() -> void:
 	game.interact(terminal if is_instance_valid(terminal) else game.room.checkpoint_near(p.position))
 	check(p.health.current==p.health.maximum and not bits("note").is_empty(),"Resting at a shrine still restores health")
 
-	await fixture("bamboo_grove",Vector2(2800,600))
+	await fixture("bamboo_grove",Vector2(3060,600))
 	await frames(4)
-	check(progress.checkpoint_room=="bamboo_grove" and progress.checkpoint_position==Vector2(2800,600),"The grove's shrine, deep in the room, becomes the retry point when reached")
+	check(progress.checkpoint_room=="bamboo_grove" and progress.checkpoint_position==Vector2(3060,600),"The grove's second shrine, deep in the room, becomes the retry point when reached")
 
 	# --- Relaxed route --------------------------------------------------------------------
 	await fixture("drowned_fields",Vector2(600,600))
@@ -192,7 +192,7 @@ func run() -> void:
 	skitter.queue_free()
 	p.health.immune_left=0
 	p.health.damage(1,Vector2(-1,0))
-	check(game.ui.tint.hit>0 and not bits("spark").is_empty(),"Taking damage flushes the screen edge and scatters sparks")
+	check(game.ui.tint.hit>0 and not bits("ink").is_empty(),"Taking damage darkens the screen edge and bursts ink")
 	p.health.current=1
 	await frames(3)
 	check(game.ui.tint.low and game.ui.stamp_art.hp==1,"The last health seal turns on the low-health pulse")
@@ -228,7 +228,7 @@ func run() -> void:
 		game._on_command("retry")
 		await frames(60)
 		if attempt<2: check(game.ui.toast_label.text.contains("Back at the shrine"),"Ordinary retries keep the ordinary message, loss "+str(attempt+1))
-	check(game.ui.toast_label.text.contains("relaxed route"),"The third loss in one room mentions the relaxed route once")
+	check(game.ui.toast_label.text.contains("Traveller's path"),"The third loss in one room mentions the gentler path once")
 	progress.set_flag("kagemaru_defeated")
 
 	# --- Controller input through real joypad events --------------------------------------
@@ -336,7 +336,7 @@ func run() -> void:
 	check(not progress.settings.fullscreen,"F11 toggles it back")
 	game._on_command("pause");game._on_command("settings_pause")
 	var toggles: Array=game.ui.overlay.find_children("*","CheckButton",true,false)
-	check(toggles.size()==4 and overlay_text("Fullscreen") and overlay_text("Screen flashes") and overlay_text("Relaxed route"),"Settings offers shake, flashes, fullscreen and the relaxed route")
+	check(toggles.size()==4 and overlay_text("Freeze on blows") and overlay_text("Fullscreen") and overlay_text("Screen flashes") and overlay_text("Path:  Ronin"),"Settings offers shake, freeze, flashes, fullscreen and the path")
 	check(get_root().gui_get_focus_owner()!=null and get_root().gui_get_focus_owner().text=="Back","Settings opens with Back focused")
 	game.resume()
 	progress.settings.fullscreen=true;progress.settings.assist=true

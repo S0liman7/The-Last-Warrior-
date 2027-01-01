@@ -32,6 +32,8 @@ func recovery_time(name: String) -> float:
 func parryable(name: String) -> bool:
 	return name in ["grab","emerge"]
 
+func heavy(name: String) -> bool: return name=="grab"
+
 func attack_sound(name: String) -> String:
 	return {"spit":"projectile","submerge":"water_splash","emerge":"water_surge","grab":"pounce","geyser":"water_surge"}[name]
 
@@ -137,7 +139,7 @@ func abort_encounter() -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"spit":["ranged"],"submerge":["reach"],"grab":["close","counter"],"geyser":["area"]}.get(name,[])
+	return {"spit":["ranged"],"submerge":["reach"],"grab":["close","counter"],"geyser":["area","opener"]}.get(name,[])
 
 ## Attacks that follow another at once.
 func chains() -> Dictionary:

@@ -1,21 +1,24 @@
 extends SceneTree
-## Original pixel art for "The Old Ronin" and his two unlockable looks, drawn from a small puppet
+## Original pixel art for "The Old Ronin" and his three unlockable looks, drawn from a small puppet
 ## rig. Each look is a CharacterIdentity (res://identity/ronin*.tres): its six key colours
 ## (kimono, hair, navy, crimson, skin, steel) and outline give every colour used here, shades
 ## included, so a look is a palette swap plus a few art options (beard, eye colour).
 ## Pass 1 writes one PNG strip per animation and look (the Old Ronin to res://art/ronin/, the
 ## others to the folder of their frames_path):
 ##   godot --headless --path . --script res://tools/generate_ronin.gd
+## (add  -- --only=attack_1,attack_1_run  to draw just those).
 ## Then run an import (godot --headless --path . --editor --import) and pass 2, which builds
-## each look's SpriteFrames resource, with two notes for the game stored as metadata: where the
-## scarf is tied in every frame ("scarf") and how far a gait cycle travels ("strides"):
+## each look's SpriteFrames resource, with three notes for the game stored as metadata: where the
+## scarf is tied in every frame ("scarf"), how far a gait cycle travels ("strides"), and where both
+## feet are in the cuts made from a stand ("feet"):
 ##   godot --headless --path . --script res://tools/generate_ronin.gd -- --frames
+## Add --look=ronin_dawn after the "--" to draw or build only one of them.
 ## Final art can replace the PNGs directly, keeping the frame size and counts in art/ronin/README.md.
 const Canvas:=preload("res://tools/pixel_canvas.gd")
 const FRAME:=Vector2i(128,96)
 ## The feet sit at this pixel inside every frame.
 const ORIGIN:=Vector2(64,91)
-const LOOKS: Array[String]=["ronin","ronin_young","ronin_shadow"]
+var LOOKS: Array[String]=["ronin","ronin_young","ronin_shadow","ronin_dawn"]
 ## name, frame count, frames per second, loops. A name ending in _sheathed without a pose of its
 ## own takes the pose of the plain name with the blade put away. The walk, the run and everything
 ## in the air are not played at their speed here: the game picks those frames from the ground
@@ -27,6 +30,8 @@ const ANIMATIONS: Array=[
 	["jump",5,12.0,false],["fall",6,14.0,true],["land",5,28.0,false],["land_hard",10,21.0,false],
 	["dash",5,30.0,false],["wall_slide",4,10.0,true],
 	["attack_1",10,36.0,false],["attack_2",10,36.0,false],["attack_3",12,32.0,false],["attack_air",9,32.0,false],
+	# The first two cuts on the run: grids of 10 moments of the cut by 16 steps of the stride.
+	["attack_1_run",160,36.0,false],["attack_2_run",160,36.0,false],["draw_cut_run",160,36.0,false],
 	["heavy_charge",6,12.0,true],["heavy_attack",12,28.0,false],
 	["parry",7,20.0,false],["hurt",5,20.0,false],["death",13,16.0,false],
 	# The skills. The game picks the frames of the falling cut and the slam from what he is doing.
@@ -46,12 +51,20 @@ const ANIMATIONS: Array=[
 ## slides: one full cycle covers 2 * reach / stance pixels of ground.
 const RUN: Dictionary={"reach":14.5,"stance":.27}
 const WALK: Dictionary={"reach":13.5,"stance":.58}
+## The cuts made on the run are sheets, not strips: a row for every moment of the cut, and in it a
+## column for every step of the stride. The game chooses both (frame = row * RUN_STEPS + column).
+const RUN_STEPS: int=16
+const ON_THE_RUN: Array[String]=["attack_1_run","attack_2_run","draw_cut_run"]
+## The cuts made from a stand, whose footwork is noted for the game.
+const FOOTWORK: Array[String]=["attack_1","attack_2","attack_3","draw_cut"]
 ## Every colour of the look being drawn, derived from its key colours by colours_for().
 var C: Dictionary={}
 ## Art options of the look being drawn.
 var beard: bool=true
 
 func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--look="): LOOKS=[arg.trim_prefix("--look=")]
 	(_build_frames if OS.get_cmdline_user_args().has("--frames") else _draw_all).call_deferred()
 
 ## A key colour made darker or lighter (value) and more or less saturated, keeping its hue.
@@ -90,8 +103,19 @@ func _look(id: String):
 func _folder(look) -> String:
 	return String(look.frames_path).get_base_dir()+"/"
 
+## Frames side by side in a file: all of them in a strip, one stride in a sheet of a running cut.
+func _columns(name: String,count: int) -> int:
+	return RUN_STEPS if ON_THE_RUN.has(name) else count
+
+## Where frame i stands in its file (px).
+func _cell(i: int,columns: int) -> Vector2i:
+	return Vector2i(i%columns,i/columns)*FRAME
+
 func _draw_all() -> void:
 	var total: int=0
+	var only: PackedStringArray=[]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="): only=arg.trim_prefix("--only=").split(",")
 	for id in LOOKS:
 		var look=_look(id)
 		if look==null: continue
@@ -102,7 +126,9 @@ func _draw_all() -> void:
 		for spec: Array in ANIMATIONS:
 			var name: String=spec[0]
 			var count: int=spec[1]
-			var strip:=Image.create(FRAME.x*count,FRAME.y,false,Image.FORMAT_RGBA8)
+			if not only.is_empty() and not only.has(name): continue
+			var columns: int=_columns(name,count)
+			var strip:=Image.create(FRAME.x*columns,FRAME.y*(count/columns),false,Image.FORMAT_RGBA8)
 			strip.fill(Color(0,0,0,0))
 			for i in count:
 				var canvas=Canvas.new(FRAME.x,FRAME.y)
@@ -110,11 +136,11 @@ func _draw_all() -> void:
 				var pose: Dictionary=pose_for(name,i,float(i)/count)
 				draw_ronin(canvas,pose)
 				if pose.has("smear"): canvas.behind(smear(pose))
-				strip.blit_rect(canvas.img,Rect2i(Vector2i.ZERO,FRAME),Vector2i(i*FRAME.x,0))
+				strip.blit_rect(canvas.img,Rect2i(Vector2i.ZERO,FRAME),_cell(i,columns))
 				total+=1
 			var error: int=strip.save_png(folder+"ronin_"+name+".png")
 			if error!=OK: push_error("Could not save "+folder+name)
-	print("RONIN: drew ",total," frames in ",ANIMATIONS.size()," strips for ",LOOKS.size()," looks")
+	print("RONIN: drew ",total," frames in ",ANIMATIONS.size() if only.is_empty() else only.size()," strips for ",LOOKS.size()," looks")
 	quit()
 
 func _build_frames() -> void:
@@ -126,8 +152,10 @@ func _build_frames() -> void:
 		var frames:=SpriteFrames.new()
 		frames.remove_animation("default")
 		var knots: Dictionary={}
+		var feet: Dictionary={}
 		for spec: Array in ANIMATIONS:
 			var name: String=spec[0]
+			var columns: int=_columns(name,spec[1])
 			var texture: Texture2D=load(folder+"ronin_"+name+".png")
 			if texture==null:
 				push_error("Import the PNG strips before building frames: "+folder+name)
@@ -139,12 +167,18 @@ func _build_frames() -> void:
 			for i in int(spec[1]):
 				var atlas:=AtlasTexture.new()
 				atlas.atlas=texture
-				atlas.region=Rect2(i*FRAME.x,0,FRAME.x,FRAME.y)
+				atlas.region=Rect2(_cell(i,columns),FRAME)
 				frames.add_frame(name,atlas)
 			var ties:=PackedVector2Array()
-			for i in int(spec[1]): ties.append(scarf_knot(pose_for(name,i,float(i)/int(spec[1]))))
+			var soles:=PackedVector2Array()
+			for i in int(spec[1]):
+				var pose: Dictionary=pose_for(name,i,float(i)/int(spec[1]))
+				ties.append(scarf_knot(pose))
+				soles.append_array([pose.f_foot,pose.b_foot])
 			knots[name]=ties
+			if FOOTWORK.has(name): feet[name]=soles
 		frames.set_meta("scarf",knots)
+		frames.set_meta("feet",feet)
 		frames.set_meta("strides",{"run":stride_length(RUN),"walk":stride_length(WALK)})
 		var error: int=ResourceSaver.save(frames,look.frames_path)
 		if error==OK: built+=1
@@ -737,7 +771,37 @@ func _strike(keys: Array,i: int) -> Dictionary:
 	if k.get("smear",false): p.smear={"hand":keys[i-1].hand,"angle":keys[i-1].angle}
 	return p
 
+## How far the lunge of a cut has carried his body when frame i shows (px), exactly as the Attack
+## state moves him: `braking` is how hard it stops him afterwards (px/s²).
+func _travel(cut: KatanaCut,i: int,fps: float,braking: float) -> float:
+	var at: float=0.0
+	var speed: float=0.0
+	for tick in range(1,int((i+.5)/fps*60.0)+1):
+		var now: float=tick/60.0
+		if now>=cut.anticipation and now<cut.anticipation+cut.lunge_time: speed=cut.lunge_speed
+		else: speed=move_toward(speed,0.0,braking/60.0)
+		at+=speed/60.0
+	return at
+
+## The steps of a cut made from a stand, a list for each foot with an entry for every frame (the last
+## one stays). A number is a spot on the ground, measured from where he will stand in the end: that
+## foot is planted and slips back under him as the lunge carries him on, so it never slides. A point
+## is a foot in the air, measured from his body.
+func _footwork(p: Dictionary,cut: String,i: int,fps: float,braking: float,front: Array,back: Array) -> Dictionary:
+	var data: KatanaCut=load("res://data/katana/%s.tres" % cut)
+	var ahead: float=_travel(data,999,fps,braking)-_travel(data,i,fps,braking)
+	for foot: Array in [["f_foot",front],["b_foot",back]]:
+		var step=foot[1][mini(i,foot[1].size()-1)]
+		p[foot[0]]=step if step is Vector2 else Vector2(step+ahead,0)
+	return p
+
 func pose_attack_1(i: int,_t: float) -> Dictionary:
+	# He steps into the cut: the front foot lands with the blow, the rear one is drawn up after it.
+	return _footwork(_attack_1(i),"cut_1",i,36.0,2300.0,
+		[-15.0,Vector2(12,-3),Vector2(14,-4),Vector2(16.5,-2.5),8.6],
+		[-30.0,-30.0,-30.0,-30.0,Vector2(-15.5,-3),Vector2(-11,-2.5),-7.4])
+
+func _attack_1(i: int) -> Dictionary:
 	return _strike([
 		{"hand":Vector2(-3,-42),"angle":-2.75,"crouch":2.2,"lean":-.1,"hip_x":-1.6,"twist":-2.6,"f_foot":Vector2(6,0),"f_pitch":.25,"b_foot":Vector2(-9,0),"sway":-.6,"b_hand":Vector2(6,-34)},
 		{"hand":Vector2(1,-46),"angle":-2.2,"crouch":1.4,"lean":-.02,"hip_x":.4,"twist":-1.8,"f_foot":Vector2(10,-2),"f_pitch":-.2,"b_foot":Vector2(-9,0),"b_pitch":.2,"sway":-1.0,"b_hand":Vector2(4,-34)},
@@ -751,6 +815,11 @@ func pose_attack_1(i: int,_t: float) -> Dictionary:
 		{"hand":Vector2(9.6,-24.4),"angle":.8,"crouch":1.8,"lean":.07,"twist":.7,"f_foot":Vector2(8.6,0),"b_foot":Vector2(-7.4,0),"sway":-.8,"b_hand":Vector2(-3.4,-26.6)}],i)
 
 func pose_attack_2(i: int,_t: float) -> Dictionary:
+	return _footwork(_attack_2(i),"cut_2",i,36.0,2300.0,
+		[-15.4,Vector2(12.5,-2.5),Vector2(14.5,-4),Vector2(16,-2.5),8.6],
+		[-33.4,-33.4,-33.4,-33.4,Vector2(-15.5,-3),Vector2(-11,-2.5),-7.4])
+
+func _attack_2(i: int) -> Dictionary:
 	return _strike([
 		{"hand":Vector2(-4,-23),"angle":2.55,"crouch":5.0,"lean":.2,"hip_x":-1.4,"twist":-2.6,"f_foot":Vector2(10,0),"b_foot":Vector2(-9,0),"sway":.8,"b_hand":Vector2(6,-28)},
 		{"hand":Vector2(-1,-22),"angle":2.1,"crouch":5.6,"lean":.22,"hip_x":.4,"twist":-1.8,"f_foot":Vector2(11,0),"b_foot":Vector2(-9,0),"b_pitch":.3,"sway":.2,"b_hand":Vector2(4,-28)},
@@ -764,6 +833,13 @@ func pose_attack_2(i: int,_t: float) -> Dictionary:
 		{"hand":Vector2(10.4,-27.5),"angle":.5,"crouch":1.6,"lean":.05,"twist":.7,"f_foot":Vector2(8.6,0),"b_foot":Vector2(-7.4,0),"sway":-.6,"b_hand":Vector2(-3.6,-26.6)}],i)
 
 func pose_attack_3(i: int,_t: float) -> Dictionary:
+	# The heavy one: he leaps into it, stamps both feet down with the blow and stays planted there.
+	# Then the rear foot is drawn up, and the front one back.
+	return _footwork(_attack_3(i),"cut_3",i,32.0,12000.0,
+		[Vector2(8,-2),Vector2(9.5,-5),Vector2(12.5,-6.5),Vector2(17,-5),Vector2(19.5,-2.5),18.0,18.0,18.0,18.0,18.0,Vector2(14,-2.5),9.0],
+		[Vector2(-8,-1.5),Vector2(-8.5,-3),Vector2(-9.5,-4),Vector2(-12,-4),Vector2(-14,-2.5),-14.0,-14.0,-14.0,-14.0,Vector2(-11,-2.5),-7.6])
+
+func _attack_3(i: int) -> Dictionary:
 	return _strike([
 		{"hand":Vector2(3,-46),"angle":-1.75,"two_hand":true,"crouch":1.0,"lean":-.05,"hip_x":-.6,"twist":-1.0,"f_foot":Vector2(7,0),"b_foot":Vector2(-8,0),"sway":-.6,"lift":-1.0},
 		{"hand":Vector2(0,-51),"angle":-2.3,"two_hand":true,"crouch":-1.0,"lean":-.14,"hip_x":-1.6,"twist":-1.6,"f_foot":Vector2(7,-3),"f_pitch":.2,"b_foot":Vector2(-8,0),"b_pitch":.35,"sway":-1.0,"lift":-1.6,"beard":Vector2(0,1)},
@@ -777,6 +853,56 @@ func pose_attack_3(i: int,_t: float) -> Dictionary:
 		{"hand":Vector2(15,-21),"angle":1.04,"two_hand":true,"crouch":5.6,"lean":.28,"hip_x":2.6,"twist":1.2,"f_foot":Vector2(15,0),"b_foot":Vector2(-11,0),"b_pitch":.45,"sway":.4,"lift":-.4},
 		{"hand":Vector2(12.6,-22.8),"angle":.94,"crouch":3.6,"lean":.17,"hip_x":1.2,"twist":1.0,"f_foot":Vector2(12,0),"b_foot":Vector2(-9,0),"b_pitch":.2,"sway":-.6,"b_hand":Vector2(0,-25)},
 		{"hand":Vector2(10,-24.2),"angle":.82,"crouch":2.0,"lean":.08,"twist":.7,"f_foot":Vector2(9,0),"b_foot":Vector2(-7.6,0),"sway":-.8,"b_hand":Vector2(-3,-26.4)}],i)
+
+# The same cuts on the run --------------------------------------------------------------------------
+## The last rows of each sheet. Running, the blade does not come to guard in front of him: it goes back
+## to trail behind, where the run carries it. ("blade" below 1: on its way round it points toward us.)
+const TRAILING: Dictionary={
+	"attack_1":[
+		{"hand":Vector2(12.5,-22.5),"angle":1.3,"blade":.74,"crouch":3.2,"lean":.16,"hip_x":1.6,"twist":1.2,"sway":.4,"b_hand":Vector2(-3,-28)},
+		{"hand":Vector2(5,-21),"angle":1.9,"blade":.62,"crouch":2.6,"lean":.12,"hip_x":.8,"twist":-.2,"sway":-.4,"b_hand":Vector2(4,-31)},
+		{"hand":Vector2(-2.5,-22.5),"angle":2.36,"blade":.84,"crouch":2.2,"lean":.1,"hip_x":.4,"twist":-1.2,"sway":-.8,"b_hand":Vector2(7,-33)}],
+	"attack_2":[
+		{"hand":Vector2(8,-47),"angle":-2.2,"crouch":1.4,"lean":-.02,"hip_x":.8,"twist":.8,"sway":1.0,"b_hand":Vector2(-4,-29)},
+		{"hand":Vector2(1.5,-40),"angle":-2.85,"crouch":1.8,"lean":.04,"hip_x":.6,"twist":-.4,"sway":.2,"b_hand":Vector2(3,-31)},
+		{"hand":Vector2(-3.5,-30),"angle":-3.32,"crouch":2.0,"lean":.08,"hip_x":.4,"twist":-1.2,"sway":-.6,"b_hand":Vector2(7,-33)}],
+	"draw_cut":[
+		{"hand":Vector2(8.5,-47),"angle":-2.2,"crouch":1.4,"lean":0.0,"hip_x":.8,"twist":.8,"sway":1.0,"b_hand":Vector2(-4,-29)},
+		{"hand":Vector2(1.5,-40),"angle":-2.85,"crouch":1.8,"lean":.04,"hip_x":.6,"twist":-.4,"sway":.2,"b_hand":Vector2(3,-31)},
+		{"hand":Vector2(-3.5,-30),"angle":-3.32,"crouch":2.0,"lean":.08,"hip_x":.4,"twist":-1.2,"sway":-.6,"b_hand":Vector2(7,-33)}]}
+
+## Frame i of a cut on the run: the blade, the arms and the shoulders of the cut, carried by the legs,
+## the bounce and the forward lean of the run.
+func _on_the_run(cut: String,i: int) -> Dictionary:
+	var row: int=i/RUN_STEPS
+	var t: float=float(i%RUN_STEPS)/RUN_STEPS
+	var last: Array=TRAILING[cut]
+	var turning: int=10-last.size()
+	var p: Dictionary=call("pose_"+cut,row,0.0) if row<turning else _strike(last,row-turning)
+	var run: Dictionary=pose_run(0,t)
+	var hip: Vector2=hip_of(p)
+	var lean: float=p.lean
+	p.hip_x=run.hip_x+p.hip_x*.4
+	p.crouch=run.crouch+maxf(0.0,p.crouch-2.0)*.35
+	p.lean=p.lean*.75+.16
+	for hand: String in ["f_hand","b_hand"]: p[hand]=_carried(p[hand],hip,lean,p)
+	if p.has("smear"): p.smear.hand=_carried(p.smear.hand,hip,lean,p)
+	# Swinging round low, the blade never dips into the ground.
+	if row>=turning and sin(p.sword_angle)>0.0: p.blade=clampf(((.4-p.f_hand.y)/sin(p.sword_angle)-3.5)/34.0,.3,p.blade)
+	# The wind of the run in his hair and beard, on top of the swing.
+	p.sway=p.sway*.6+run.sway*.8
+	p.lift=p.lift*.5+run.lift
+	p.beard=p.beard*.5+run.beard
+	p.saya=run.saya
+	return _legs(p,t,RUN,1.0)
+
+## A hand after the hips and the lean have moved from `hip` and `lean` to those of p.
+func _carried(at: Vector2,hip: Vector2,lean: float,p: Dictionary) -> Vector2:
+	return hip_of(p)+(at-hip).rotated(p.lean-lean)
+
+func pose_attack_1_run(i: int,_t: float) -> Dictionary: return _on_the_run("attack_1",i)
+func pose_attack_2_run(i: int,_t: float) -> Dictionary: return _on_the_run("attack_2",i)
+func pose_draw_cut_run(i: int,_t: float) -> Dictionary: return _on_the_run("draw_cut",i)
 
 func pose_attack_air(i: int,_t: float) -> Dictionary:
 	# The same blade with nothing under his feet: the legs tuck and trail behind the turn.
@@ -966,6 +1092,11 @@ func _sheathed(p: Dictionary) -> Dictionary:
 ## The first cut from the scabbard: the hand on the hilt, the blade leaving the saya low and
 ## forward, then one rising cut. Same frame count and timing as attack_1.
 func pose_draw_cut(i: int,_t: float) -> Dictionary:
+	return _footwork(_draw_cut(i),"cut_1",i,36.0,2300.0,
+		[-12.0,Vector2(13,-2.5),Vector2(15,-4),Vector2(16.5,-2.5),8.6],
+		[-31.0,-31.0,-31.0,-31.0,Vector2(-15.5,-3),Vector2(-11,-2.5),-7.4])
+
+func _draw_cut(i: int) -> Dictionary:
 	if i==0:
 		var p: Dictionary=base({"sword":"sheathed","crouch":4.6,"lean":.16,"hip_x":-1.0,"twist":-2.2,"f_foot":Vector2(10,0),"b_foot":Vector2(-9,0),"b_pitch":.2,"sway":.4,"out":2.0})
 		p.f_hand=at_hip(p,Vector2(12.6,-7.2))

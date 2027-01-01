@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Omamori" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/omamori.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Rooted Bamboo"
+text = "Nothing your blade strikes can push you back: no body, no guard, no wall."
+cloth = Color(0.3098, 0.5412, 0.2275, 1)
+recoil = 0.0

@@ -6,11 +6,13 @@
 script = ExtResource("1")
 id = "komainu"
 display_name = "Stone Komainu"
-health_points = 4
+health_points = 7
 awareness = 420.0
-warning_seconds = 0.55
-recovery_seconds = 1.15
+warning_seconds = 0.5
+recovery_seconds = 1.05
 patrol_speed = 0.0
+patience = 2
 body_size = Vector2(46,38)
 body_center = Vector2(0,-19)
 accent = Color(0.88,0.28,0.23,1)
+weight = 3.0

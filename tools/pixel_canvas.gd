@@ -9,6 +9,8 @@ var h: int
 var origin:=Vector2.ZERO
 ## Turns everything drawn around a pivot (a forward roll); 0 draws upright.
 var turn: float=0.0
+## Everything is painted this much wider and taller.
+var stretch:=Vector2.ONE
 var pivot:=Vector2.ZERO
 
 func _init(width: int,height: int) -> void:
@@ -19,6 +21,7 @@ func _init(width: int,height: int) -> void:
 
 ## Where a local point lands on the canvas.
 func place(v: Vector2) -> Vector2:
+	v*=stretch
 	return origin+(v if turn==0.0 else pivot+(v-pivot).rotated(turn))
 
 func put(x: int,y: int,c: Color) -> void:

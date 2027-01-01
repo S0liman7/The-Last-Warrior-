@@ -1,7 +1,28 @@
 extends Node2D
-## Parallax backdrop for the five regions, drawn in flat pixel-art shapes: a banded sky, a sun
-## or moon, then far, middle and near silhouette layers that scroll at different speeds, with
-## mist and distant ambient life between them. `scroll` is the camera centre in room space.
+## What lies behind the road, by land: a dithered sky with a sun or moon and passing clouds, then
+## painted layers from the mountains on the horizon to the trees beside the road, each scrolling at
+## its own speed (art/land/, painted by tools/generate_landscape_art.gd). What lives or burns is
+## drawn on top of them every frame: birds, fireflies, lanterns, mist, flames, embers, snow.
+## `scroll` is the camera centre in room space.
+const ART: Dictionary={
+	"sky":preload("res://art/land/sky.png"),"glow":preload("res://art/land/glow.png"),"moon":preload("res://art/land/moon.png"),"flame":preload("res://art/land/flame.png"),"mist":preload("res://art/land/mist.png"),
+	"bamboo_clouds":preload("res://art/land/bamboo_clouds.png"),"bamboo_far":preload("res://art/land/bamboo_far.png"),"bamboo_hills":preload("res://art/land/bamboo_hills.png"),
+	"bamboo_grove":preload("res://art/land/bamboo_grove.png"),"bamboo_near":preload("res://art/land/bamboo_near.png"),
+	"temple_clouds":preload("res://art/land/temple_clouds.png"),"temple_far":preload("res://art/land/temple_far.png"),"temple_ridge":preload("res://art/land/temple_ridge.png"),
+	"temple_halls":preload("res://art/land/temple_halls.png"),"temple_near":preload("res://art/land/temple_near.png"),
+	"swamp_clouds":preload("res://art/land/swamp_clouds.png"),"swamp_far":preload("res://art/land/swamp_far.png"),
+	"swamp_village":preload("res://art/land/swamp_village.png"),"swamp_near":preload("res://art/land/swamp_near.png"),
+	"snow_clouds":preload("res://art/land/snow_clouds.png"),"snow_peaks":preload("res://art/land/snow_peaks.png"),"snow_range":preload("res://art/land/snow_range.png"),
+	"snow_forest":preload("res://art/land/snow_forest.png"),"snow_near":preload("res://art/land/snow_near.png"),
+	"castle_smoke":preload("res://art/land/castle_smoke.png"),"castle_keep":preload("res://art/land/castle_keep.png"),"castle_town":preload("res://art/land/castle_town.png"),
+	"castle_ruins":preload("res://art/land/castle_ruins.png"),"castle_near":preload("res://art/land/castle_near.png"),
+	"dawn_clouds":preload("res://art/land/dawn_clouds.png"),"dawn_far":preload("res://art/land/dawn_far.png"),"dawn_hills":preload("res://art/land/dawn_hills.png"),"dawn_near":preload("res://art/land/dawn_near.png"),
+	"hall_dojo":preload("res://art/land/hall_dojo.png"),"hall_burnt":preload("res://art/land/hall_burnt.png")}
+## One dot of a painted picture is this many pixels.
+const DOT: float=2.0
+const SCREEN:=Vector2(1280,720)
+const FLAMES: int=8
+const FLAME:=Vector2(24,36)
 var scroll:=Vector2.ZERO
 var region: int=0
 var time: float=0
@@ -16,6 +37,7 @@ var batch:=DrawBatch.new(self)
 
 func _ready() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
 
 func _process(delta: float) -> void:
 	time+=delta
@@ -38,9 +60,15 @@ func _draw() -> void:
 
 ## Everything the layer shows, collected into one batch.
 func _paint() -> void:
-	var p: Dictionary=RoninWorld.region(region)
+	var p: Dictionary=RoninWorld.palette_of(region,view_kind)
+	if NightSky.COLOURS.has(view_kind):
+		NightSky.paint(self,view_kind,p)
+		return
 	if view_kind=="dawn":
 		_dawn(p)
+		return
+	if view_kind=="mirror":
+		_mirror_night()
 		return
 	_sky(p.sky_top,p.sky_bottom)
 	if view_kind=="interior":
@@ -54,62 +82,152 @@ func _paint() -> void:
 		_: _castle(p)
 	if dim>0: batch.rect(Rect2(0,0,1280,720),Color(.02,.02,.05,dim))
 
+## Where the moon behind the mirror stands on the screen (the lake reflects it: MirrorLake).
+static func mirror_moon(camera_x: float) -> float: return 806.0-camera_x*.03
+const MIRROR_HORIZON: float=478.0
+
+## Behind the mirror it has been the same night for years: a moon too large for its sky, and far out
+## on the water the castle gate through which the ronin once walked away, open as he left it.
+func _mirror_night() -> void:
+	var p: Dictionary=RoninWorld.MIRROR
+	_sky(p.sky_top,p.sky_bottom)
+	for i in 90:
+		var star:=Vector2(fposmod(_hash(i)*1400-scroll.x*.01,1290),_hash(i+71)*430)
+		batch.rect(Rect2((star/2).round()*2,Vector2(2,2)),Color(.85,.9,1,(.2+.35*(.5+.5*sin(time*.8+i*2.1)))*(1.0 if i%5==0 else .55)))
+	var line: float=roundf(MIRROR_HORIZON+_py(.12))
+	var moon:=Vector2(mirror_moon(scroll.x),line-150)
+	_glow(moon,430,Color(.62,.70,1,.62))
+	_piece("mirror_moon",moon-Vector2(160,160))
+	_layer("mirror_hills",.03,MIRROR_HORIZON-120,Color(0,0,0,0),0.0,Color.WHITE,.12)
+	# The far water, down to the edge of the lake he stands on.
+	batch.rect(Rect2(0,line,1280,720-line),Color("0b0f1e"))
+	for k in 6: batch.rect(Rect2(0,line+2+k*3,1280,2),Color(.42,.5,.74,.16-.024*k))
+	for k in 8:
+		var half: float=roundf((150-k*8)*(.75+.25*sin(time*.9+k*1.7))/2)*2
+		batch.rect(Rect2(roundf((moon.x-half+sin(time*.7+k*2.0)*5)/2)*2,line+4+k*4,half*2,2),Color(.86,.9,1,.36-.03*k))
+	# The gate: the light of its fire never stands still.
+	var gate:=Vector2(330-scroll.x*.05,line)
+	_glow(gate+Vector2(0,-40),150,Color(1,.36,.14,.34+.05*sin(time*1.3)+.04*sin(time*3.7)))
+	_piece("mirror_gate",gate-Vector2(260,176))
+	_glow(gate+Vector2(2,-26),58,Color(1,.6,.26,.45+.14*sin(time*5.3)+.1*sin(time*8.1+1.0)))
+	for k in 7: batch.rect(Rect2(roundf((gate.x-20+k+sin(time*1.1+k*1.4)*5)/2)*2,line+4+k*5,44-k*4,2),Color(1,.5,.22,.42-.04*k))
+	batch.rect(Rect2(0,line,1280,2),Color(.8,.87,1,.34))
+	# A torii in the water, straight before the moon.
+	var at:=Vector2(roundf(moon.x+64-scroll.x*.02),line+16)
+	_piece("mirror_torii",at-Vector2(96,156))
+	for k in 2: batch.rect(Rect2(at.x-62+k*100-4*sin(time*.9+k),at.y+1,24+8*sin(time*.9+k),2),Color(.8,.87,1,.35))
+	for k in 3: _mist(line-14+k*14,12,4+k*2,Color(p.fog,.05))
+
+## A single painted picture, its upper left corner at `at`.
+func _piece(id: String,at: Vector2) -> void:
+	_flush()
+	var picture: Texture2D=_picture(id)
+	draw_texture_rect(picture,Rect2(at.round(),picture.get_size()*DOT),false)
+
+## A sky in two colours that mix dot by dot from the top to the bottom.
 func _sky(top: Color,bottom: Color) -> void:
-	# Twelve flat bands instead of a smooth gradient: a pixel-art sky.
-	for band in 12:
-		var t: float=band/11.0
-		batch.rect(Rect2(0,band*60,1280,61),top.lerp(bottom,t))
+	batch.rect(Rect2(Vector2.ZERO,SCREEN),top)
+	_flush()
+	draw_texture_rect_region(ART.sky,Rect2(Vector2.ZERO,SCREEN),Rect2(Vector2.ZERO,SCREEN/DOT),bottom)
 
-func _ridge(base_y: float,height: float,factor: float,colour: Color,frequency: float,seed_offset: int) -> void:
-	# A mountain ridge from the left edge to the right edge of the screen, filled down to the bottom.
-	var line:=PackedVector2Array()
-	var shift: float=scroll.x*factor
-	for x in range(0,1300,20):
-		var wx: float=x+shift
-		var y: float=base_y+_py(factor*.5)-height*(.55+.3*sin(wx*frequency+seed_offset)+.15*sin(wx*frequency*2.7+seed_offset*1.3))
-		line.append(Vector2(x,round(y/2)*2))
-	batch.under(line,720,colour)
+## The shapes collected so far must be on the canvas before a picture is laid over them.
+func _flush() -> void: batch.draw(get_canvas_item())
 
-## The ground a far row of houses or trees stands on, filled down to the bottom of the screen, so
-## that they never hang in the air where a pit or a tall cliff opens the view below them.
-func _bank(base_y: float,factor: float,colour: Color) -> void:
-	var line:=PackedVector2Array()
-	for x in range(0,1300,20): line.append(Vector2(x,round((base_y+4.0*sin((x+scroll.x*factor)*.013+seed_value))/2)*2))
-	batch.under(line,720,colour)
+## The column of a painted layer at the left edge of the screen. `centre` names the column that stands
+## in the middle of the screen when the camera stands in the middle of an arena (an arena is composed
+## like a stage); without it the seed of the room decides.
+const ARENA_MIDDLE: float=950.0
 
-func _bamboo_stalk(x: float,top: float,width: float,colour: Color,node: Color) -> void:
-	batch.rect(Rect2(x,top,width,720-top),colour)
-	batch.rect(Rect2(x,top,max(1.0,width*.25),720-top),colour.lightened(.12))
-	var y: float=top+20
-	while y<720:
-		batch.rect(Rect2(x-1,y,width+2,2),node)
-		y+=46+fposmod(x*.37,24)
+func _column(factor: float,drift: float,centre: float) -> float:
+	if centre<0: return roundf(scroll.x*factor+time*drift)/DOT+seed_value*31.0
+	return centre-SCREEN.x*.5/DOT+roundf((scroll.x-ARENA_MIDDLE)*factor+time*drift)/DOT
 
-func _leaves(at: Vector2,colour: Color,count: int,size_value: float) -> void:
-	for k in count:
-		var angle: float=-2.4+k*.55+sin(time*.8+at.x*.01)*.08
-		var tip: Vector2=at+Vector2.from_angle(angle)*size_value
-		batch.poly(PackedVector2Array([at,tip+Vector2(0,-2),tip+Vector2(2,2)]),colour)
+func _picture(id: String) -> Texture2D: return ART[id] if ART.has(id) else NightSky.ART[id]
+
+## A painted layer across the whole screen. `top` is where it begins at the usual height of the road
+## (px), `factor` how fast it scrolls; below it everything is filled with `fill`. `drift` moves it by
+## itself (px a second: clouds), `follow` is its share of the camera's up and down.
+func _layer(id: String,factor: float,top: float,fill: Color=Color(0,0,0,0),drift: float=0.0,colour: Color=Color.WHITE,follow: float=-1.0,centre: float=-1.0) -> void:
+	_flush()
+	var picture: Texture2D=_picture(id)
+	var high: float=picture.get_height()*DOT
+	var y: float=roundf(top+_py(factor*.7 if follow<0 else follow))
+	if y<SCREEN.y and y+high>0:
+		draw_texture_rect_region(picture,Rect2(0,y,SCREEN.x,high),Rect2(_column(factor,drift,centre),0,SCREEN.x/DOT,high/DOT),colour)
+	if fill.a>0 and y+high<SCREEN.y: batch.rect(Rect2(0,maxf(0.0,y+high),SCREEN.x,SCREEN.y-maxf(0.0,y+high)),fill)
+
+## A painted layer that is rooted at its foot and bends in the wind: its head moves by up to `sway`
+## pixels, one gust after the other from left to right.
+func _bending(id: String,factor: float,top: float,sway: float,colour: Color=Color.WHITE,centre: float=-1.0) -> void:
+	_flush()
+	var picture: Texture2D=_picture(id)
+	var size: Vector2=picture.get_size()
+	var y: float=roundf(top+_py(factor*.7))
+	var from: float=_column(factor,0.0,centre)
+	var points:=PackedVector2Array()
+	var uvs:=PackedVector2Array()
+	var colours:=PackedColorArray()
+	var triangles:=PackedInt32Array()
+	for k in 42:
+		var x: float=-32.0+k*32.0
+		var gust: float=sin(time*1.25-(x+scroll.x*factor)*.0052)
+		var bend: float=sway*(.55*gust+.3*sin(time*2.3-(x+scroll.x*factor)*.013)+.35)
+		points.append(Vector2(x+bend,y))
+		points.append(Vector2(x,y+size.y*DOT))
+		uvs.append(Vector2((from+x/DOT)/size.x,0))
+		uvs.append(Vector2((from+x/DOT)/size.x,1))
+		for q in 2: colours.append(colour)
+		if k>0: triangles.append_array(PackedInt32Array([k*2-2,k*2,k*2-1,k*2-1,k*2,k*2+1]))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),triangles,points,colours,uvs,PackedInt32Array(),PackedFloat32Array(),picture.get_rid())
+
+## A soft light round a sun, a moon or a lamp.
+func _glow(at: Vector2,radius: float,colour: Color) -> void:
+	_flush()
+	draw_texture_rect(ART.glow,Rect2((at-Vector2.ONE*radius).round(),Vector2.ONE*radius*2.0),false,colour)
+
+func _moon(at: Vector2,size_value: float=1.0,colour: Color=Color.WHITE) -> void:
+	_flush()
+	var size: Vector2=ART.moon.get_size()*DOT*size_value
+	draw_texture_rect(ART.moon,Rect2((at-size*.5).round(),size),false,colour)
+
+## A burning flame, its foot at `at`. `phase` keeps neighbours from burning in step.
+func _flame(at: Vector2,size_value: float,phase: float,colour: Color=Color.WHITE) -> void:
+	_flush()
+	var frame: int=int(time*12.0+phase*FLAMES)%FLAMES
+	var size: Vector2=FLAME*DOT*size_value
+	draw_texture_rect_region(ART.flame,Rect2((at-Vector2(size.x*.5,size.y)).round(),size),Rect2(frame*FLAME.x,0,FLAME.x,FLAME.y),colour)
+
+## Where on the screen a place in a painted layer is: its dot (x, y), as often as the layer repeats.
+func _in_layer(id: String,factor: float,top: float,dot: Vector2,follow: float=-1.0,centre: float=-1.0) -> Array[Vector2]:
+	var wide: float=_picture(id).get_width()*DOT
+	var x: float=fposmod((dot.x-_column(factor,0.0,centre))*DOT,wide)
+	var y: float=roundf(top+_py(factor*.7 if follow<0 else follow))+dot.y*DOT
+	var places: Array[Vector2]=[]
+	while x>-120.0: x-=wide
+	while x<SCREEN.x+120.0:
+		if x>-120.0: places.append(Vector2(x,y))
+		x+=wide
+	return places
+
+## Wisps of mist that drift across the screen, their middle at `y`.
+func _mist(y: float,high: float,speed: float,colour: Color) -> void:
+	_flush()
+	for k in 3:
+		var size:=Vector2(760.0+k*180.0,high*(2.0+k*.5))
+		var x: float=fposmod(k*690.0+time*speed*(1.0+k*.2)-scroll.x*.1,SCREEN.x+size.x)-size.x
+		draw_texture_rect(ART.mist,Rect2(Vector2(x,y-size.y*.5+(k-1)*high*.4).round(),size),false,Color(colour,minf(1.0,colour.a*2.6)))
 
 func _bamboo(p: Dictionary) -> void:
-	# A pale sun behind mist.
+	# A pale sun behind mist, and rays that fall between the stalks.
 	var sun:=Vector2(980-scroll.x*.02,150+_py(.02))
-	for ring in 4: batch.circle(sun,70-ring*14,Color(p.accent,.06+ring*.05))
-	batch.circle(sun,26,Color("fff6cf"))
-	_ridge(470,170,.04,p.far.lerp(p.fog,.35),.004,seed_value)
-	_ridge(520,120,.08,p.far,.007,seed_value+3)
-	# Middle grove.
-	for i in 26:
-		var x: float=_px(i*61+_hash(i)*40,.18,1586,40)
-		var top: float=120+_hash(i+9)*160+_py(.12)
-		_bamboo_stalk(x,top,7,p.mid,p.mid.darkened(.25))
-		if i%2==0: _leaves(Vector2(x+3,top+30+_hash(i)*60),p.mid.lightened(.1),5,18)
-	# Mist band drifting between the layers.
-	for k in 3:
-		var y: float=430+k*38+_py(.1)
-		var drift: float=fposmod(time*(8+k*3)-scroll.x*.1,1280)
-		batch.rect(Rect2(drift-1280,y,1280,22),Color(p.fog,.10))
-		batch.rect(Rect2(drift,y,1280,22),Color(p.fog,.10))
+	_glow(sun,210,Color(p.accent,.55))
+	batch.circle(sun,30,Color("fff6cf"))
+	_layer("bamboo_clouds",.012,70,Color(0,0,0,0),3.0,Color(1,1,1,.75))
+	_layer("bamboo_far",.04,150,Color("b7d8b3"))
+	_layer("bamboo_hills",.09,372,Color("2c5d46"))
+	for k in 3: _mist(430+k*38+_py(.1),20,8+k*3,Color(p.fog,.12))
+	_layer("bamboo_grove",.18,0,Color("234f3c"),0.0,Color.WHITE,0.0)
+	_mist(520+_py(.14),26,11,Color(p.fog,.10))
 	# Fireflies.
 	for i in 22:
 		var x: float=_px(i*97,.25,1400,60)+sin(time*.7+i)*14
@@ -117,66 +235,31 @@ func _bamboo(p: Dictionary) -> void:
 		var glow: float=.5+.5*sin(time*3+i*2.1)
 		batch.rect(Rect2(x,y,2,2),Color(p.accent,.35+.6*glow))
 		if glow>.85: batch.rect(Rect2(x-1,y-1,4,4),Color(p.accent,.18))
-	# Near stalks.
-	for i in 9:
-		var x: float=_px(i*173+_hash(i+40)*60,.38,1557,60)
-		var top: float=-20+_hash(i+11)*90
-		_bamboo_stalk(x,top,14,p.near,p.near.darkened(.3))
-		_leaves(Vector2(x+7,top+60+_hash(i)*100),p.near.lightened(.08),6,26)
-
-func _torii(at: Vector2,scale_value: float,colour: Color) -> void:
-	var s: float=scale_value
-	batch.rect(Rect2(at+Vector2(-30,-62)*s,Vector2(6,62)*s),colour)
-	batch.rect(Rect2(at+Vector2(24,-62)*s,Vector2(6,62)*s),colour)
-	batch.rect(Rect2(at+Vector2(-38,-66)*s,Vector2(76,6)*s),colour)
-	batch.rect(Rect2(at+Vector2(-32,-54)*s,Vector2(64,4)*s),colour)
-	batch.poly(PackedVector2Array([at+Vector2(-44,-66)*s,at+Vector2(44,-66)*s,at+Vector2(38,-72)*s,at+Vector2(-38,-72)*s]),colour)
-
-func _roof(at: Vector2,width: float,colour: Color) -> void:
-	# A temple roof: curved eaves as a stepped polygon.
-	var w: float=width
-	batch.poly(PackedVector2Array([at+Vector2(-w*.5,0),at+Vector2(-w*.42,-6),at+Vector2(-w*.25,-20),at+Vector2(w*.25,-20),at+Vector2(w*.42,-6),at+Vector2(w*.5,0),at+Vector2(w*.5,4),at+Vector2(-w*.5,4)]),colour)
-
-func _pagoda(at: Vector2,scale_value: float,colour: Color,light: Color) -> void:
-	for tier in 4:
-		var w: float=(90-tier*14)*scale_value
-		var y: float=at.y-tier*34*scale_value
-		batch.rect(Rect2(at.x-w*.3,y-24*scale_value,w*.6,24*scale_value),colour)
-		_roof(Vector2(at.x,y-24*scale_value),w,colour)
-		batch.rect(Rect2(at.x-3,y-16*scale_value,6,6),Color(light,.5))
-	batch.rect(Rect2(at.x-2,at.y-4*34*scale_value-40*scale_value,4,40*scale_value),colour)
+	_layer("bamboo_near",.38,0,Color("12291e"),0.0,Color.WHITE,0.0)
 
 func _temple(p: Dictionary) -> void:
-	var sun:=Vector2(760-scroll.x*.02,420+_py(.03))
-	for ring in 5: batch.circle(sun,150-ring*24,Color(p.accent,.05+ring*.04))
-	batch.circle(sun,62,Color("ffc27a"))
-	_ridge(430,240,.03,p.far.lerp(p.sky_bottom,.25),.003,seed_value)
-	_pagoda(Vector2(_px(1150,.03,2200,200),300+_py(.03)),.7,p.far.darkened(.2),p.accent)
-	_ridge(520,140,.07,p.far,.006,seed_value+7)
+	var sun:=Vector2(760-scroll.x*.02,410+_py(.03))
+	_glow(sun,330,Color(p.accent,.75))
+	batch.circle(sun,58,Color("ffc27a"))
+	batch.circle(sun,46,Color("ffe0a4"))
+	_layer("temple_clouds",.014,86,Color(0,0,0,0),4.0)
+	_layer("temple_far",.03,190,Color("b98494"))
 	# Birds crossing the dusk.
-	for i in 5:
-		var x: float=fposmod(i*260+time*30,1500)-110
-		var y: float=150+i*24+sin(time*2+i)*6
+	for i in 7:
+		var x: float=fposmod(i*230+time*(26+i%3*5),1500)-110
+		var y: float=130+i*26+sin(time*2+i)*6
 		var flap: float=2.2+1.6*sin(time*8+i)
-		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x+6,y-flap),Vector2(x+8,y),Vector2(x+12,y-flap),Vector2(x+16,y),Vector2(x+8,y+2)]),Color(p.near,.7))
-	# Middle: temple halls and a torii.
-	for i in 6:
-		var x: float=_px(i*320+_hash(i)*80,.16,1920,160)
-		var base: float=560+_py(.12)
-		batch.rect(Rect2(x-70,base-60,140,160),p.mid)
-		_roof(Vector2(x,base-60),190,p.mid.darkened(.15))
-		for k in 3: batch.rect(Rect2(x-50+k*36,base-40,18,24),Color(p.accent,.35))
-		if i%3==1: _torii(Vector2(x+170,base+30),1.3,p.trim.darkened(.35))
-	_bank(586+_py(.12),.16,p.mid.darkened(.14))
-	# Near pines.
-	for i in 6:
-		var x: float=_px(i*290+_hash(i+5)*90,.34,1740,120)
-		var base: float=620+_py(.25)
-		batch.rect(Rect2(x-5,base-174,10,894-base),p.near)
-		for tier in 4:
-			var w: float=90-tier*16
-			var y: float=base-60-tier*34
-			batch.poly(PackedVector2Array([Vector2(x-w*.5,y),Vector2(x+w*.5,y),Vector2(x+w*.3,y-18),Vector2(x-w*.3,y-18)]),p.near.lightened(.04))
+		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x+6,y-flap),Vector2(x+8,y),Vector2(x+12,y-flap),Vector2(x+16,y),Vector2(x+8,y+2)]),Color(p.near,.75))
+	_layer("temple_ridge",.08,330,Color("3a2a48"))
+	_mist(520+_py(.08),18,7,Color(p.fog,.10))
+	_layer("temple_halls",.17,366,Color("4b3653"))
+	for lamp in 2:
+		# Smoke of incense from the two great halls.
+		for at in _in_layer("temple_halls",.17,366,Vector2([110,590][lamp],20)):
+			for k in 7:
+				var t: float=fposmod(time*.10+k/7.0+lamp*.3,1.0)
+				batch.circle(at+Vector2(sin(t*5.0+k)*8+t*26,-t*120),5+t*13,Color(p.fog,.10*(1.0-t)))
+	_layer("temple_near",.34,110,Color("170f20"))
 
 func _swamp(p: Dictionary) -> void:
 	for i in 70:
@@ -184,38 +267,29 @@ func _swamp(p: Dictionary) -> void:
 		var y: float=_hash(i+70)*360
 		var twinkle: float=.4+.6*absf(sin(time*1.5+i))
 		batch.rect(Rect2(x,y,1 if i%4 else 2,1 if i%4 else 2),Color(1,1,1,.25+.5*twinkle))
-	var moon:=Vector2(260-scroll.x*.015,140+_py(.02))
-	for ring in 4: batch.circle(moon,80-ring*14,Color("cfd8ff",.04+ring*.03))
-	batch.circle(moon,40,Color("e8ecff"))
-	batch.circle(moon+Vector2(-12,-8),7,Color("cdd3ee"))
-	batch.circle(moon+Vector2(14,10),5,Color("cdd3ee"))
-	_ridge(520,90,.04,p.far,.005,seed_value)
-	# Far village: houses with warm windows.
-	for i in 12:
-		var x: float=_px(i*140+_hash(i)*30,.07,1680,80)
-		var base: float=560+_py(.06)
-		batch.rect(Rect2(x,base-40,70,80),p.far.darkened(.2))
-		_roof(Vector2(x+35,base-40),96,p.far.darkened(.3))
-		if _hash(i+3)>.3: batch.rect(Rect2(x+16,base-28,10,10),Color(p.accent,.55+.2*sin(time*2+i)))
+	var moon:=Vector2(900-scroll.x*.015,130+_py(.02))
+	_glow(moon,190,Color("cfd8ff",.5))
+	_moon(moon)
+	_layer("swamp_clouds",.012,60,Color(0,0,0,0),3.0,Color(1,1,1,.8))
+	_layer("swamp_far",.05,330,Color("0b1128"))
+	# The path of the moon on the far water.
+	var shore: float=330+172+_py(.035)
+	for k in 12:
+		var half: float=(46-k*2)*(.7+.3*sin(time*1.1+k*1.9))
+		batch.rect(Rect2(moon.x-half+sin(time*.8+k*2.3)*6,shore+4+k*7,half*2,2),Color(.81,.85,1,.30-.02*k))
 	# Distant lanterns rising into the night.
-	for i in 14:
+	for i in 18:
 		var x: float=_px(i*113,.1,1580,80)+sin(time*.5+i)*12
 		var y: float=fposmod(600-time*(10+_hash(i)*8)-i*67,620)
-		batch.rect(Rect2(x,y,4,5),Color(p.accent,.8))
-		batch.circle(Vector2(x+2,y+2),7,Color(p.accent,.12))
-	# Stilt houses in the middle distance.
-	for i in 5:
-		var x: float=_px(i*360+_hash(i+8)*100,.2,1800,160)
-		var base: float=600+_py(.16)
-		for leg in 4: batch.rect(Rect2(x-50+leg*32,base-10,4,90),p.mid)
-		batch.rect(Rect2(x-60,base-70,120,62),p.mid)
-		_roof(Vector2(x,base-70),160,p.mid.darkened(.2))
-		batch.rect(Rect2(x-12,base-50,22,18),Color(p.accent,.45))
-	for k in 4:
-		var y: float=470+k*45+_py(.12)
-		var drift: float=fposmod(time*(6+k*2)-scroll.x*.12,1280)
-		batch.rect(Rect2(drift-1280,y,1280,26),Color(p.fog,.09))
-		batch.rect(Rect2(drift,y,1280,26),Color(p.fog,.09))
+		batch.circle(Vector2(x+2,y+3),9,Color(p.accent,.10))
+		batch.rect(Rect2(x,y,5,6),Color(p.accent,.85))
+		batch.rect(Rect2(x+1,y+3,3,2),Color("ffe6b0"))
+	_layer("swamp_village",.18,352,Color("0b1128"))
+	for lamp: Vector2 in [Vector2(84,83),Vector2(322,80),Vector2(646,80),Vector2(900,81)]:
+		# Warm light in front of the houses; it breathes like a fire.
+		for at in _in_layer("swamp_village",.18,352,lamp): _glow(at,58+4*sin(time*2.1+lamp.x),Color(p.accent,.22+.05*sin(time*3.0+lamp.x)))
+	for k in 4: _mist(470+k*45+_py(.12),24,6+k*2,Color(p.fog,.08))
+	_layer("swamp_near",.32,130,Color("050917"))
 	# Near reeds.
 	for i in 40:
 		var x: float=_px(i*37+_hash(i)*20,.36,1480,60)
@@ -225,28 +299,15 @@ func _swamp(p: Dictionary) -> void:
 
 func _snow(p: Dictionary) -> void:
 	var sun:=Vector2(900-scroll.x*.02,130+_py(.02))
-	batch.circle(sun,46,Color(1,1,1,.25))
-	batch.circle(sun,30,Color(1,1,1,.35))
-	# Snow-capped peaks, lit from the left, with their feet behind the first ridge.
-	for i in 8:
-		var x: float=_px(i*230+_hash(i)*60,.03,1840,240)
-		var y: float=170+_hash(i+5)*90+_py(.015)
-		var foot: float=250.0
-		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x,y+foot),Vector2(x-foot,y+foot)]),p.far.darkened(.05))
-		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x+foot,y+foot),Vector2(x,y+foot)]),p.far.darkened(.14))
-		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x,y+46),Vector2(x-14,y+32),Vector2(x-26,y+44),Vector2(x-42,y+42)]),Color("ffffff"))
-		batch.poly(PackedVector2Array([Vector2(x,y),Vector2(x+42,y+42),Vector2(x+28,y+36),Vector2(x+14,y+50),Vector2(x,y+46)]),Color("e3ebf3"))
-	_ridge(440,230,.03,p.far,.0035,seed_value)
-	_ridge(520,130,.07,p.mid,.006,seed_value+5)
-	# Snowy pine forest.
-	for i in 22:
-		var x: float=_px(i*84+_hash(i)*30,.17,1848,60)
-		var base: float=600+_py(.13)
-		var h: float=90+_hash(i+3)*60
-		batch.poly(PackedVector2Array([Vector2(x-26,base),Vector2(x+26,base),Vector2(x,base-h)]),p.near.lightened(.1))
-		batch.poly(PackedVector2Array([Vector2(x-12,base-h*.55),Vector2(x+12,base-h*.55),Vector2(x,base-h)]),Color("f3f7fb"))
-		batch.rect(Rect2(x-2,base,4,30),p.near)
-	_bank(614+_py(.13),.17,p.mid.lerp(p.fog,.42))
+	_glow(sun,230,Color(1,1,1,.7))
+	batch.circle(sun,30,Color(1,1,1,.8))
+	_layer("snow_clouds",.012,40,Color(0,0,0,0),5.0,Color(1,1,1,.85))
+	_layer("snow_peaks",.03,120,Color("c3d1de"))
+	_mist(400+_py(.03),26,9,Color(p.fog,.22))
+	_layer("snow_range",.07,312,Color("b0bfce"))
+	_mist(500+_py(.08),24,13,Color(p.fog,.22))
+	_layer("snow_forest",.16,398,Color("c6d5e4"))
+	_layer("snow_near",.32,212,Color("8fa3ba"))
 	# Distant snowfall.
 	for i in 60:
 		var x: float=fposmod(i*53-time*20-scroll.x*.2,1300)-10
@@ -256,87 +317,76 @@ func _snow(p: Dictionary) -> void:
 		var y: float=480+k*50+_py(.1)
 		batch.rect(Rect2(0,y,1280,30),Color(p.fog,.12))
 
+## Fires in the castle's layers: dots in the picture, and how large they burn.
+const KEEP_FIRES: Array=[[Vector2(526,14),1.1],[Vector2(541,10),1.5],[Vector2(555,14),1.0],[Vector2(506,53),.8],[Vector2(574,53),.9],[Vector2(494,83),.7],[Vector2(590,112),.9],[Vector2(470,142),.8],[Vector2(372,146),.8],[Vector2(653,134),1.0]]
+const TOWN_FIRES: Array=[Vector2(96,42),Vector2(214,58),Vector2(330,48),Vector2(468,60),Vector2(596,46),Vector2(742,59),Vector2(866,50),Vector2(984,58)]
+
 func _castle(p: Dictionary) -> void:
-	# The burning keep on its hill, glowing windows, flames and smoke.
-	var keep_x: float=_px(1000,.025,2600,400)
-	var base: float=520+_py(.03)
-	_ridge(560,120,.03,p.far.darkened(.2),.004,seed_value)
-	for tier in 5:
-		var w: float=260-tier*40
-		var y: float=base-tier*52
-		batch.rect(Rect2(keep_x-w*.35,y-40,w*.7,44),p.far)
-		_roof(Vector2(keep_x,y-40),w,p.far.darkened(.25))
-		for k in 3: batch.rect(Rect2(keep_x-w*.22+k*w*.18,y-30,10,12),Color(p.accent,.5+.3*sin(time*4+tier+k)))
-	for k in 7:
-		var flame_x: float=keep_x-80+k*26
-		var h: float=40+20*sin(time*5+k*1.3)
-		batch.poly(PackedVector2Array([Vector2(flame_x-12,base-250),Vector2(flame_x,base-250-h),Vector2(flame_x+12,base-250)]),Color(p.accent,.75))
-	# Smoke columns drifting up and right.
-	for k in 4:
-		for puff in 8:
-			var t: float=fposmod(time*.12+puff/8.0+k*.21,1.0)
-			var at:=Vector2(keep_x-60+k*40+t*160,base-260-t*420)
-			batch.circle(at,18+t*30,Color(.12,.06,.05,.22*(1-t)))
-	# Burning town between.
-	for i in 8:
-		var x: float=_px(i*240+_hash(i)*70,.15,1920,140)
-		var b: float=600+_py(.12)
-		batch.rect(Rect2(x-60,b-60,120,130),p.mid)
-		_roof(Vector2(x,b-60),160,p.mid.darkened(.25))
-		if _hash(i+2)>.4:
-			for k in 3:
-				var h: float=24+14*sin(time*6+i+k)
-				batch.poly(PackedVector2Array([Vector2(x-40+k*30,b-78),Vector2(x-30+k*30,b-78-h),Vector2(x-20+k*30,b-78)]),Color(p.accent,.85))
-	_bank(640+_py(.12),.15,p.mid.darkened(.3))
+	# The fire below lights the clouds of smoke.
+	_glow(Vector2(640-scroll.x*.025,560),620,Color(p.accent,.34+.03*sin(time*1.7)))
+	_layer("castle_smoke",.010,-10,Color(0,0,0,0),9.0,Color(1,1,1,.92))
+	_layer("castle_keep",.03,60,Color("2c0d0a"))
+	for fire: Array in KEEP_FIRES:
+		for at in _in_layer("castle_keep",.03,60,fire[0]):
+			_glow(at+Vector2(0,-20),70*fire[1],Color(p.accent,.28+.06*sin(time*5.0+fire[0].x)))
+			_flame(at,fire[1],fire[0].x*.13)
+			# Smoke that the wind takes to the right.
+			for puff in 6:
+				var t: float=fposmod(time*.10+puff/6.0+fire[0].x*.037,1.0)
+				batch.circle(at+Vector2(t*150,-40-t*300),12+t*34,Color(.10,.04,.03,.20*(1-t)))
+	_layer("castle_town",.09,372,Color("2a0e0a"))
+	for k in TOWN_FIRES.size():
+		for at in _in_layer("castle_town",.09,372,TOWN_FIRES[k]): _flame(at,.7+.1*(k%4),k*.31)
+	_layer("castle_ruins",.17,352,Color("1a0906"))
+	for x: float in [38,250,430,592,744,936]:
+		for at in _in_layer("castle_ruins",.17,352,Vector2(x,128)): _flame(at,.8+fposmod(x,3.0)*.2,x*.17)
 	# Rising embers far off.
 	for i in 40:
 		var x: float=fposmod(i*71+sin(time+i)*20-scroll.x*.2,1300)-10
 		var y: float=fposmod(720-time*(40+_hash(i)*30)-i*37,740)
 		batch.rect(Rect2(x,y,2,2),Color(p.edge,.7))
-	# Near: charred fence posts and a war banner.
-	for i in 7:
-		var x: float=_px(i*230+_hash(i+9)*60,.34,1610,80)
-		batch.rect(Rect2(x,520+_py(.25),12,260),p.near)
-		batch.rect(Rect2(x-30,560+_py(.25),72,8),p.near)
-		if i%3==0:
-			batch.rect(Rect2(x+14,420+_py(.25),4,160),p.near)
-			batch.poly(PackedVector2Array([Vector2(x+18,424+_py(.25)),Vector2(x+56,428+_py(.25)+sin(time*3+i)*3),Vector2(x+56,500+_py(.25)),Vector2(x+18,496+_py(.25))]),Color("5a1410"))
+	_layer("castle_near",.34,250,Color("170807"))
 
+## Inside: a dojo with paper screens, or a hall of the burning keep. The painted wall repeats
+## upwards too: a tall room has as many storeys as it needs.
 func _interior(p: Dictionary) -> void:
-	# A wooden hall: posts, beams and paper screens; a burning keep glows through the cracks.
 	var burning: bool=region==4
-	var wall: Color=Color("3b2a1e") if not burning else Color("2a1612")
-	batch.rect(Rect2(0,0,1280,720),wall)
-	for i in 8:
-		var x: float=_px(i*200,.4,1600,100)
-		batch.rect(Rect2(x,0,22,720),wall.darkened(.35))
-		if not burning:
-			for k in 3:
-				for j in 4:
-					batch.rect(Rect2(x+34+k*52,180+j*70,46,62),Color("e9dfc6"))
-					batch.rect(Rect2(x+34+k*52,180+j*70,46,2),Color("8a6a3c"))
-		else:
-			var glow: float=.5+.5*sin(time*3+i)
-			batch.rect(Rect2(x+40,140,120,400),Color(p.accent,.10+.08*glow))
-	for k in 3:
-		batch.rect(Rect2(0,90+k*180+_py(.3),1280,14),wall.darkened(.45))
+	_flush()
+	var from:=Vector2(roundf(scroll.x*.4)/DOT+seed_value*31.0,roundf((scroll.y-450.0)*.3)/DOT)
+	draw_texture_rect_region(ART.hall_burnt if burning else ART.hall_dojo,Rect2(Vector2.ZERO,SCREEN),Rect2(from,SCREEN/DOT))
 	if not burning:
-		batch.rect(Rect2(0,0,1280,60),Color("2a1d14"))
-	else:
-		for i in 30:
-			var x: float=fposmod(i*53-scroll.x*.3,1300)
-			var y: float=fposmod(720-time*(50+_hash(i)*30)-i*41,740)
-			batch.rect(Rect2(x,y,2,2),Color(p.edge,.7))
+		# The light of the morning lies on the wall; dust turns in it.
+		for i in 26:
+			var x: float=fposmod(_hash(i)*1400+sin(time*.3+i)*30-scroll.x*.45,1300)-10
+			var y: float=fposmod(_hash(i+31)*700-time*(3+_hash(i+7)*5),720)
+			batch.rect(Rect2(x,y,2,2),Color(1,.95,.8,.18+.14*sin(time*1.3+i*2.0)))
+		return
+	# The fire behind the walls breathes, and embers fly.
+	batch.rect(Rect2(Vector2.ZERO,SCREEN),Color(p.accent,.05+.03*sin(time*2.3)))
+	for i in 44:
+		var x: float=fposmod(i*53-scroll.x*.45+sin(time*1.4+i)*16,1300)
+		var y: float=fposmod(720-time*(50+_hash(i)*30)-i*41,740)
+		batch.rect(Rect2(x,y,2,2) if i%5 else Rect2(x,y,3,3),Color(p.edge,.75))
 
-func _dawn(p: Dictionary) -> void:
+func _dawn(_p: Dictionary) -> void:
 	# The fire is out: a rose-gold sunrise over quiet hills.
 	_sky(Color("3f3a6b"),Color("ffb38a"))
-	var sun:=Vector2(700-scroll.x*.02,470+_py(.02)-lit*40)
-	for ring in 6: batch.circle(sun,190-ring*28,Color("ffd9a0",.05+ring*.03))
-	batch.circle(sun,64,Color("fff0c8"))
-	_ridge(520,140,.04,Color("7a5a7e"),.004,seed_value)
-	_ridge(590,90,.09,Color("4f3b58"),.007,seed_value+4)
-	for i in 30:
-		var x: float=fposmod(i*61+time*25-scroll.x*.2,1320)-20
+	var sun:=Vector2(700-scroll.x*.02,440+_py(.02)-lit*40)
+	_glow(sun,420,Color("ffd9a0",.9))
+	batch.circle(sun,62,Color("fff0c8"))
+	_layer("dawn_clouds",.014,70,Color(0,0,0,0),4.0)
+	_layer("dawn_far",.03,190,Color("dba4a4"))
+	_layer("dawn_hills",.09,344,Color("49365a"))
+	_mist(520+_py(.08),20,6,Color(1,.86,.8,.12))
+	# Cranes fly home.
+	for i in 5:
+		var x: float=fposmod(1400-time*34-i*46,1700)-200
+		var y: float=170+absf(i-2)*16+sin(time*.8)*8
+		var flap: float=5.0*sin(time*4.5+i*.4)
+		batch.poly(PackedVector2Array([Vector2(x-2,y),Vector2(x+8,y-flap-2),Vector2(x+12,y+1)]),Color(1,.96,.94,.9))
+		batch.rect(Rect2(x-9,y,24,2),Color(1,.96,.94,.9))
+	_layer("dawn_near",.32,116,Color("22182e"))
+	for i in 40:
+		var x: float=fposmod(i*61+time*25+sin(time+i)*14-scroll.x*.3,1320)-20
 		var y: float=fposmod(i*47+time*(18+_hash(i)*10),740)-10
-		batch.rect(Rect2(x,y,3,2),Color("ffc6d9",.8))
+		batch.rect(Rect2(x,y,4,2) if int(time*3.0+i)%2 else Rect2(x,y,2,4),Color("ffc6d9",.85))

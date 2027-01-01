@@ -4,6 +4,8 @@ extends PlayerState
 @export var sink_speed: float=88.0
 ## How fast the umbrella catches a fall (px/s²).
 @export var catch_rate: float=3400.0
+## How fast rising air takes hold of it.
+@export var lift_rate: float=1500.0
 
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
@@ -14,8 +16,10 @@ func enter(_previous: String,_data: Dictionary) -> void:
 func physics_update(delta: float) -> void:
 	var p=player
 	p.run(delta)
-	# Still rising, he slows down as usual; falling, the umbrella holds him.
-	if p.velocity.y>sink_speed: p.velocity.y=move_toward(p.velocity.y,sink_speed,catch_rate*delta)
+	# In a column of rising air it carries him up. Otherwise: still rising, he slows down as usual;
+	# falling, the umbrella holds him.
+	if p.updraft>0: p.velocity.y=move_toward(p.velocity.y,-p.updraft,(catch_rate if p.velocity.y>0 else lift_rate)*delta)
+	elif p.velocity.y>sink_speed: p.velocity.y=move_toward(p.velocity.y,sink_speed,catch_rate*delta)
 	else: p.velocity.y=minf(sink_speed,p.velocity.y+p.pull()*delta)
 	if p.can_ground_jump():
 		machine.change("Jump")

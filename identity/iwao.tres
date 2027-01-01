@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_gpax8"]
+
+[resource]
+script = ExtResource("1_gpax8")
+id = "iwao"
+display_name = "Iwao"
+palette = PackedColorArray(0.93333334, 0.9490196, 0.9647059, 1, 0.6627451, 0.72156864, 0.78431374, 1, 0.41960785, 0.2901961, 0.32941177, 1, 0.76862746, 0.22352941, 0.18039216, 1, 0.62352943, 0.84705883, 0.9411765, 1, 0.30588236, 0.21176471, 0.2509804, 1)
+palette_names = PackedStringArray("fur", "fur_shade", "face", "rope", "ice", "palm")
+outline = Color(0.047058824, 0.07058824, 0.10980392, 1)
+signature = Color(0.56078434, 0.8156863, 0.9411765, 1)
+slash = Color(0.76862746, 0.9254902, 1, 1)
+spark = Color(0.9411765, 0.9843137, 1, 1)
+vfx = Color(0.8745098, 0.93333334, 0.98039216, 1)
+afterimage = Color(0.65882355, 0.84705883, 0.9411765, 1)
+dissolve_edge = Color(0.8745098, 0.9647059, 1, 1)
+phase_signatures = PackedColorArray()
+frame_style = "stone"
+card_band = Color(0.03137255, 0.07058824, 0.1254902, 1)
+card_name = Color(0.9647059, 0.9843137, 1, 1)
+card_stroke = Color(0.43529412, 0.65882355, 0.8, 1)
+card_title = Color(0.84705883, 0.9254902, 0.972549, 1)
+intro_pose = "chest"
+taunt = "stamp"
+taunt_seconds = 1.2
+fighting_style = "A white ape with a quarry rope around his waist: three blows of his fists, boulders, a leap that cracks the ice, and a roar that shakes the icicles down."

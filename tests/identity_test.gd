@@ -4,10 +4,13 @@ extends SceneTree
 ## pose, taunt); the shared character shader (white flash, dissolve on death, light from the
 ## top-left); afterimages; the Old Ronin's sheathed stance, crimson arcs and perfect-parry petals;
 ## his unlockable looks in the pause menu; and each guardian's own effects. Test mode: no setting
-## or save is written.
+## or save is written. (BOT_ONLY=parade checks only the ten of the night parade, BOT_ONLY=road the others.)
 const GUARDIANS: Array=[["kagemaru_arena","kagemaru"],["tetsu_arena","tetsu_oni"],["chochin_arena","chochin"],["yukiko_arena","yukiko"],["kurogane_arena","kurogane"]]
 const MINIS: Array=[["spider_nest","jorogumo"],["tengu_perch","karasu_tengu"],["kappa_pool","kappa"],["weasel_den","kamaitachi"],["wheel_yard","wanyudo"]]
-const ALL: Array=["ronin","ronin_young","ronin_shadow","kagemaru","tetsu_oni","chochin","yukiko","kurogane","jorogumo","karasu_tengu","kappa","kamaitachi","wanyudo"]
+const PARADE: Array=[["kettle_hollow","bunbuku"],["fox_shrine","okon"],["thunder_terrace","raitaro"],["centipede_pit","omukade"],["black_shallows","umibozu"],
+	["quiet_inn","oroku"],["ape_quarry","iwao"],["moon_field","mochizuki"],["unburied_field","gashadokuro"],["last_lantern","nurarihyon"]]
+const ALL: Array=["ronin","ronin_young","ronin_shadow","ronin_dawn","kagemaru","tetsu_oni","chochin","yukiko","kurogane","jorogumo","karasu_tengu","kappa","kamaitachi","wanyudo","kage",
+	"bunbuku","okon","raitaro","omukade","umibozu","oroku","iwao","mochizuki","gashadokuro","nurarihyon"]
 var game
 var progress
 var hit_data
@@ -54,17 +57,22 @@ func run() -> void:
 	progress.test_mode=true
 	progress.new_adventure()
 	hit_data=load("res://scripts/components/hit_data.gd")
+	var only: String=OS.get_environment("BOT_ONLY")
 	data_checks()
 	game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await game.begin_session("dojo",Vector2(300,600))
 	for enemy in get_nodes_in_group("enemies"): enemy.queue_free()
 	await frames(2)
-	await ronin_checks()
-	await look_checks()
-	for pair in GUARDIANS: await guardian(pair[0],pair[1])
-	for pair in MINIS: await mini_boss(pair[0],pair[1])
-	await enemy_checks()
+	if only!="parade":
+		await ronin_checks()
+		await look_checks()
+		for pair in GUARDIANS: await guardian(pair[0],pair[1])
+		for pair in MINIS: await mini_boss(pair[0],pair[1])
+		await own_shadow()
+		await enemy_checks()
+	if only!="road":
+		for pair in PARADE: await mini_boss(pair[0],pair[1])
 	progress.in_adventure=false
 	game.show_title()
 	await frames(2)
@@ -88,7 +96,8 @@ func data_checks() -> void:
 		if id.begins_with("ronin"):
 			var frames_res: SpriteFrames=load(look.frames_path)
 			var names: PackedStringArray=frames_res.get_animation_names() if frames_res!=null else PackedStringArray()
-			check(names.size()==51 and names.has("draw_cut") and names.has("run_sheathed") and names.has("idle_sheathed"),id+": its own sprite frames, with the draw cut and the sheathed moves")
+			check(names.size()==54 and names.has("draw_cut") and names.has("run_sheathed") and names.has("idle_sheathed"),id+": its own sprite frames, with the draw cut and the sheathed moves")
+			check(names.has("attack_1_run") and names.has("attack_2_run") and names.has("draw_cut_run") and frames_res.get_meta("feet",{}).has("attack_3"),id+": the first two cuts on the run, and the footwork of the others")
 			var moves: Array=["walk","run_start","turn","stop","edge","edge_back","land_hard"]
 			check(frames_res!=null and moves.all(func(m: String) -> bool: return names.has(m) and names.has(m+"_sheathed")) and names.has("roll_sheathed") and names.has("attack_air") and names.has("habit_sheathed"),id+": the walk, the push-off, the turn, the stop, the ledge, the hard landing, the roll and the air cut")
 			check(frames_res!=null and frames_res.get_meta("scarf",{}).size()==names.size() and frames_res.get_meta("strides",{}).has("run"),id+": every strip notes where the scarf is tied, and the run how much ground it covers")
@@ -101,7 +110,7 @@ func data_checks() -> void:
 	var unique: Array=[]
 	for style in styles:
 		if not unique.has(style): unique.append(style)
-	check(styles.size()==10 and unique.size()==10,"Every boss has its own health-bar frame "+str(styles))
+	check(styles.size()==21 and unique.size()==21,"Every boss has its own health-bar frame "+str(styles))
 	var kurogane=load("res://identity/kurogane.tres")
 	check(kurogane.phase_signatures.size()==3 and kurogane.signature_for_phase(0)!=kurogane.signature_for_phase(1) and kurogane.signature_for_phase(1)!=kurogane.signature_for_phase(2),"Lord Kurogane's colour changes with each phase")
 	var gold: Color=kurogane.signature_for_phase(0)
@@ -111,6 +120,9 @@ func data_checks() -> void:
 	var shadow=load("res://identity/ronin_shadow.tres")
 	check(young.colour("hair").v<.25 and young.colour("kimono").s<.12 and young.colour("kimono").v>.5,"The Young Ronin has black hair and a grey kimono")
 	check(shadow.colour("kimono").v<.25 and shadow.colour("hair").v<.25 and Color(shadow.art_options.get("eye",Color.BLACK)).r>.8,"The Shadow Ronin is all black, with red eyes")
+	var dawn=load("res://identity/ronin_dawn.tres")
+	check(dawn.colour("kimono").v>.85 and dawn.colour("kimono").s<.25 and dawn.signature.r>.8 and dawn.signature.g>.5 and dawn.signature.b<.5,"The Dawn Ronin is white and gold")
+	check(load("res://identity/kage.tres").frames_path==shadow.frames_path,"Kage wears the strips of the Shadow Ronin: he is the ronin's own shadow")
 
 # --- The Old Ronin --------------------------------------------------------------------------------
 func ronin_checks() -> void:
@@ -239,6 +251,13 @@ func look_checks() -> void:
 	game._on_command("skin_next")
 	await frames(2)
 	check(progress.current_skin()=="ronin" and p.visual.identity.id=="ronin","The button cycles back to the Old Ronin")
+	check(_label_with("Dawn Ronin")!=null and not progress.skin_unlocked("ronin_dawn"),"The Dawn Ronin still waits, and the menu gives a hint")
+	progress.set_flag("kage_defeated")
+	for i in 3: game._on_command("skin_next")
+	await frames(2)
+	var dawn=load("res://identity/ronin_dawn.tres")
+	check(progress.current_skin()=="ronin_dawn" and p.visual.identity==dawn and p.visual.sprite_frames.resource_path==dawn.frames_path and p.effects.slash_colour==dawn.slash,"The mirror's gift is worn like the others, with its own strips and slash colour")
+	game._on_command("skin_next")
 	game._on_command("resume")
 	await frames(2)
 	progress.completed=false
@@ -335,7 +354,8 @@ func guardian(room_id: String,id: String) -> void:
 	check(b.taunt_left>0 and b.taunting() and visual.pose=="taunt",id+": when its blow lands it plays its taunt ("+look.taunt+")")
 	game.player.health.restore()
 	game.player.health.immune_left=1000
-	await frames(int(look.taunt_seconds*60)+4)
+	# The freeze of the blow comes first.
+	await frames(int((look.taunt_seconds+game.player.feel.hurt_stop)*60)+4)
 	check(not b.taunting(),id+": the taunt ends")
 	# Slash trails and sparks in its own colour.
 	b.melee(Vector2(50,-30),Vector2(80,50))
@@ -446,6 +466,55 @@ func mini_boss(room_id: String,id: String) -> void:
 	check(visual.dissolve>.3,id+": it dissolves as it falls")
 	await frames(int(b.defeat_seconds()*60*.3)+60)
 
+## Kage: the ronin's own strips, so he moves the way the ronin does.
+func own_shadow() -> void:
+	progress.flags.erase("kage_defeated")
+	progress.activate_checkpoint("mirror_hall",Vector2(230,600))
+	await game.load_room("mirror_hall",Vector2(530,600))
+	game.player.reset_at(Vector2(530,600))
+	game.player.health.immune_left=1000
+	await frames(3)
+	game.resume()
+	await frames(4)
+	var b=game.room.boss
+	var look=b.identity()
+	var visual=b.get_node("Visual")
+	check(b.state=="intro" and visual.sprite.animation==&"idle_sheathed" and visual.sprite.sprite_frames.resource_path==look.frames_path,"Kage stands as the ronin stands, blade in its sheath")
+	check(game.ui.boss_frame.style=="mirror" and game.ui.boss_card.name_colour==look.card_name,"...with his own bar frame and name card")
+	check(visual.edges.size()==3 and visual.edges.all(func(edge: Sprite2D) -> bool: return edge.visible and edge.texture==visual.sprite.sprite_frames.get_frame_texture(visual.sprite.animation,visual.sprite.frame)),"...and an edge of moonlight, so that black stands out from the night")
+	check(await until(func() -> bool: return visual.sprite.animation==&"draw_cut",200),"His hand moves first")
+	await until(func() -> bool: return b.state!="intro",400)
+	# Every move is shown with a strip the ronin has for it.
+	for name: String in b.telegraph_names():
+		neutral(b)
+		b.state="telegraph"
+		b.action=name
+		b.clock=0.0
+		b.begin_telegraph(name)
+		var strips: Dictionary={}
+		for i in 40:
+			strips[String(visual.sprite.animation)]=true
+			if b.state=="recover": break
+			await physics_frame
+		check(strips.keys().all(func(strip: String) -> bool: return visual.sprite.sprite_frames.has_animation(strip)) and strips.has(String(visual.MOVES[name][0])),"%s: warned with the ronin's strip %s" % [name,visual.MOVES[name][0]])
+	neutral(b)
+	b.taunt()
+	await frames(4)
+	check(visual.pose=="taunt" and visual.sprite.animation==&"sheathe","When a blow lands he puts his blade away, slowly")
+	await frames(int(look.taunt_seconds*60)+4)
+	neutral(b)
+	b.health.immune_left=0
+	b.health.damage(1,Vector2(1,0))
+	await frames(2)
+	check(float(visual.sprite.material.get_shader_parameter("flash"))>.5,"A cut flashes him white")
+	b.health.immune_left=0
+	b.health.damage(b.health.current)
+	await frames(int(b.defeat_seconds()*60*.85))
+	check(visual.dissolve>.3 and visual.sprite.animation==&"death" and not visual.edges[0].visible,"He falls as the ronin falls, and dissolves")
+	await until(func() -> bool: return game.ui.mode=="dialog",300)
+	game.resume()
+	await frames(4)
+
 # --- Enemies share the figure rules ---------------------------------------------------------------
 func enemy_checks() -> void:
 	await game.load_room("forest_edge",Vector2(170,600))
@@ -470,5 +539,9 @@ func enemy_checks() -> void:
 	check(far_hidden and visual.visible,"A figure far off-screen is skipped, and drawn again when the ronin comes near")
 	enemy.health.immune_left=0
 	enemy.health.damage(enemy.health.current)
-	await frames(24)
-	check(not is_instance_valid(visual) or visual.dissolve>.2,"A fallen enemy dissolves [dead %s, clock %.2f, dissolve %.2f, kind %s]" % [enemy.health.dead if is_instance_valid(enemy) else true,enemy.clock if is_instance_valid(enemy) else -1.0,visual.dissolve if is_instance_valid(visual) else -1.0,enemy.kind if is_instance_valid(enemy) else "-"])
+	var burning: bool=false
+	for tick in 240:
+		await physics_frame
+		if not is_instance_valid(visual): break
+		burning=burning or visual.dissolve>.2
+	check(burning and not is_instance_valid(enemy),"A fallen enemy lies on the ground, dissolves and is gone")

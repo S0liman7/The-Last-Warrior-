@@ -16,9 +16,15 @@ signal ki_changed(value: float,maximum: float)
 ## A Ki move was pressed without enough Ki; the HUD flashes the bar.
 signal ki_short
 signal parried(at: Vector2)
+## His blade rang on a raised guard or on a wall.
+signal rang(at: Vector2)
+## His cut and an enemy's blade met in the air.
+signal clashed(at: Vector2)
 ## The Earth Breaker struck the ground here; and a breath gave back a health seal.
 signal slammed(at: Vector2)
 signal healed(at: Vector2)
+## A Healing Breath was asked for, but none is left until the next shrine.
+signal breath_short
 
 @export_group("Run")
 @export var move_speed: float=245.0
@@ -90,12 +96,23 @@ signal healed(at: Vector2)
 @export var heal_ki_cost: float=60.0
 @export var slam_ki_cost: float=25.0
 
+@export_group("Omamori")
+## The cords he sets out with, and how many more each guardian he beats gives him. An omamori takes
+## one or more of them (its cost, in data/omamori).
+@export var first_cords: int=3
+@export var cords_per_guardian: int=1
+## Everything the omamori he wears do, added up. He changes them at a shrine (ui/omamori_page.gd).
+var omamori: Omamori:
+	get: return Progress.omamori
+
 @onready var health: CourierHealth=$Health
 @onready var hurtbox: DeliveryHurtbox=$Hurtbox
 @onready var fsm: StateMachine=$StateMachine
 @onready var katana: Hitbox=$Katana
 @onready var visual=$Visual
 @onready var effects=$Effects
+## How blows feel: recoil, crossed blades and wounds, with all their numbers.
+@onready var feel=$CombatFeel
 @onready var camera: Camera2D=$Camera2D
 
 var facing: int=1
@@ -125,20 +142,33 @@ var combo_left: float=0.0
 var combo_next: int=0
 ## Whether the current cut has struck anything yet.
 var cut_landed: bool=false
+## Whether a Falling Cut has already thrown him back up since he last stood on the ground.
+var bounced: bool=false
 var ki: float=0.0
+## Healing Breaths left until he rests at a shrine again (Progress.max_breaths() fills them).
+var breaths: int=3
+var breath_limit: int=3
+## Health seals the last blow cost him.
+var last_blow: int=0
 var locked: bool=false
 var safe_position: Vector2=Vector2.ZERO
 var safe_clock: float=0.0
 var airborne: bool=false
+## Seconds left in which he is still slipping through a ledge.
+var slipping: float=0.0
 ## Brief guard after a menu or conversation closes, so the closing press cannot also act.
 var action_block: float=0.0
 ## Grip of the ground underfoot: 1 on earth and stone, much less on ice.
 var surface_grip: float=1.0
 ## Wind push this frame (px/s), read from the room.
 var wind: float=0.0
+## Rising air this frame (px/s), read from the room; it lifts him under the open umbrella.
+var updraft: float=0.0
 ## Seconds left frozen by a frost breath: movement is slowed while it lasts.
 var chill_left: float=0.0
 @export var chill_slow: float=0.5
+## Seconds left with rice dough on his feet: as slow as in the cold, but without the frost.
+var sticky_left: float=0.0
 
 ## Read-only views kept for older callers.
 var dash_left: float:
@@ -153,8 +183,12 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	katana.landed.connect(_on_katana_landed)
+	katana.crossed.connect(feel.cross)
 	fsm.setup(self)
+	# A push belongs to the cut that made it: a dash, a jump or a parry ends it.
+	fsm.changed.connect(func(_from: String,_to: String) -> void: feel.recoil_left=0.0)
 	fsm.change("Idle")
+	refill_breaths()
 	safe_position=position
 	_home_layers={"body":collision_layer,"body_mask":collision_mask,"hurt":hurtbox.collision_layer,"hurt_mask":hurtbox.collision_mask,"katana_mask":katana.target_mask}
 
@@ -181,6 +215,14 @@ func chill(seconds: float) -> void:
 	if chill_left<=0: Sound.play("freeze",-8)
 	chill_left=maxf(chill_left,seconds)
 
+func stick(seconds: float) -> void:
+	if health.dead: return
+	if sticky_left<=0: Sound.play("grab",-12,1.5)
+	sticky_left=maxf(sticky_left,seconds)
+
+## True while the cold or the dough holds his feet back.
+func slowed() -> bool: return chill_left>0 or sticky_left>0
+
 ## An early press still counts for a moment: true while one is waiting.
 func wants(action: String) -> bool:
 	return action_block<=0.0 and not locked and float(action_buffer.get(action,0.0))>0.0
@@ -197,7 +239,7 @@ func wants_dash(cancelling: bool=false) -> bool:
 	return wants("dash") and dash_available(cancelling)
 
 func run(delta: float,speed_scale: float=1.0,turn: bool=true) -> void:
-	if chill_left>0: speed_scale*=chill_slow
+	if slowed(): speed_scale*=chill_slow
 	var direction: float=input_x()
 	var top: float=move_speed*speed_scale
 	var rate: float
@@ -238,16 +280,34 @@ func refresh_air_moves() -> void:
 	air_jumps=1
 	air_rises=1
 
-## What every Ki move costs, for the HUD and the Skills page.
+## What every Ki move costs him now: the numbers above, or less with the right omamori.
 func ki_costs() -> Dictionary:
-	return {"iaido":heavy_ki_cost,"spirit_slash":skill_ki_cost,"kunai":kunai_ki_cost,"healing_breath":heal_ki_cost,"earth_breaker":slam_ki_cost}
+	var costs: Dictionary={"iaido":heavy_ki_cost,"spirit_slash":skill_ki_cost,"kunai":kunai_ki_cost,"healing_breath":heal_ki_cost,"earth_breaker":slam_ki_cost}
+	# The secret arts have their own prices (Player > StateMachine > Art, in the Inspector).
+	costs.merge(get_node("StateMachine/Art").costs)
+	for move: String in costs: costs[move]=ceilf(costs[move]*omamori.ki_price)
+	return costs
+
+func pay(move: String) -> bool:
+	return spend_ki(ki_costs()[move])
+
+## How many cords he has for his omamori.
+func cords() -> int:
+	return first_cords+cords_per_guardian*Progress.guardians_beaten()
+
+## The damage of one of his blows now: the Last Ember burns while only one seal is left.
+func power(damage: int) -> int:
+	return damage*omamori.last_seal if burning() else damage
+
+func burning() -> bool:
+	return omamori.last_seal>1 and health.current==1
 
 ## `cancelling` is for the moves that may break into a dash themselves (the Iaido charge and the
 ## riposte after a parry).
 func dash_available(cancelling: bool=false) -> bool:
 	if health.dead or locked or dash_cooldown_left>0: return false
 	if fsm.state_name in ["Dash","Hurt","Dead"]: return false
-	if not cancelling and fsm.state_name in ["HeavyAttack","Parry","Skill","GroundSlam"]: return false
+	if not cancelling and fsm.state_name in ["HeavyAttack","Parry","Skill","GroundSlam","Art"]: return false
 	return is_on_floor() or (has_skill("air_dash") and air_dashes>0)
 
 ## False from the moment a dash is spent until it is ready again (the scarf's colour shows it).
@@ -291,17 +351,40 @@ func deny_ki() -> void:
 	Sound.play("ki_empty",-14)
 	ki_short.emit()
 
+## A shrine, or a guardian's fall, gives him all his breaths back.
+func refill_breaths() -> void:
+	breath_limit=Progress.max_breaths()
+	breaths=breath_limit
+
+func deny_breath() -> void:
+	Sound.play("ki_empty",-14)
+	breath_short.emit()
+
 func make_cut_hit(cut: KatanaCut) -> HitData:
-	var hit:=HitData.make(cut.damage,Vector2(facing,0),self,true)
+	var hit:=HitData.make(power(cut.damage),Vector2(facing,0),self,true)
 	hit.knockback=cut.knockback
 	hit.stagger=cut.stagger
 	hit.launch=cut.launch
 	hit.hold_up=cut.hold_up
+	hit.recoil=cut.recoil
 	hit.kind="cut"
 	hit.freeze=cut.hit_stop
+	hit.mark_angle=cut.mark_angle
+	hit.mark_length=cut.mark_length
 	return hit
 
+## How fast the ground really passes under him: his own speed, or the push that has taken its place.
+func ground_speed() -> float:
+	return (feel.recoil_speed if feel.recoil_left>0.0 else velocity.x)+wind
+
 # --- Hurtbox hooks ---------------------------------------------------------------------------
+func try_clash(hit: HitData) -> bool:
+	return feel.meets(hit)
+
+## The Iron Kettle: for a moment he is iron, and the blow rings off him.
+func rings_off(hit: HitData) -> bool:
+	return fsm.is_in("Art") and fsm.current.rings_off(hit)
+
 func try_parry(hit: HitData) -> bool:
 	# Only a hit from in front, inside the parry window, is deflected.
 	if not fsm.is_in("Parry") or not fsm.current.parrying(): return false
@@ -312,6 +395,9 @@ func try_parry(hit: HitData) -> bool:
 func is_invulnerable() -> bool:
 	return invulnerable_left>0
 
+func on_hit(hit: HitData) -> void:
+	feel.prick(hit)
+
 # --- Frame -----------------------------------------------------------------------------------
 func _physics_process(delta: float) -> void:
 	action_block=maxf(0.0,action_block-delta)
@@ -320,18 +406,22 @@ func _physics_process(delta: float) -> void:
 	invulnerable_left=maxf(0.0,invulnerable_left-delta)
 	combo_left=maxf(0.0,combo_left-delta)
 	chill_left=maxf(0.0,chill_left-delta)
+	sticky_left=maxf(0.0,sticky_left-delta)
+	katana.reach=omamori.reach
 	if locked and not health.dead: return
 	if is_on_floor():
 		coyote=coyote_time
 		refresh_air_moves()
 		leaping=false
+		bounced=false
 		peak_y=position.y
 	else:
 		coyote=maxf(0.0,coyote-delta)
 		peak_y=minf(peak_y,position.y)
 	wall_coyote=maxf(0.0,wall_coyote-delta)
 	jump_buffer=maxf(0.0,jump_buffer-delta)
-	if pressed("jump"): jump_buffer=jump_buffer_time
+	var dropping: bool=pressed("jump") and _on_a_ledge()
+	if pressed("jump") and not dropping: jump_buffer=jump_buffer_time
 	for action: String in action_buffer.keys():
 		action_buffer[action]-=delta
 		if action_buffer[action]<=0: action_buffer.erase(action)
@@ -339,7 +429,7 @@ func _physics_process(delta: float) -> void:
 		if action_aim[action]==0: action_aim[action]=aim_y()
 		aim_open[action]-=delta
 		if aim_open[action]<=0: aim_open.erase(action)
-	for action: String in ["dash","attack","parry","skill","heavy"]:
+	for action: String in ["dash","attack","parry","skill","heavy","art"]:
 		if pressed(action):
 			action_buffer[action]=action_buffer_time
 			action_aim[action]=aim_y()
@@ -347,14 +437,29 @@ func _physics_process(delta: float) -> void:
 	var room=get_parent()
 	surface_grip=room.surface_grip(position) if is_on_floor() and room.has_method("surface_grip") else 1.0
 	wind=room.wind_at(position+Vector2(0,-20)) if room.has_method("wind_at") else 0.0
+	updraft=room.lift_at(position+Vector2(0,-24)) if room.has_method("lift_at") else 0.0
 	fsm.physics_update(delta)
 	var previous: Vector2=global_position
 	var falling: float=velocity.y
 	var was_airborne: bool=airborne
 	# The pass wind shoves the body through collisions without touching its own speed.
 	if wind!=0.0 and not fsm.is_in("Dash") and not health.dead: move_and_collide(Vector2(wind*delta,0))
-	if not is_on_floor() or fsm.is_in("Dash"): _forgive_corners(delta)
+	if dropping:
+		# Through the ledge, and on down.
+		position.y+=4.0
+		velocity.y=maxf(velocity.y,90.0)
+		coyote=0.0
+		slipping=.2
+	slipping=maxf(0.0,slipping-delta)
+	if slipping<=0 and (not is_on_floor() or fsm.is_in("Dash")): _forgive_corners(delta)
+	# The push of a cut takes the place of his own speed for a moment; his legs keep theirs.
+	var own_speed: float=velocity.x
+	var pushed: bool=feel.recoil_left>0.0
+	if pushed:
+		feel.recoil_left=maxf(0.0,feel.recoil_left-delta)
+		velocity.x=feel.recoil_speed
 	move_and_slide()
+	if pushed: velocity.x=own_speed
 	# Fast moves leave afterimages: the dash, and the Iaido Strike's release.
 	if fsm.is_in("Dash") or effects.ghosting: effects.record_motion(previous,global_position)
 	airborne=not is_on_floor()
@@ -367,6 +472,19 @@ func _physics_process(delta: float) -> void:
 		safe_clock=0.0
 		if room.has_method("is_safe_floor") and room.is_safe_floor(position): safe_position=position
 	if position.y>get_parent().data.get("water_y",get_parent().room_size.y+30): hazard_return()
+
+## True when he holds down while standing on nothing but a ledge of poles or planks.
+func _on_a_ledge() -> bool:
+	if not is_on_floor() or aim_y()!=1 or fsm.state_name not in ["Idle","Run"]: return false
+	var found: bool=false
+	for x: float in [-10.0,0.0,10.0]:
+		var ray:=PhysicsRayQueryParameters2D.create(global_position+Vector2(x,-6),global_position+Vector2(x,7),collision_mask)
+		ray.exclude=[get_rid()]
+		var hit:=get_world_2d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty(): continue
+		if not hit.collider.is_in_group("ledges"): return false
+		found=true
+	return found
 
 ## The road is kind to near misses (ideas from Celeste). Rising into the corner of a platform, he
 ## slides around it instead of banging his head; a jump or a dash that clips the top of a ledge
@@ -406,6 +524,10 @@ func _on_moving_floor() -> bool:
 	return false
 
 # --- Events ----------------------------------------------------------------------------------
+## True while he kneels for a Healing Breath: every foe near enough comes for him.
+func kneeling() -> bool:
+	return fsm!=null and fsm.state_name=="Heal"
+
 ## True while the ronin recovers from a cut that hit nothing (enemies and guardians punish it).
 func whiffing() -> bool:
 	if fsm==null: return false
@@ -426,28 +548,33 @@ func winding_up() -> bool:
 	return false
 
 func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
-	var at: Vector2=hurtbox_area.global_position
+	var at: Vector2=katana.contact(hurtbox_area)
 	if result in [HitData.Result.HIT,HitData.Result.BLOCKED]: cut_landed=true
 	if result==HitData.Result.HIT:
-		# Each omamori charm adds a little Ki to every cut that lands.
-		add_ki(ki_per_hit+Progress.charms())
-		effects.impact(at,facing)
+		effects.impact(at,facing,hit.mark_angle,hit.mark_length)
+		# Each of the five old omamori adds a little Ki to every cut that lands, and the Deep Well more.
+		# A bell or a lantern has no Ki to give, and no ink to spill.
+		if not hurtbox_area.get_parent().is_in_group("road_traps"):
+			add_ki(ki_per_hit+Progress.charms()+omamori.ki_per_cut)
+			feel.bleed(at,hit.mark_angle)
 		# The blow that finishes an opponent holds a moment longer.
 		var target=hurtbox_area.get_parent()
 		var finishing: bool=target!=null and target.get("health")!=null and target.health.dead
 		if hit.freeze>0: hit_stop.emit(maxf(hit.freeze,finishing_stop) if finishing else hit.freeze,.05)
+		feel.recoil(hit.recoil)
 		Sound.play("katana_hit",-6)
 		hit_confirmed.emit()
-	elif result==HitData.Result.BLOCKED:
-		effects.impact(at,-facing)
-		Sound.play("guard_block",-10)
+	elif result==HitData.Result.BLOCKED: feel.ring(at)
 
 func on_skill_hit(_area: Area2D) -> void:
 	hit_stop.emit(.04,.08)
 	hit_confirmed.emit()
 
-func _on_damaged(_amount: int,direction: Vector2) -> void:
+func _on_damaged(amount: int,direction: Vector2) -> void:
+	last_blow=amount
+	feel.wound(signf(direction.x) if direction.x!=0.0 else -float(facing))
 	if health.dead: return
+	health.immune_left+=omamori.safe_time
 	fsm.change("Hurt",{"direction":direction})
 	damaged.emit()
 
@@ -476,8 +603,10 @@ func reset_motion() -> void:
 	parry_cooldown_left=0.0
 	refresh_air_moves()
 	combo_left=0.0
+	feel.recoil_left=0.0
 	airborne=false
 	leaping=false
+	bounced=false
 	action_buffer.clear()
 	wall_coyote=0.0
 	peak_y=position.y
@@ -488,12 +617,12 @@ func reset_motion() -> void:
 func hazard_return() -> void:
 	if locked or health.dead: return
 	cancel_actions(true)
+	# Back on firm ground first: that is where the blow is seen.
+	position=safe_position
+	camera.reset_smoothing()
 	health.damage(1,Vector2.ZERO)
-	if not health.dead:
-		position=safe_position
-		velocity=Vector2.ZERO
-		health.immune_left=maxf(health.immune_left,1.2)
-		camera.reset_smoothing()
+	velocity=Vector2.ZERO
+	if not health.dead: health.immune_left=maxf(health.immune_left,1.2)
 
 ## The one place that brings the ronin back to a fresh, working state. Called on every respawn
 ## (shrine retry, boss-rush retry, a new session): full health, empty Ki, the state machine back
@@ -505,6 +634,7 @@ func reset_player_state(at: Variant=null) -> void:
 		position=room.safe_spawn(at) if room!=null and room.has_method("safe_spawn") else at
 	safe_position=position
 	health.restore()
+	refill_breaths()
 	ki=0.0
 	locked=false
 	action_block=0.0
@@ -515,7 +645,9 @@ func reset_player_state(at: Variant=null) -> void:
 	fall_height=0.0
 	coyote=0.0
 	invulnerable_left=0.0
+	feel.recoil_left=0.0
 	chill_left=0.0
+	sticky_left=0.0
 	dash_cooldown_left=0.0
 	parry_cooldown_left=0.0
 	combo_left=0.0

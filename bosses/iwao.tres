@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/iwao.tres" id="1_ekghp"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_v3vd8"]
+
+[resource]
+script = ExtResource("2_v3vd8")
+id = "iwao"
+display_name = "Iwao"
+title = "The White Ape of the Quarry"
+phase_message = "He beats his chest, and the whole quarry answers."
+accent = Color(0.65882355, 0.84705883, 0.9411765, 1)
+identity = ExtResource("1_ekghp")
+health_points = 74
+intro_seconds = 2.2
+defeat_seconds = 2.1
+body_size = Vector2(78, 84)
+body_center = Vector2(0, -42)
+hurt_size = Vector2(90, 92)
+hurt_center = Vector2(0, -46)
+weight = 6.5
+strings = Array[int]([2, 3, 3])
+opening_seconds = 2.1

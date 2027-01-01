@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterIdentity" format=3]
+
+[ext_resource type="Script" path="res://scripts/identity/character_identity.gd" id="1_nmwut"]
+
+[resource]
+script = ExtResource("1_nmwut")
+id = "mochizuki"
+display_name = "Mochizuki"
+palette = PackedColorArray(0.9647059, 0.9529412, 0.93333334, 1, 0.7411765, 0.72156864, 0.8, 1, 0.22745098, 0.2901961, 0.5254902, 1, 0.9098039, 0.8862745, 0.8235294, 1, 0.65882355, 0.4392157, 0.23529412, 1, 0.9098039, 0.627451, 0.6745098, 1)
+palette_names = PackedStringArray("fur", "fur_shade", "vest", "trousers", "wood", "ear")
+outline = Color(0.039215688, 0.047058824, 0.101960786, 1)
+signature = Color(1, 0.9411765, 0.7529412, 1)
+slash = Color(1, 0.9647059, 0.84705883, 1)
+spark = Color(1, 1, 1, 1)
+vfx = Color(0.8117647, 0.84705883, 1, 1)
+afterimage = Color(0.8117647, 0.84705883, 1, 1)
+dissolve_edge = Color(1, 0.9647059, 0.84705883, 1)
+phase_signatures = PackedColorArray()
+frame_style = "moon"
+card_band = Color(0.03137255, 0.043137256, 0.10980392, 1)
+card_name = Color(1, 0.99215686, 0.9490196, 1)
+card_stroke = Color(0.78431374, 0.7058824, 0.41568628, 1)
+card_title = Color(0.8117647, 0.84705883, 1, 1)
+intro_pose = "pound"
+taunt = "ears"
+taunt_seconds = 1.0
+fighting_style = "A hare with a rice mallet as tall as himself: he pounds, whirls, throws sticky dough, calls the moonlight down and jumps out of the picture."

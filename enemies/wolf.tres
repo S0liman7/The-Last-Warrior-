@@ -6,11 +6,13 @@
 script = ExtResource("1")
 id = "wolf"
 display_name = "Frost Wolf"
-health_points = 3
+health_points = 5
 awareness = 380.0
 warning_seconds = 0.35
-recovery_seconds = 0.8
+recovery_seconds = 0.75
 patrol_speed = 46.0
+patience = 1
 body_size = Vector2(44,28)
 body_center = Vector2(0,-15)
 accent = Color(0.66,0.86,1,1)
+weight = 0.75

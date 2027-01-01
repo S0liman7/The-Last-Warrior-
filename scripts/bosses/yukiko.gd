@@ -24,10 +24,13 @@ func attack_time(name: String) -> float:
 	return {"spin":.8,"ice_spikes":.95,"frost_breath":1.0,"blizzard":.4,"pillars":.5,"naginata_rain":.6}[name]
 
 func recovery_time(name: String) -> float:
-	return {"spin":.9,"ice_spikes":1.0,"frost_breath":1.0,"blizzard":.6,"pillars":.7,"naginata_rain":1.0}[name]
+	return {"spin":.75,"ice_spikes":.8,"frost_breath":.85,"blizzard":.45,"pillars":.55,"naginata_rain":.8}[name]
 
 func parryable(name: String) -> bool:
 	return name=="spin"
+
+## In the second half she puts her whole weight into the spin.
+func heavy(name: String) -> bool: return name=="spin" and phase>0
 
 func attack_sound(name: String) -> String:
 	return {"spin":"blade_swing","ice_spikes":"stone_crack","frost_breath":"freeze","blizzard":"blizzard","pillars":"stone_crack","naginata_rain":"blade_warn"}[name]
@@ -122,10 +125,13 @@ func on_death() -> void:
 	var r=room()
 	if is_instance_valid(r) and r.has_method("set_arena_wind"): r.set_arena_wind(0.0,0.0)
 
+## The storm rests when she does: the wind drops and the pillars sink.
+func on_rest() -> void: on_death()
+
 func abort_encounter() -> void:
 	super()
 	on_death()
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"spin":["close","counter"],"ice_spikes":["reach","area"],"frost_breath":["ranged"],"blizzard":["area","finisher"],"pillars":["area","anti_air","finisher"],"naginata_rain":["ranged","area"]}.get(name,[])
+	return {"spin":["close","counter"],"ice_spikes":["reach","area"],"frost_breath":["ranged"],"blizzard":["area","finisher","opener"],"pillars":["area","anti_air","finisher","opener"],"naginata_rain":["ranged","area","opener"]}.get(name,[])

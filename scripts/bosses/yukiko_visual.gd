@@ -5,7 +5,8 @@ extends PixelFigure
 ## under-armour shows until it grows back. Snowflakes drift around her, frost spreads on the floor
 ## where she walks and slowly fades, and her naginata spins are wide, trailing arcs of ice and
 ## afterimages. Intro: she twirls the naginata overhead in a swirl of snow. Taunt: one more twirl,
-## then the blade levelled at the ronin. Colours: res://identity/yukiko.tres.
+## then the blade levelled at the ronin. Opening: she plants the shaft and leans on it, her breath
+## white in the cold. Colours: res://identity/yukiko.tres.
 var b
 var ARMOUR:=Color("dfe9f2")
 var ARMOUR_SHADE:=Color("9fb4c8")
@@ -26,6 +27,7 @@ func _ready() -> void:
 	b=get_parent()
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	use_identity(b.profile.identity if b.profile.identity!=null else CharacterIdentity.find("yukiko"))
+	shows_wear=true
 
 func derive_colours() -> void:
 	SHAFT=UNDER.lightened(.1)
@@ -55,6 +57,7 @@ func _draw() -> void:
 	var t: float=b.age
 	var intro: float=owner_intro()
 	var taunting: bool=owner_taunting()
+	var winded: bool=owner_winded()
 	var crouch: float=0.0
 	var lean: float=0.0
 	var pole: float=-1.2
@@ -93,6 +96,10 @@ func _draw() -> void:
 			# The blade levelled at the ronin.
 			pole=-.05
 			lean=-.05
+	elif winded:
+		crouch=11.0-panting()*2.0
+		lean=.2
+		pole=-1.62
 	if dying:
 		crouch=minf(18.0,b.clock*20)
 		lean=.25
@@ -110,28 +117,45 @@ func _draw() -> void:
 	var head:=shoulder+Vector2(1,-10)
 	# The white tail of hair streams behind her, harder in the blizzard.
 	var wind: float=10.0 if b.action=="blizzard" and b.state=="attack" else 0.0
-	P([head+Vector2(-3,-5),head+Vector2(-24-wind,6+sin(t*4)*3),head+Vector2(-20-wind,12+sin(t*4)*3),head+Vector2(-4,2)],HAIR)
-	# Hakama legs.
+	for k in 3: strand(head+Vector2(-4,-4+k*2.4),Vector2(-24-wind-k*2,9+k*3+sin(t*4-k*.7)*3),5.6-k,HAIR if k!=1 else HAIR.darkened(.16),2.4-k*1.4)
+	# Wide trousers with deep folds and frost along the hem.
 	var far_foot: Vector2=level(Vector2(-10,-2)+foot_step(PI,4.0,.8),lean)
 	var near_foot: Vector2=level(Vector2(10,-2)+foot_step(0.0,4.0,.8),lean)
-	P([hip+Vector2(-9,0),hip+Vector2(9,0),Vector2(maxf(near_foot.x,far_foot.x)+3,-2),Vector2(minf(near_foot.x,far_foot.x)-3,-2)],UNDER)
-	R(Rect2(far_foot+Vector2(-4,-1),Vector2(9,3)),BOOT)
-	R(Rect2(near_foot+Vector2(-4,-1),Vector2(9,3)),BOOT)
-	# Armoured skirt plates and the cuirass.
-	P([hip+Vector2(-11,-2),hip+Vector2(11,-2),hip+Vector2(13,9),hip+Vector2(-13,9)],ARMOUR_SHADE)
-	for k in 3: R(Rect2(hip+Vector2(-12,1+k*3),Vector2(24,1)),ARMOUR.darkened(.3))
-	P([hip+Vector2(-9,-2),hip+Vector2(9,-2),shoulder+Vector2(9,2),shoulder+Vector2(-9,2)],ARMOUR if b.armored else UNDER)
-	if b.armored:
-		# Frost plates: pale ice over the shoulders and chest.
-		R(Rect2(shoulder+Vector2(-13,-2),Vector2(9,8)),ICE)
-		R(Rect2(shoulder+Vector2(5,-2),Vector2(9,8)),ICE)
-		P([shoulder+Vector2(-6,4),shoulder+Vector2(6,4),hip+Vector2(0,-6)],ICE)
+	var left: float=minf(near_foot.x,far_foot.x)-3
+	var right: float=maxf(near_foot.x,far_foot.x)+3
+	P([hip+Vector2(-9,0),hip+Vector2(9,0),Vector2(right,-2),Vector2(left,-2)],UNDER)
+	for k in 5: L(hip+Vector2(-7+k*3.5,2),Vector2(lerpf(left,right,(k+.5)/5.0),-3),1.3,UNDER.lightened(.17) if k%2 else UNDER.darkened(.3))
+	L(Vector2(left,-3),Vector2(right,-3),1.8,ICE.darkened(.12))
+	for foot: Vector2 in [far_foot,near_foot]:
+		P([foot+Vector2(-4,2),foot+Vector2(-3,-2),foot+Vector2(2,-2),foot+Vector2(6,1),foot+Vector2(6,2)],BOOT)
+		L(foot+Vector2(-1,-2),foot+Vector2(2,1),1.0,HAIR.darkened(.1))
+	# Plates laced in blue: three hang from her belt, four rows cover her chest.
+	var swing: float=flow(&"skirt",clampf(-b.velocity.x*b.facing*.012,-2.5,2.5)+sin(t*2.0)*.5,8.0)
+	for k in 3: lamellar(hip+Vector2(-12+k*8,-2),hip+Vector2(-4.4+k*8,-2),hip+Vector2(-4+k*8.4+swing,10),hip+Vector2(-13+k*8.4+swing,10),3,3,ARMOUR_SHADE if k==0 else ARMOUR.darkened(.07),ICE.darkened(.25))
+	if b.armored: lamellar(shoulder+Vector2(-9,1),shoulder+Vector2(9,1),hip+Vector2(9,-3),hip+Vector2(-9,-3),4,4,ARMOUR,ICE.darkened(.2))
 	else:
-		R(Rect2(shoulder+Vector2(-12,-1),Vector2(7,5)),ARMOUR_SHADE)
-		R(Rect2(shoulder+Vector2(6,-1),Vector2(7,5)),ARMOUR_SHADE)
+		# The dark cloth under it, bound with white strips.
+		P([hip+Vector2(-9,-2),hip+Vector2(9,-2),shoulder+Vector2(9,2),shoulder+Vector2(-9,2)],UNDER)
+		for k in 3: L(shoulder+Vector2(-8,5+k*4),shoulder+Vector2(8,3+k*4),1.8,HAIR.darkened(.12))
+	P([hip+Vector2(-10,-4),hip+Vector2(10,-4),hip+Vector2(10,-1),hip+Vector2(-10,-1)],ICE.darkened(.35))
+	strand(hip+Vector2(-7,-2),Vector2(-8+swing,12),3.0,ICE.darkened(.35),1.0)
+	# The collar of a snow fox.
+	P([shoulder+Vector2(-11,2),shoulder+Vector2(-9,-4),shoulder+Vector2(-5,-3),shoulder+Vector2(-1,-6),shoulder+Vector2(4,-3),shoulder+Vector2(9,-4),shoulder+Vector2(11,2),shoulder+Vector2(7,4),shoulder+Vector2(4,1),shoulder+Vector2(0,6),shoulder+Vector2(-4,2),shoulder+Vector2(-7,5)],HAIR)
+	if b.armored:
+		# Frost plates: pale ice over the shoulders and chest, in facets.
+		for side: float in [-1.0,1.0]:
+			var at: Vector2=shoulder+Vector2(side*9.5,2)
+			P([at+Vector2(-5,6),at+Vector2(-6,-3),at+Vector2(-2,-9),at+Vector2(1,-5),at+Vector2(5,-8),at+Vector2(6,1),at+Vector2(4,7)],ICE)
+			P([at+Vector2(-5,-2),at+Vector2(-2,-8),at+Vector2(-1,0),at+Vector2(-3,5)],ICE.lightened(.45))
+		P([shoulder+Vector2(-6,5),shoulder+Vector2(0,3),shoulder+Vector2(6,5),hip+Vector2(0,-5)],ICE)
+		P([shoulder+Vector2(-5,5),shoulder+Vector2(0,4),hip+Vector2(-.4,-7)],ICE.lightened(.4))
+	else:
+		lamellar(shoulder+Vector2(5,-2),shoulder+Vector2(13,-1),shoulder+Vector2(14,7),shoulder+Vector2(5,6),2,3,ARMOUR_SHADE,ICE.darkened(.3))
+		if not worn(&"plate",.5,shoulder+Vector2(-9,2),ARMOUR): lamellar(shoulder+Vector2(-13,-1),shoulder+Vector2(-5,-2),shoulder+Vector2(-5,6),shoulder+Vector2(-14,7),2,3,ARMOUR_SHADE.darkened(.15),ICE.darkened(.4))
 	# Arms and the naginata.
 	var hand: Vector2=shoulder+Vector2(4,3)+Vector2.from_angle(pole+.9)*8
 	hand=hand.lerp(shoulder+Vector2(4,-14),flow(&"raised",1.0 if raised else 0.0))
+	hand=hand.lerp(shoulder+Vector2(14,9),flow(&"planted",1.0 if winded else 0.0))
 	var dir:=Vector2.from_angle(pole)
 	var pivot: Vector2=shoulder+Vector2(4,6) if not raised else hand
 	var angle: float=t*spin_rate
@@ -139,19 +163,47 @@ func _draw() -> void:
 		dir=Vector2.from_angle(angle)
 		hand=pivot
 	elif b.state=="attack": blur(&"blade",hand,pole,58.0,Color(ICE.lightened(.4),.3))
-	L(shoulder+Vector2(-3,2),hand+Vector2(-2,2),4,UNDER)
-	L(shoulder+Vector2(4,2),hand,4,ARMOUR_SHADE)
+	L(shoulder+Vector2(-3,2),hand+Vector2(-2,2),4.4,UNDER)
+	var edge: Vector2=dir.orthogonal()
+	# The long shaft: lacquer, two silver rings, a tassel under the curved blade.
 	L(hand-dir*26,hand+dir*40,3,SHAFT)
-	P([hand+dir*40+dir.orthogonal()*3,hand+dir*58+dir.orthogonal()*6,hand+dir*40-dir.orthogonal()*2],BLADE)
-	C(hand,2.5,SKIN)
+	L(hand-dir*25-edge*.7,hand+dir*38-edge*.7,1.0,SHAFT.lightened(.3))
+	for at: float in [-26.0,32.0,37.0]: L(hand+dir*at,hand+dir*(at+2.4),4.4,ARMOUR_SHADE)
+	strand(hand+dir*36,Vector2(-4*signf(dir.x+.01),10+sin(t*5.0)*2),3.0,ICE,1.4)
+	P([hand+dir*40+edge*2.6,hand+dir*50+edge*3.4,hand+dir*58+edge*6,hand+dir*53-edge*.6,hand+dir*40-edge*2.2],BLADE)
+	L(hand+dir*41+edge*2.2,hand+dir*57+edge*5.4,1.1,Color.WHITE)
+	# The near arm: a wide sleeve, a guard laced on the forearm.
+	var elbow: Vector2=(shoulder+Vector2(4,2)).lerp(hand,.52)+Vector2(-1,1.5)
+	L(shoulder+Vector2(4,2),elbow,6,UNDER.lightened(.1))
+	L(elbow,hand,4.6,ARMOUR_SHADE)
+	for k in 2: L(elbow.lerp(hand,.25+k*.35)+Vector2(-1,-2),elbow.lerp(hand,.4+k*.35)+Vector2(1,2),1.0,UNDER)
+	C(hand,2.6,SKIN)
 	# Head: a lacquered helmet with a frost crest over a pale face.
 	C(head,6.5,SKIN)
-	P([head+Vector2(-8,-2),head+Vector2(-6,-9),head+Vector2(6,-9),head+Vector2(8,-2)],ARMOUR)
-	P([head+Vector2(-2,-9),head+Vector2(-8,-18),head+Vector2(2,-10)],ICE)
-	P([head+Vector2(2,-9),head+Vector2(10,-17),head+Vector2(5,-9)],ICE)
-	R(Rect2(head+Vector2(-7,-3),Vector2(4,8)),HAIR)
+	P([head+Vector2(-2,0),head+Vector2(7,-2),head+Vector2(7.4,2),head+Vector2(4,7),head+Vector2(-1,6)],SKIN)
+	P([head+Vector2(-7,-4),head+Vector2(-1,-5),head+Vector2(-2,1),head+Vector2(-3,9),head+Vector2(-7,7)],HAIR)
+	if worn(&"helm",.66,head+Vector2(0,-8),ARMOUR):
+		# The helmet is gone: her hair is white to the roots, held by a band.
+		P([head+Vector2(-8,0),head+Vector2(-7,-7),head+Vector2(-1,-10),head+Vector2(5,-8),head+Vector2(8,-3),head+Vector2(2,-4),head+Vector2(-3,-2)],HAIR)
+		L(head+Vector2(-7,-3.6),head+Vector2(7.4,-4),2.2,ICE.darkened(.2))
+		for k in 2: strand(head+Vector2(-7,-4),Vector2(-10-wind*.6,2+k*5+sin(t*6+k)*2),2.2,ICE.darkened(.2+k*.15),1.0)
+		strand(head+Vector2(5,-7),Vector2(4,11+sin(t*4)),2.2,HAIR,-1.0)
+	else:
+		for k in 3: P([head+Vector2(-3,-2+k*2.6),head+Vector2(-8.6-k*1.2,-2+k*2.6),head+Vector2(-9.6-k*1.2,1+k*2.6),head+Vector2(-3.4,1+k*2.6)],ARMOUR_SHADE if k%2==0 else ARMOUR_SHADE.darkened(.25))
+		P([head+Vector2(-8.4,-1.6),head+Vector2(-7.6,-6.4),head+Vector2(-3,-10),head+Vector2(3,-10),head+Vector2(7.4,-6.4),head+Vector2(9.4,-2)],ARMOUR)
+		for k in 3: L(head+Vector2(-4.6+k*4.4,-2.4),head+Vector2(-1.6+k*1.8,-9.6),1.0,ARMOUR_SHADE)
+		L(head+Vector2(-8,-2.2),head+Vector2(10,-2.6),1.8,ICE.darkened(.3))
+		# Two horns of clear ice; the front one breaks first.
+		P([head+Vector2(-2,-9),head+Vector2(-5,-14),head+Vector2(-9,-19),head+Vector2(-4,-16),head+Vector2(1,-10)],ICE)
+		L(head+Vector2(-1,-9.6),head+Vector2(-7,-17),1.1,Color.WHITE)
+		if worn(&"crest",.33,head+Vector2(7,-14),ICE): P([head+Vector2(2,-9),head+Vector2(4.4,-13),head+Vector2(5,-10.6),head+Vector2(7,-11),head+Vector2(5.4,-8.4)],ICE)
+		else:
+			P([head+Vector2(2,-9),head+Vector2(7,-13),head+Vector2(12,-19),head+Vector2(9,-12),head+Vector2(5.4,-8.4)],ICE)
+			L(head+Vector2(3,-9.4),head+Vector2(10,-16.6),1.1,Color.WHITE)
 	_flush()
-	DR(Rect2(head+Vector2(3,-1),Vector2(2,1)),ICE.lightened(.2) if b.state=="telegraph" else UNDER)
+	DR(Rect2(head+Vector2(3,-1),Vector2(3,1)),ICE.lightened(.2) if b.state=="telegraph" else UNDER)
+	DR(Rect2(head+Vector2(4.4,3.4),Vector2(2,1)),Color("b8606a"))
+	breath_puffs(head+Vector2(6,2),1.5,Color("eaf7ff"))
 	if breath:
 		for k in 8:
 			var along: float=fposmod(t*2.5+k*.13,1.0)

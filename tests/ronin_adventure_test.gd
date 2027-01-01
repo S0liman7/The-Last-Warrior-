@@ -32,10 +32,10 @@ func run() -> void:
 	root.add_child(game)
 	await game.begin_session(RoninWorld.START_ROOM,RoninWorld.START_POSITION)
 	var rooms: Dictionary=RoninWorld.all_rooms()
-	check(rooms.size()==27 and RoninWorld.REGIONS.size()==5,"Five regions: sixteen road rooms, ten side-area rooms and a training dojo")
+	check(rooms.size()==43 and RoninWorld.REGIONS.size()==5,"Five regions: sixteen road rooms, ten side-area rooms, five trials, ten arenas of the night parade, a training dojo and what lies behind its mirror")
 	# Region structure: rooms, an arena, two enemy types, a shrine, a sign, a traveller, a scroll.
 	for region in 5:
-		var ids: Array=rooms.keys().filter(func(id: String) -> bool: return rooms[id].region==region and id!="dojo" and id!="dawn")
+		var ids: Array=rooms.keys().filter(func(id: String) -> bool: return rooms[id].region==region and id not in ["dojo","dawn","mirror_hall"])
 		var arenas: Array=ids.filter(func(id: String) -> bool: return rooms[id].has("boss_id"))
 		var kinds: Dictionary={}
 		var shrines: int=0
@@ -52,7 +52,8 @@ func run() -> void:
 					"collectible": scrolls.append(object[2])
 		var name: String=RoninWorld.region(region).name
 		var bosses: Array=arenas.map(func(id: String) -> String: return str(rooms[id].boss_id))
-		check(ids.size()>=5 and arenas.size()==2 and bosses.has(RoninWorld.GUARDIANS[region]) and bosses.has(RoninWorld.MINI_BOSSES[region]),name+" has its rooms, a guardian's arena and a mini-boss's den")
+		check(ids.size()>=5 and arenas.size()==4 and bosses.has(RoninWorld.GUARDIANS[region]) and bosses.has(RoninWorld.MINI_BOSSES[region]),name+" has its rooms, a guardian's arena and a mini-boss's den")
+		check(bosses.has(RoninArts.PARADE[region*2]) and bosses.has(RoninArts.PARADE[region*2+1]),name+" has the arenas of two yokai of the night parade")
 		var sorted: Array=kinds.keys()
 		sorted.sort()
 		check(sorted==REGION_ENEMIES[region],name+" has its own two enemy types "+str(sorted))
@@ -175,6 +176,8 @@ func run() -> void:
 	var bad:=FileAccess.open(QA_SAVE,FileAccess.WRITE);bad.store_string("{broken");bad.close()
 	check(not progress.has_save() and not progress.load_game(QA_SAVE),"Invalid JSON disables Continue without crashing")
 	game.show_title();game._on_command("new")
+	check(game.ui.mode=="path","New Game first asks how hard the road should be")
+	game._on_command("path_ronin")
 	check(game.ui.mode=="confirm" and FileAccess.get_file_as_string(QA_SAVE)=="{broken","New Game asks before replacing even an invalid save")
 	game._on_command("back_title")
 	# The end of the road.
@@ -191,6 +194,7 @@ func run() -> void:
 	check(game.ui.mode=="title" and not paused,"Return to Title works after the ending")
 	check(progress.load_game(QA_SAVE) and progress.completed,"A completed journey reloads as completed")
 	game._on_command("new")
+	game._on_command("path_ronin")
 	check(game.ui.mode=="confirm","New Game asks before replacing a completed journey")
 	game._on_command("new_confirm");await frames(42)
 	check(game.ui.mode=="intro" and paused and not progress.completed and progress.keepsakes.is_empty() and progress.skills.is_empty(),"A new journey clears progress and plays the introduction")

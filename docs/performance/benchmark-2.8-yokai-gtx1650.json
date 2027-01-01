@@ -1,0 +1,57 @@
+{
+	"engine": "4.7.2-stable (official)",
+	"label": "2.8-yokai-gtx1650",
+	"renderer": "NVIDIA GeForce GTX 1650",
+	"results": {
+		"night_bunbuku": {
+			"draw_calls": 230,
+			"median_ms": 4.731,
+			"slowest_1pct_ms": 8.386
+		},
+		"night_gashadokuro": {
+			"draw_calls": 263,
+			"median_ms": 5.565,
+			"slowest_1pct_ms": 9.335
+		},
+		"night_iwao": {
+			"draw_calls": 211,
+			"median_ms": 4.937,
+			"slowest_1pct_ms": 8.996
+		},
+		"night_mochizuki": {
+			"draw_calls": 213,
+			"median_ms": 4.699,
+			"slowest_1pct_ms": 9.364
+		},
+		"night_nurarihyon": {
+			"draw_calls": 405,
+			"median_ms": 7.061,
+			"slowest_1pct_ms": 12.786
+		},
+		"night_okon": {
+			"draw_calls": 251,
+			"median_ms": 5.173,
+			"slowest_1pct_ms": 7.913
+		},
+		"night_omukade": {
+			"draw_calls": 281,
+			"median_ms": 5.069,
+			"slowest_1pct_ms": 8.738
+		},
+		"night_oroku": {
+			"draw_calls": 206,
+			"median_ms": 4.126,
+			"slowest_1pct_ms": 7.055
+		},
+		"night_raitaro": {
+			"draw_calls": 219,
+			"median_ms": 5.313,
+			"slowest_1pct_ms": 12.601
+		},
+		"night_umibozu": {
+			"draw_calls": 228,
+			"median_ms": 4.918,
+			"slowest_1pct_ms": 7.967
+		}
+	}
+}

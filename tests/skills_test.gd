@@ -57,7 +57,7 @@ func know(list: Array) -> void:
 func know_all() -> void: know(progress.SKILL_IDS)
 
 ## A quiet place with solid ground: the far end of the Whispering Grove.
-func ground(x: float=3000.0) -> void:
+func ground(x: float=3420.0) -> void:
 	release_all()
 	if game.room_id!="bamboo_grove": await game.load_room("bamboo_grove",Vector2(x,600))
 	p=game.player
@@ -151,22 +151,21 @@ func table_checks() -> void:
 		check(counts.keys().all(func(strip: String) -> bool: return frames_of.has_animation(strip) and frames_of.get_frame_count(strip)==counts[strip]),"The look "+id+" is drawn in every new move")
 
 # --- Learning ---------------------------------------------------------------------------------------
-## Walks right through a room as a player would, jumping what must be jumped, until he leaves it.
-func walk_through(room_id: String) -> void:
-	var data: Dictionary=game.room.data
-	for tick in 2400:
-		if game.room_id!=room_id: break
+## Walks past every stone of a room, one after the other, and out at its right edge. (That the whole
+## road can be walked with only what its stones have taught him so far is checked in walk_test.)
+func pass_stones(room_id: String) -> void:
+	for stone: Array in game.room.data.objects.filter(func(object: Array) -> bool: return object[0]=="stone"):
 		p=game.player
-		p.health.immune_left=100
+		p.reset_at(stone[1]-Vector2(70,1))
 		on("move_right")
-		var ahead: float=p.position.x+15
-		var drop: bool=not data.platforms.any(func(r: Rect2) -> bool: return ahead>=r.position.x and ahead<=r.end.x and r.position.y>=p.position.y-6 and r.position.y<p.position.y+140)
-		var spikes: bool=data.spikes.any(func(r: Rect2) -> bool: return r.position.x-p.position.x>0 and r.position.x-p.position.x<34)
-		if p.is_on_floor() and (drop or spikes): on("jump")
-		elif not p.is_on_floor() and p.velocity.y>-60: off("jump")
-		await physics_frame
+		await frames(34)
+		release_all()
+	p.reset_at(Vector2(game.room.room_size.x-150,639))
+	on("move_right")
+	await until(func() -> bool: return game.room_id!=room_id,240)
 	release_all()
 	await until(func() -> bool: return not game.busy,120)
+	p=game.player
 
 func stone_checks() -> void:
 	progress.new_adventure()
@@ -191,10 +190,10 @@ func stone_checks() -> void:
 	await tap("jump")
 	check(p.velocity.y<before-200,"And he can use it on the spot")
 	await until(func() -> bool: return p.is_on_floor())
-	await walk_through("forest_edge")
+	await pass_stones("forest_edge")
 	check(game.room_id=="bamboo_grove" and progress.skills.size()==5,"Walking through the first area teaches five skills (%s)" % ", ".join(progress.skills))
 	clear_foes()
-	await walk_through("bamboo_grove")
+	await pass_stones("bamboo_grove")
 	check(game.room_id=="kagemaru_arena" and progress.skills==STONES,"Before the first guardian he knows eight of the twelve")
 	# Leaping high over a stone teaches it just the same.
 	know([])
@@ -211,7 +210,7 @@ func stone_checks() -> void:
 func missed_stone_checks() -> void:
 	# However he got to the exit, nothing stays behind.
 	progress.new_adventure()
-	await game.load_room("forest_edge",Vector2(3080,600))
+	await game.load_room("forest_edge",Vector2(4180,600))
 	p=game.player
 	clear_foes()
 	check(progress.skills.is_empty(),"Beyond the stones he has learned nothing yet")
@@ -264,7 +263,7 @@ func rising_checks() -> void:
 	check(p.fsm.state_name=="Attack" and p.is_on_floor(),"Before he knows it, up and attack is a plain cut")
 	know(["rising_cut"])
 	await ground()
-	var bandit=await foe("bandit",Vector2(3062,640))
+	var bandit=await foe("bandit",Vector2(3482,640))
 	var floor_y: float=p.position.y
 	await aimed("ui_up","attack")
 	check(p.fsm.state_name=="RisingCut","Up and attack is the Rising Cut")
@@ -294,7 +293,7 @@ func rising_checks() -> void:
 	check(p.air_rises==1,"Landing makes it ready again")
 	# The whole form: rise, cut twice in the air, and a bandit is done before he lands.
 	await ground()
-	var victim=await foe("bandit",Vector2(3062,640))
+	var victim=await foe("bandit",Vector2(3482,640))
 	victim.health.configure(4)
 	await aimed("ui_up","attack")
 	await frames(11)
@@ -305,7 +304,7 @@ func rising_checks() -> void:
 	check(done and not p.is_on_floor(),"Rise, then two quick cuts in the air: neither press is lost, and the bandit is held up until the last")
 	# Guardians and armoured giants stay on their feet.
 	await ground()
-	var giant=await foe("oni_guard",Vector2(3062,640))
+	var giant=await foe("oni_guard",Vector2(3482,640))
 	await aimed("ui_up","attack")
 	await frames(20)
 	check(giant.health.current<giant.health.maximum and giant.position.y>638,"An armoured oni is cut but not lifted")
@@ -325,8 +324,8 @@ func falling_checks() -> void:
 	check(p.fsm.state_name=="Attack" and p.is_on_floor(),"On the ground, too")
 	# Onto an enemy.
 	await ground()
-	var bandit=await foe("bandit",Vector2(3000,640))
-	p.position=Vector2(3000,520)
+	var bandit=await foe("bandit",Vector2(3420,640))
+	p.position=Vector2(3420,520)
 	p.velocity=Vector2.ZERO
 	await frames(2)
 	p.air_jumps=0
@@ -363,7 +362,7 @@ func falling_checks() -> void:
 	check(p.health.current<p.health.maximum,"Without the cut the spikes still hurt")
 	# Onto bare ground.
 	await ground()
-	p.position=Vector2(3000,500)
+	p.position=Vector2(3420,500)
 	await frames(2)
 	await aimed("ui_down","attack")
 	await until(func() -> bool: return p.is_on_floor(),60)
@@ -373,7 +372,7 @@ func falling_checks() -> void:
 	check(p.fsm.state_name=="Idle","And gets up at once")
 	for escape: String in ["dash","jump"]:
 		await ground()
-		p.position=Vector2(3000,420)
+		p.position=Vector2(3420,420)
 		await frames(2)
 		await aimed("ui_down","attack")
 		await frames(9)
@@ -388,7 +387,7 @@ func blades() -> Array: return get_nodes_in_group("player_projectiles")
 func kunai_checks() -> void:
 	know(["kunai","spirit_slash"])
 	await ground()
-	var bandit=await foe("bandit",Vector2(3260,640))
+	var bandit=await foe("bandit",Vector2(3680,640))
 	var before: float=p.ki
 	await aimed("ui_up","skill")
 	check(p.fsm.state_name=="Throw" and is_equal_approx(p.ki,before-p.kunai_ki_cost),"Up and skill throws a kunai for %d Ki" % int(p.kunai_ki_cost))
@@ -398,8 +397,8 @@ func kunai_checks() -> void:
 	await frames(4)
 	check(p.fsm.state_name=="Skill" and blades().size()==1,"The skill button alone is still the Spirit Slash")
 	# It finds a foe above him.
-	await ground(2880)
-	var archer=await foe("archer",Vector2(3100,470))
+	await ground(3300)
+	var archer=await foe("archer",Vector2(3520,470))
 	archer.set_physics_process(false)
 	await aimed("ui_up","skill")
 	check(await until(func() -> bool: return archer.health.current<archer.health.maximum,60),"It flies up at an archer on a ledge")
@@ -413,7 +412,7 @@ func kunai_checks() -> void:
 	check(blades().size()==1 and absf(blades()[0].motion.y)<1,"With nobody ahead it flies straight, from the air as well")
 	# A guard turns it aside, a wall stops it.
 	await ground()
-	var monk=await foe("monk",Vector2(3200,640))
+	var monk=await foe("monk",Vector2(3620,640))
 	monk.facing=-1
 	monk.state="approach"
 	monk.set_physics_process(false)
@@ -424,15 +423,15 @@ func kunai_checks() -> void:
 	await game.load_room("bamboo_grove",Vector2(1960,600))
 	p=game.player
 	clear_foes()
-	p.reset_at(Vector2(2110,400))
+	p.reset_at(Vector2(2155,400))
 	p.add_ki(100)
 	await frames(2)
-	p.position=Vector2(2110,430)
+	p.position=Vector2(2155,430)
 	p.velocity=Vector2.ZERO
 	p.facing=1
 	await aimed("ui_up","skill")
 	await frames(12)
-	check(blades().size()==1 and blades()[0].stuck_left>0 and blades()[0].position.x<2192,"It stays stuck in a wall for a moment")
+	check(blades().size()==1 and blades()[0].stuck_left>0 and blades()[0].position.x<2240,"It stays stuck in a wall for a moment")
 	# Too little Ki.
 	await ground()
 	p.add_ki(-1000)
@@ -469,7 +468,7 @@ func breath_checks() -> void:
 	p.health.current=2
 	on("ui_down")
 	on("skill")
-	await frames(130)
+	await frames(145)
 	check(p.health.current==4,"Holding on, he goes on as long as his Ki lasts")
 	release_all()
 	p.max_ki=progress.max_ki()
@@ -505,30 +504,30 @@ func shadow_checks() -> void:
 	for learned in [false,true]:
 		know(["shadow_step"] if learned else [])
 		await ground()
-		var first=await foe("bandit",Vector2(3060,640))
-		var second=await foe("bandit",Vector2(3100,640))
+		var first=await foe("bandit",Vector2(3480,640))
+		var second=await foe("bandit",Vector2(3520,640))
 		await tap("dash")
 		await until(func() -> bool: return p.fsm.state_name!="Dash",40)
 		await frames(2)
 		var lost: Array=[first.health.maximum-first.health.current,second.health.maximum-second.health.current]
-		if learned: check(lost==[1,1] and p.position.x>3100,"With the Shadow Step a dash cuts everyone it passes, once each")
+		if learned: check(lost==[1,1] and p.position.x>3520,"With the Shadow Step a dash cuts everyone it passes, once each")
 		else: check(lost==[0,0],"A plain dash only passes through")
 	check(not p.katana.active,"The blade is away again when the dash ends")
 	# A dodge is not a careless blow: a raised guard lets it pass, and a sleeping statue sleeps on.
 	know(["shadow_step"])
 	await ground()
-	var guard=await foe("elite",Vector2(3060,640))
+	var guard=await foe("elite",Vector2(3480,640))
 	guard.facing=-1
 	guard.state="guard"
 	guard.set_physics_process(false)
-	var lion=await foe("komainu",Vector2(3110,640))
+	var lion=await foe("komainu",Vector2(3530,640))
 	lion.state="dormant"
 	lion.set_physics_process(false)
 	await tap("dash")
 	await until(func() -> bool: return p.fsm.state_name!="Dash",40)
 	check(guard.blocks.is_empty() and guard.health.current==guard.health.maximum and lion.state=="dormant","Dashing past a raised guard or a sleeping lion provokes neither")
 	guard.state="recover"
-	p.reset_at(Vector2(3000,639))
+	p.reset_at(Vector2(3420,639))
 	p.facing=1
 	await frames(6)
 	await tap("dash")
@@ -576,9 +575,9 @@ func slam_checks() -> void:
 	check(p.fsm.state_name=="HeavyAttack","On the ground the heavy button is the Iaido Strike")
 	await until(func() -> bool: return p.fsm.state_name=="Idle",90)
 	await ground()
-	var left_foe=await foe("oni_guard",Vector2(2900,640))
-	var right_foe=await foe("oni_guard",Vector2(3110,640))
-	var far_foe=await foe("oni_guard",Vector2(3290,640))
+	var left_foe=await foe("oni_guard",Vector2(3320,640))
+	var right_foe=await foe("oni_guard",Vector2(3530,640))
+	var far_foe=await foe("oni_guard",Vector2(3710,640))
 	var from: Array=[left_foe.position.x,right_foe.position.x]
 	var before: float=p.ki
 	on("jump")
@@ -592,17 +591,17 @@ func slam_checks() -> void:
 	check(p.health.current==p.health.maximum,"Nothing can strike him while he falls")
 	await until(func() -> bool: return p.is_on_floor(),60)
 	await frames(20)
-	check(left_foe.health.current==left_foe.health.maximum-3 and right_foe.health.current==right_foe.health.maximum-3,"The shockwave strikes on both sides for three, armour or not")
+	check(left_foe.health.current==left_foe.health.maximum-2 and right_foe.health.current==right_foe.health.maximum-2,"Further out than %d px the shockwave strikes on both sides for two, armour or not" % 80)
 	check(left_foe.position.x<from[0]-8 and right_foe.position.x>from[1]+8 and left_foe.state=="stunned","And throws them outward, reeling")
 	check(far_foe.health.current==far_foe.health.maximum,"It has an end")
 	await until(func() -> bool: return p.fsm.state_name=="Idle",60)
 	check(p.fsm.state_name=="Idle","He rises from it")
 	# It does not run past the edge of the ground.
 	release_all()
-	await game.load_room("bamboo_grove",Vector2(2440,600))
+	await game.load_room("bamboo_grove",Vector2(2660,600))
 	p=game.player
 	clear_foes()
-	p.reset_at(Vector2(2490,639))
+	p.reset_at(Vector2(2720,639))
 	p.add_ki(100)
 	await frames(6)
 	on("jump")
@@ -680,7 +679,7 @@ func double_jump() -> void:
 func frozen_checks() -> void:
 	know(["frozen_cut"])
 	await ground()
-	var giant=await foe("oni_guard",Vector2(3070,640),true)
+	var giant=await foe("oni_guard",Vector2(3490,640),true)
 	on("heavy")
 	await frames(4)
 	off("heavy")
@@ -758,12 +757,12 @@ func aiming_checks() -> void:
 	controls.use_defaults()
 	await frames(2)
 	# Up near a door opens it, unless a foe is close; E always does.
-	await game.load_room("forest_edge",Vector2(2560,600))
+	await game.load_room("forest_edge",Vector2(2900,600))
 	p=game.player
 	clear_foes()
 	p.health.immune_left=1000
 	await frames(4)
-	var bandit=await foe("bandit",Vector2(2700,640))
+	var bandit=await foe("bandit",Vector2(3040,640))
 	key(KEY_W,true)
 	await frames(2)
 	key(KEY_W,false)
@@ -882,7 +881,7 @@ func timing_checks() -> void:
 	check(p.fsm.state_name=="Skill" and since_cut[0]<int(cut.duration()*60),"A Spirit Slash follows a cut without waiting for its end (%d frames instead of %d)" % [since_cut[0],int(cut.duration()*60)])
 	# Down belongs to the button it was pressed with: a cut already waiting does not steal it.
 	await ground()
-	p.position=Vector2(3000,330)
+	p.position=Vector2(3420,330)
 	p.velocity=Vector2(0,-60)
 	await frames(2)
 	await tap("attack")
@@ -895,7 +894,7 @@ func timing_checks() -> void:
 	await until(func() -> bool: return p.is_on_floor(),120)
 	# In the air the heavy button alone does nothing, but just before he lands it is an early Iaido.
 	await ground()
-	p.position=Vector2(3000,618)
+	p.position=Vector2(3420,618)
 	p.velocity=Vector2(0,120)
 	await frames(2)
 	on("heavy")
@@ -913,7 +912,7 @@ func tidy_checks() -> void:
 			await ground()
 			p.health.current=3
 			if starts[state][2]:
-				p.position=Vector2(3000,360)
+				p.position=Vector2(3420,360)
 				p.velocity=Vector2.ZERO
 				await frames(2)
 			on(starts[state][0])
@@ -926,13 +925,14 @@ func tidy_checks() -> void:
 					p.invulnerable_left=0
 					p.health.immune_left=0
 					p.health.damage(1,Vector2.LEFT)
-				"respawn": p.reset_player_state(Vector2(3000,639))
+				"respawn": p.reset_player_state(Vector2(3420,639))
 			release_all()
 			await frames(2)
 			var clean: bool=not p.katana.active and not p.effects.ghosting and p.effects.breath_ratio<0 and not p.effects.lantern_lit and p.fsm.state_name in ["Idle","Fall","Hurt","Run"]
 			check(began and clean,state+" ends cleanly on "+ending)
 	# A real arrow in the middle of a swing. It strikes from inside a physics callback, where the
 	# engine refuses to switch a collider directly (that would be an engine error in this run).
+	# It comes from behind: one from in front he would cut out of the air (see clash_test).
 	await ground()
 	await aimed("ui_up","attack")
 	await until(func() -> bool: return p.katana.active,20)
@@ -940,20 +940,20 @@ func tidy_checks() -> void:
 	p.health.immune_left=0
 	var arrow=load("res://scenes/projectile.tscn").instantiate()
 	arrow.style="arrow"
-	arrow.motion=Vector2(-420,0)
-	arrow.position=p.position+Vector2(34,-34)
+	arrow.motion=Vector2(420,0)*p.facing
+	arrow.position=p.position+Vector2(-34*p.facing,-34)
 	game.room.add_child(arrow)
 	var struck: bool=await until(func() -> bool: return p.fsm.state_name=="Hurt",20)
 	await frames(2)
-	check(struck and p.health.current==2 and not p.katana.active,"An arrow in the middle of a Rising Cut ends the swing")
+	check(struck and p.health.current==2 and not p.katana.active,"An arrow in his back in the middle of a Rising Cut ends the swing")
 	# A fall into a pit during the slam brings him back as any fall does.
 	release_all()
-	await game.load_room("bamboo_grove",Vector2(1840,300))
+	await game.load_room("bamboo_grove",Vector2(700,600))
 	p=game.player
 	clear_foes()
-	p.reset_at(Vector2(1660,639))
+	p.reset_at(Vector2(700,639))
 	await frames(20)
-	p.position=Vector2(1960-155,560)
+	p.position=Vector2(985,560)
 	p.add_ki(100)
 	p.velocity=Vector2.ZERO
 	await frames(2)
@@ -996,7 +996,7 @@ func gate_checks() -> void:
 	release_all()
 	check(held==0 and not outside and best>200,"The closed gate gives no hold: with every skill he gets %.0f px up it, and never over" % (640-best))
 	# The border of a room is the same; an ordinary wall can be climbed.
-	for place in [["bamboo_grove",Vector2(3560,600),"move_right",false],["bamboo_grove",Vector2(2160,500),"move_right",true]]:
+	for place in [["bamboo_grove",Vector2(4860,600),"move_right",false],["bamboo_grove",Vector2(2190,500),"move_right",true]]:
 		await game.load_room(place[0],place[1])
 		p=game.player
 		clear_foes()
@@ -1014,7 +1014,7 @@ func gate_checks() -> void:
 func menu_checks() -> void:
 	progress.new_adventure()
 	know(["double_jump","air_dash","kunai"])
-	await game.load_room("bamboo_grove",Vector2(3000,600))
+	await game.load_room("bamboo_grove",Vector2(3420,600))
 	p=game.player
 	clear_foes()
 	await frames(4)
@@ -1041,7 +1041,7 @@ func menu_checks() -> void:
 	check(game.ui.toast_label.position.y>200,"A message waits below the card instead of under it")
 	await until(func() -> bool: return not game.ui.skill_card.visible,500)
 	check(not game.ui.skill_card.visible,"The card closes by itself")
-	check(game.ui.stamp_art.costs.size()==5 and float(game.ui.stamp_art.costs.kunai)==p.kunai_ki_cost,"The status panel knows what every move costs")
+	check(game.ui.stamp_art.costs.size()==5+RoninArts.ORDER.size() and float(game.ui.stamp_art.costs.kunai)==p.kunai_ki_cost,"The status panel knows what every move costs")
 	var rows: Array=[]
 	game._on_command("pause")
 	game._on_command("controls_pause")

@@ -44,6 +44,8 @@ func recovery_time(name: String) -> float:
 func parryable(name: String) -> bool:
 	return name=="hair_whip"
 
+func heavy(name: String) -> bool: return name=="hair_whip"
+
 func warning(name: String) -> String:
 	return {"lantern_burst":"Her lanterns swell. Leave the rings before they burst into wisps.",
 		"hair_whip":"Her hair rises like a whip. Parry the lunge.",
@@ -136,8 +138,7 @@ func _leave(lantern: Node,forced: bool) -> void:
 
 func step_idle(delta: float) -> void:
 	_face_player()
-	var goal:=Vector2(clampf(player.position.x-facing*170,arena_left,arena_right),floor_y-hover_height+sin(age*1.6)*14)
-	velocity=velocity.lerp((goal-position).limit_length(140.0),minf(1.0,delta*2.5))
+	hover_to(Vector2(clampf(player.position.x-facing*170,arena_left,arena_right),floor_y-hover_height+sin(age*1.6)*14),140.0,delta)
 
 func step_recover(delta: float) -> void:
 	velocity=velocity.lerp(Vector2.ZERO,minf(1.0,delta*4))
@@ -175,4 +176,4 @@ func abort_encounter() -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"lantern_burst":["ranged","area","anti_air"],"hair_whip":["close","reach"],"teleport":["reach"],"possess":["area","finisher"]}.get(name,[])
+	return {"lantern_burst":["ranged","area","anti_air"],"hair_whip":["close","reach"],"teleport":["reach","opener"],"possess":["area","finisher","opener"]}.get(name,[])

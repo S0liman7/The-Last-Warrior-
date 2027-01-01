@@ -67,6 +67,8 @@ func recovery_time(name: String) -> float:
 func parryable(name: String) -> bool:
 	return name in ["sweep","overhead","charge"]
 
+func heavy(name: String) -> bool: return name in ["overhead","jump_slam"]
+
 func attack_sound(name: String) -> String:
 	return {"overhead":"heavy_swing","sweep":"heavy_swing","bell_throw":"bell_ring","jump_slam":"pounce","charge":"stone_growl"}[name]
 
@@ -151,10 +153,7 @@ func on_parried(by: Node) -> void:
 	if action=="sweep" and state=="attack" and active:
 		strike.disable()
 		add_stagger(sweep_parry_stagger)
-		if state=="attack":
-			state="recover"
-			clock=0
-			extra_recovery=.6
+		if state=="attack": break_string()
 		_sparks(12,200)
 		return
 	super(by)
@@ -174,4 +173,4 @@ func phase_message(_index: int) -> String:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"overhead":["close","area"],"sweep":["close","counter"],"bell_throw":["ranged","area"],"jump_slam":["reach","area","anti_air","finisher"],"charge":["reach"]}.get(name,[])
+	return {"overhead":["close","area"],"sweep":["close","counter"],"bell_throw":["ranged","area","opener"],"jump_slam":["reach","area","anti_air","finisher"],"charge":["reach"]}.get(name,[])

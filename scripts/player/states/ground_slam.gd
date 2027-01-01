@@ -7,6 +7,9 @@ const WAVE:=preload("res://scripts/earth_wave.gd")
 @export var drop_speed: float=940.0
 @export var recovery: float=.34
 @export var damage: int=3
+## What the shockwave is worth further out than `core` px from the blow.
+@export var outer_damage: int=2
+@export var core: float=80.0
 @export var stagger: float=40.0
 ## How far the shockwave runs to each side (px).
 @export var reach: float=170.0
@@ -17,7 +20,7 @@ var landed_at: float=0.0
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
 	phase="raise"
-	p.spend_ki(p.slam_ki_cost)
+	p.pay("earth_breaker")
 	if p.input_x()!=0: p.facing=int(p.input_x())
 	p.katana.deactivate()
 	p.visual.play_anim(&"slam",true)
@@ -58,7 +61,9 @@ func _strike_ground() -> void:
 	p.invulnerable_left=maxf(p.invulnerable_left,.12)
 	var wave=WAVE.new()
 	wave.source=p
-	wave.damage=damage
+	wave.damage=p.power(damage)
+	wave.outer_damage=p.power(outer_damage)
+	wave.core=core
 	wave.stagger=stagger
 	wave.reach=reach
 	wave.position=p.position

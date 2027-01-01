@@ -6,11 +6,15 @@
 script = ExtResource("1")
 id = "monk"
 display_name = "Iron Monk"
-health_points = 5
+health_points = 8
 awareness = 320.0
 warning_seconds = 0.7
-recovery_seconds = 1.25
+recovery_seconds = 1.15
 patrol_speed = 0.0
+patience = 1
+heavy_blow = true
 body_size = Vector2(30,54)
 body_center = Vector2(0,-27)
 accent = Color(0.91,0.66,0.23,1)
+weight = 1.8
+blade = true

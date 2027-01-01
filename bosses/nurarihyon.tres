@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/nurarihyon.tres" id="1_lccet"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_juj4f"]
+
+[resource]
+script = ExtResource("2_juj4f")
+id = "nurarihyon"
+display_name = "Nurarihyon"
+title = "Lord of the Night Parade"
+phase_message = "He finishes his tea. Now he takes the evening seriously."
+accent = Color(0.7882353, 0.627451, 1, 1)
+identity = ExtResource("1_lccet")
+health_points = 74
+intro_seconds = 2.4
+defeat_seconds = 2.6
+body_size = Vector2(34, 78)
+body_center = Vector2(0, -39)
+hurt_size = Vector2(42, 86)
+hurt_center = Vector2(0, -43)
+weight = 2.4
+strings = Array[int]([2, 3, 3])

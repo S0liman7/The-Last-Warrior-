@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BossProfile" format=3]
+
+[ext_resource type="Resource" path="res://identity/bunbuku.tres" id="1_wax22"]
+[ext_resource type="Script" path="res://scripts/boss_profile.gd" id="2_6l3tt"]
+
+[resource]
+script = ExtResource("2_6l3tt")
+id = "bunbuku"
+display_name = "Bunbuku"
+title = "The Kettle That Walked Off"
+phase_message = "The fire is lit again. The kettle begins to boil."
+accent = Color(0.9411765, 0.627451, 0.2901961, 1)
+identity = ExtResource("1_wax22")
+health_points = 48
+intro_seconds = 2.2
+defeat_seconds = 2.1
+body_size = Vector2(48, 58)
+body_center = Vector2(0, -29)
+hurt_size = Vector2(58, 66)
+hurt_center = Vector2(0, -33)
+weight = 2.6
+strings = Array[int]([3, 2, 3])

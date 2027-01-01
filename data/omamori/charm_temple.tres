@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Omamori" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/omamori.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Temple Bell"
+text = "The moment in which a parry succeeds lasts a third longer."
+cloth = Color(0.7216, 0.2235, 0.1725, 1)
+parry_window = 0.05

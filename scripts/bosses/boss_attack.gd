@@ -3,7 +3,12 @@ extends Area2D
 ## before it can hurt. Kinds: kunai (thrown, parried back at the thrower), shockwave (runs along
 ## the floor; jump it), falling (rocks, bells, debris, ice blades dropping onto a marker), spikes
 ## (rise from the floor), wisp (drifting fire), blast (a lantern bursting), breath (freezes),
-## smoke (hides, never hurts), fire (a burning patch on the floor).
+## smoke (hides, never hurts), fire (a burning patch on the floor), shout (goes with the guardian and
+## throws whoever is near it off).
+## The sign painted over a guardian that draws breath: its size, and how far above the reach of the shout
+## it stands (px; clear of whoever is up there).
+const SIGN_SIZE: float=60.0
+const SIGN_ABOVE: float=66.0
 var spec: Dictionary
 var kind: String="shockwave"
 var style: String=""
@@ -24,6 +29,7 @@ func _ready() -> void:
 	add_to_group("boss_dangers")
 	origin=position
 	kind=spec.get("kind","shockwave")
+	if kind=="kunai": add_to_group("blades")
 	style=spec.get("style","")
 	warning_seconds=spec.get("warning",.5)
 	active_seconds=spec.get("duration",.4)
@@ -46,6 +52,20 @@ func cancel() -> void:
 	cancelled=true
 	queue_free()
 
+## Whatever is thrown at him, his blade can cut out of the air (see Hitbox.meets_blades).
+func crossable() -> bool:
+	return is_dangerous() and not deflected
+
+func box() -> Rect2:
+	return Rect2(global_position-dimensions*.5,dimensions).grow(3)
+
+func cut_down() -> void:
+	var fx=get_parent().get("fx")
+	if fx!=null:
+		if style in ["web","water","wind"]: fx.burst(position,Color("d8f1ff"),10,150)
+		else: fx.halves(position,motion.normalized(),Color("4a4450") if style=="feather" else Color("c9ccd3"))
+	cancel()
+
 func _box_center() -> Vector2:
 	# Ground attacks stand on the floor line; flying ones are centred on their position.
 	return Vector2(0,-dimensions.y/2) if kind in ["shockwave","spikes","fire","falling"] else Vector2.ZERO
@@ -53,6 +73,13 @@ func _box_center() -> Vector2:
 func _physics_process(delta: float) -> void:
 	if cancelled: return
 	age+=delta
+	if kind=="shout":
+		# A guardian that reels, falls or changes its shape has no breath left for it.
+		if not is_instance_valid(source) or source.state in ["staggered","phase_shift","dying","defeated","aborted"]:
+			cancel()
+			return
+		position=source.position+source.profile.body_center
+		if age>=warning_seconds and age-delta<warning_seconds: _let_out()
 	if age>=warning_seconds and age<warning_seconds+active_seconds:
 		if motion!=Vector2.ZERO:
 			if kind=="wisp": motion=motion.rotated(sin(age*5)*delta*.6)
@@ -74,6 +101,10 @@ func _strike() -> void:
 	var query:=PhysicsShapeQueryParameters2D.new()
 	query.shape=shape
 	query.transform=Transform2D(0,global_position+_box_center())
+	if kind=="shout":
+		var around:=CircleShape2D.new()
+		around.radius=dimensions.x*.5
+		query.shape=around
 	if kind=="spikes":
 		# Spikes hurt only as high as they have risen, so the hit matches what is drawn.
 		var risen: float=clampf((age-warning_seconds)/.12,.15,1.0)
@@ -104,6 +135,7 @@ func _strike() -> void:
 			continue
 		var side: float=signf(area.global_position.x-global_position.x)
 		if motion.x!=0: side=signf(motion.x)
+		elif side==0.0: side=-1.0
 		var hit:=HitData.make(int(spec.get("damage",1)),Vector2(side,0),self,bool(spec.get("parryable",kind=="kunai")))
 		hit.kind="hazard"
 		var outcome: int=area.take_hit(hit)
@@ -115,6 +147,14 @@ func _strike() -> void:
 			cancel()
 			return
 
+## The breath is drawn; now everybody hears it.
+func _let_out() -> void:
+	Sound.play("boss_phase",-7,1.45)
+	Sound.play("heavy_slam",-12,1.3)
+	var home=get_parent()
+	if home.has_signal("tremor"): home.tremor.emit(4.0)
+	if home.get("fx")!=null: home.fx.ring(position,accent.lightened(.35),dimensions.x*.62,.35)
+
 func on_parried(_by: Node) -> void:
 	# A parried kunai flies back at whoever threw it.
 	if kind!="kunai": return
@@ -123,162 +163,153 @@ func on_parried(_by: Node) -> void:
 	hit_ids.clear()
 	Sound.play("parry",-8,1.2)
 
+# --- Drawing ------------------------------------------------------------------------------------
+## Every picture comes from BlowArt. First the mark of what will be struck, then the blow itself.
+## What falls down: its picture, the cells it goes through on its way and how many a second, and how far
+## its middle lies above the floor when it has come down (less than half its height: it is stuck).
+const FALLS: Dictionary={"bell":["bell",[0,1,2,1],6.0,24.0],"naginata":["glaive",[0],1.0,27.0],"debris":["debris",[0,1,2],12.0,9.0],"icicle":["icicle",[0,0,1,1],3.0,20.0],
+	"web":["web_drop",[0,1],3.0,18.0],"feather":["plume",[0,1,2,1],5.0,19.0],"skull":["skull",[0,1,2,3,2,1],10.0,20.0],"foxfire":["foxfall",[0,1,2,3],12.0,19.0],
+	"fireball":["fireball",[0,1,2,3],12.0,19.0]}
+const SPIKE_PICTURES: Dictionary={"ice":"crystal","water":"jet"}
+const DUST:=Color("cdbfa8")
+
 func _draw() -> void:
 	if cancelled: return
 	var warning: bool=age<warning_seconds
 	var fraction: float=clampf(age/maxf(warning_seconds,.001),0,1)
-	var c: Vector2=_box_center()
+	var t: float=clampf((age-warning_seconds)/maxf(active_seconds,.001),0,1)
 	match kind:
-		"kunai":
-			draw_set_transform(Vector2.ZERO,motion.angle())
-			var tint:=Color("fff1c2") if deflected else Color("c9ccd3")
-			match style:
-				"web":
-					draw_circle(Vector2.ZERO,7,Color(1,1,1,.85))
-					for k in 6: draw_line(Vector2.ZERO,Vector2.from_angle(k*TAU/6)*11,Color(1,1,1,.5),1)
-					draw_line(Vector2(-8,0),Vector2(-30,0),Color(1,1,1,.3),1)
-				"feather":
-					draw_colored_polygon(PackedVector2Array([Vector2(12,0),Vector2(0,-4),Vector2(-12,-2),Vector2(-12,2),Vector2(0,4)]),Color("fff1c2") if deflected else Color("1d1a22"))
-					draw_line(Vector2(-14,0),Vector2(12,0),Color("6a6470"),1)
-				"water":
-					draw_circle(Vector2.ZERO,7,Color("6ab8e8"))
-					draw_circle(Vector2(2,-2),3,Color(1,1,1,.7))
-					for k in 3: draw_rect(Rect2(-12-k*7,-1+k%2*2,4,3),Color(.42,.72,.9,.6-k*.15))
-				"wind":
-					draw_arc(Vector2(-6,0),dimensions.y*.7,-1.2,1.2,12,Color(.9,.97,1,.9),3)
-					draw_arc(Vector2(-12,0),dimensions.y*.55,-1.1,1.1,10,Color(.8,.92,1,.5),2)
-				_:
-					draw_colored_polygon(PackedVector2Array([Vector2(10,0),Vector2(2,-3),Vector2(-6,-2),Vector2(-6,2),Vector2(2,3)]),tint)
-					draw_rect(Rect2(-12,-1,6,2),Color("3a2a22"))
-					draw_circle(Vector2(-13,0),2,Color("3a2a22"))
-					draw_line(Vector2(-14,0),Vector2(-26,0),Color(1,1,1,.25),2)
-			draw_set_transform(Vector2.ZERO)
+		"kunai": _draw_thrown()
 		"shockwave","fire":
-			if warning:
-				_ground_mark(fraction)
-				return
-			var t: float=clampf((age-warning_seconds)/maxf(active_seconds,.001),0,1)
-			if style=="spider":
-				# A spiderling scuttling along the floor.
-				var dir: float=signf(motion.x) if motion.x!=0 else 1.0
-				var step: float=sin(age*40)*2
-				draw_circle(Vector2(0,-7),6,Color("2a2420"))
-				draw_circle(Vector2(dir*6,-8),3.5,Color("3a2e28"))
-				for k in 4:
-					var x: float=-5+k*3.5
-					draw_line(Vector2(x,-6),Vector2(x-5,-1+(step if k%2 else -step)),Color("15110e"),1.5)
-					draw_line(Vector2(x,-6),Vector2(x+5,-1+(-step if k%2 else step)),Color("15110e"),1.5)
-				draw_rect(Rect2(-3,-11,6,2),Color("e0b44a"))
-				return
-			if style=="wind":
-				# A low whirlwind.
-				for k in 4:
-					var r: float=dimensions.x*(.25+k*.08)
-					draw_arc(Vector2(0,-dimensions.y*(.2+k*.2)),r,age*12+k,age*12+k+4.2,14,Color(.9,.97,1,.75-k*.12),2)
-				return
-			var height: float=dimensions.y*(1.0 if kind=="fire" else sin(minf(1.0,t*3)*PI*.5))
-			var body: Color=_style_colour()
-			var points:=PackedVector2Array([Vector2(-dimensions.x/2,0)])
-			for i in 9:
-				var x: float=-dimensions.x/2+i*dimensions.x/8
-				points.append(Vector2(x,-height*(.55+.35*absf(sin(i*1.7+age*(18 if kind=="fire" else 9))))))
-			points.append(Vector2(dimensions.x/2,0))
-			draw_colored_polygon(points,Color(body,.85))
-			for i in 4: draw_rect(Rect2(-dimensions.x/2+i*dimensions.x/4+4,-height*.4,4,4),body.lightened(.4))
-		"falling":
-			_ground_mark(fraction)
-			if warning:
-				var drop: float=lerpf(-560,-dimensions.y*.5,fraction*fraction)
-				_falling_body(Vector2(0,drop))
-			else:
-				_falling_body(Vector2(0,-dimensions.y*.5))
-				draw_rect(Rect2(-dimensions.x*.6,-6,dimensions.x*1.2,6),Color(.9,.85,.75,.5))
-		"spikes":
-			if warning:
-				_ground_mark(fraction)
-				for i in 5: draw_rect(Rect2(-dimensions.x/2+i*dimensions.x/5+4,-3,6,3),Color(accent,.4+fraction*.5))
-				return
-			var t: float=clampf((age-warning_seconds)/.12,0,1)
-			for i in 5:
-				var x: float=-dimensions.x/2+i*dimensions.x/5
-				var h: float=dimensions.y*t*(.7+.3*sin(i*2.3))
-				draw_colored_polygon(PackedVector2Array([Vector2(x,0),Vector2(x+dimensions.x/10,-h),Vector2(x+dimensions.x/5,0)]),_style_colour())
-				draw_line(Vector2(x+dimensions.x/10,-h),Vector2(x+dimensions.x/10,-h*.4),Color(1,1,1,.6),1)
-		"wisp":
-			var flick: float=.8+.2*sin(age*30)
-			draw_circle(Vector2.ZERO,dimensions.x*.9,Color(1,.6,.25,.12*flick))
-			draw_circle(Vector2.ZERO,dimensions.x*.45,Color(1,.55,.2,.85*flick))
-			draw_circle(Vector2(0,-2),dimensions.x*.22,Color(1,.92,.6,flick))
-			draw_colored_polygon(PackedVector2Array([Vector2(-6,0),Vector2(0,-dimensions.x),Vector2(6,0)]),Color(1,.7,.3,.7*flick))
-		"blast":
-			if warning:
-				var r: float=dimensions.x*.5
-				draw_arc(Vector2.ZERO,r,0,TAU,24,Color(accent,.35+.5*fraction),2)
-				draw_arc(Vector2.ZERO,r*fraction,0,TAU,20,Color(accent,.6),2)
-				return
-			var t: float=clampf((age-warning_seconds)/maxf(active_seconds,.001),0,1)
-			draw_circle(Vector2.ZERO,dimensions.x*.5*(.6+.4*t),Color(1,.6,.2,.75*(1-t)))
-			draw_circle(Vector2.ZERO,dimensions.x*.3,Color(1,.95,.7,(1-t)))
-		"breath":
-			var t: float=clampf((age-warning_seconds)/maxf(active_seconds,.001),0,1)
-			var dir: float=float(source.facing) if is_instance_valid(source) else 1.0
-			for i in 26:
-				var along: float=fposmod(i*.137+age*1.8,1.0)
-				var spread: float=along*dimensions.y*.5
-				var at:=Vector2(dir*(along*dimensions.x-dimensions.x*.5),sin(i*7.1)*spread)
-				draw_rect(Rect2(at,Vector2(4,4)),Color(.85,.95,1,.8*(1-along)*(1-t*.5)))
-		"smoke":
-			var t: float=clampf(age/maxf(warning_seconds+active_seconds,.001),0,1)
-			var fade: float=minf(1.0,age*3)*minf(1.0,(warning_seconds+active_seconds-age)*1.5)
-			for i in 9:
-				var at:=Vector2(sin(i*2.4)*dimensions.x*.4,cos(i*1.7)*dimensions.y*.3-t*20)
-				draw_circle(at,dimensions.x*(.18+.05*sin(i+age)),Color(.16,.15,.18,.82*fade))
-		_:
-			draw_circle(c,8,accent)
+			if warning: _ground_mark(fraction)
+			elif kind=="fire": _draw_flames()
+			else: _draw_runner(t)
+		"falling": _draw_falling(warning,fraction,t)
+		"spikes": _draw_spikes(warning,fraction)
+		"wisp": BlowArt.draw(self,"wisp",int(age*13.0+get_instance_id()%6),Vector2.ZERO)
+		"blast": _draw_blast(warning,fraction,t)
+		"shout": _draw_shout(warning,fraction,t)
+		"breath": _draw_breath(t)
+		"smoke": _draw_smoke()
+		_: draw_rect(Rect2(_box_center()-Vector2(4,4),Vector2(8,8)),accent)
 
-func _ground_mark(fraction: float) -> void:
-	# The exact footprint, brightening as the strike nears.
-	draw_rect(Rect2(-dimensions.x/2,-3,dimensions.x,3),Color(accent,.35+fraction*.5))
-	draw_rect(Rect2(-dimensions.x/2,-9,2,9),Color(accent,.8))
-	draw_rect(Rect2(dimensions.x/2-2,-9,2,9),Color(accent,.8))
-
-func _style_colour() -> Color:
+func _draw_thrown() -> void:
+	var back: Vector2=-motion.normalized()
 	match style:
-		"fire": return Color("ff6b1b")
-		"ice": return Color("cfe9fb")
-		"shadow": return Color("4a3a5a")
-		"water": return Color("6ab8e8")
-	return Color("9b8f84")
-
-func _falling_body(at: Vector2) -> void:
-	match style:
-		"bell":
-			draw_colored_polygon(PackedVector2Array([at+Vector2(-16,-14),at+Vector2(16,-14),at+Vector2(22,20),at+Vector2(-22,20)]),Color("8f7a52"))
-			draw_rect(Rect2(at+Vector2(-22,16),Vector2(44,5)),Color("c9a46a"))
-		"naginata":
-			draw_line(at+Vector2(0,-40),at+Vector2(0,10),Color("cfe9fb"),3)
-			draw_colored_polygon(PackedVector2Array([at+Vector2(-5,10),at+Vector2(0,30),at+Vector2(5,10)]),Color("ffffff"))
-		"debris":
-			draw_rect(Rect2(at+Vector2(-dimensions.x*.4,-10),Vector2(dimensions.x*.8,18)),Color("3a2620"))
-			draw_rect(Rect2(at+Vector2(-dimensions.x*.3,-6),Vector2(10,4)),Color("ff8b3e"))
-			draw_circle(at+Vector2(0,-14),8,Color(1,.5,.15,.6))
-		"icicle":
-			draw_colored_polygon(PackedVector2Array([at+Vector2(-8,-20),at+Vector2(8,-20),at+Vector2(0,20)]),Color("cfe9fb"))
 		"web":
-			draw_line(at+Vector2(0,-600),at+Vector2(0,-8),Color(1,1,1,.35),1)
-			draw_circle(at,10,Color(1,1,1,.8))
-			for k in 6: draw_line(at,at+Vector2.from_angle(k*TAU/6)*16,Color(1,1,1,.45),1)
-		"feather":
-			draw_set_transform(at,sin(age*6)*.5)
-			draw_colored_polygon(PackedVector2Array([Vector2(0,-18),Vector2(6,0),Vector2(0,18),Vector2(-6,0)]),Color("1d1a22"))
-			draw_line(Vector2(0,-18),Vector2(0,20),Color("6a6470"),1)
-			draw_set_transform(Vector2.ZERO)
-		"fireball":
-			var flick: float=.8+.2*sin(age*30)
-			draw_circle(at,16,Color(1,.5,.15,.35*flick))
-			draw_circle(at,10,Color(1,.6,.2,flick))
-			draw_circle(at+Vector2(0,-2),5,Color(1,.95,.6,flick))
-			draw_colored_polygon(PackedVector2Array([at+Vector2(-8,-4),at+Vector2(0,-26),at+Vector2(8,-4)]),Color(1,.7,.3,.7*flick))
+			draw_line(back*10,back*34,Color(1,1,1,.35),1)
+			BlowArt.draw(self,"web",int(age*16.0),Vector2.ZERO)
+		"wind": BlowArt.draw(self,"gale",int(age*16.0),Vector2.ZERO,signf(motion.x),Color("fff1c2") if deflected else Color.WHITE)
 		_:
-			draw_colored_polygon(PackedVector2Array([at+Vector2(-dimensions.x*.4,-8),at+Vector2(-dimensions.x*.2,-18),at+Vector2(dimensions.x*.3,-16),at+Vector2(dimensions.x*.42,0),at+Vector2(dimensions.x*.2,12),at+Vector2(-dimensions.x*.35,10)]),Color("6e6a72"))
-			draw_rect(Rect2(at+Vector2(-6,-10),Vector2(8,4)),Color("8a8690"))
+			if style!="water": draw_line(back*20,back*38,Color(1,1,1,.28),2)
+			BlowArt.aimed(self,{"feather":"feather","water":"spit"}.get(style,"kunai"),motion,Vector2.ZERO,1 if deflected else 0)
+
+## What runs along the floor. It comes up out of the ground in the first third of its way.
+func _draw_runner(t: float) -> void:
+	var way: float=signf(motion.x) if motion.x!=0 else 1.0
+	var tall: float=dimensions.y
+	var high: float=tall*sin(minf(1.0,t*3.0)*PI*.5)
+	var beat: int=int(age*13.0)
+	match style:
+		"spider": BlowArt.draw(self,"spider",int(age*18.0),Vector2.ZERO,way)
+		"crescent":
+			# The ronin's own Spirit Slash, in the colour of his shadow.
+			var fade: float=minf(1.0,(1.0-t)*5.0)
+			var picture: String="crescent" if tall>44.0 else "crescent_low"
+			BlowArt.draw(self,picture,beat%3,Vector2.ZERO,way,Color(accent.lightened(.12),.9*fade))
+			BlowArt.draw(self,picture,3+beat%3,Vector2.ZERO,way,Color(1,1,1,fade))
+		"wind": BlowArt.draw(self,"whirl" if tall>40.0 else "whirl_low",int(age*20.0),Vector2.ZERO,way)
+		"fire": BlowArt.rise(self,"fire_low" if tall<=30.0 else ("fire_run" if tall<=50.0 else "fire_tall"),beat,Vector2.ZERO,high,way)
+		"ice": BlowArt.rise(self,"ice_run",beat,Vector2.ZERO,high,way)
+		"water": BlowArt.rise(self,"water_run" if tall>34.0 else "water_low",beat,Vector2.ZERO,high,way)
+		"shadow": BlowArt.rise(self,"shade_run",beat,Vector2.ZERO,high,way)
+		_: BlowArt.rise(self,"stone_run" if tall>34.0 else "stone_low",beat,Vector2.ZERO,high,way)
+
+## A patch of the floor that burns: one flame next to the other.
+func _draw_flames() -> void:
+	var count: int=maxi(2,int(dimensions.x/11.0))
+	var out: float=minf(1.0,(warning_seconds+active_seconds-age)*4.0)
+	draw_rect(Rect2(-dimensions.x*.5,-3,dimensions.x,3),Color(1,.56,.16,.55*out))
+	for k in count:
+		var x: float=-dimensions.x*.5+(k+.5)*dimensions.x/count
+		BlowArt.rise(self,"flame",int(age*12.0)+k*2,Vector2(x,0),dimensions.y*(.72+.28*absf(sin(k*2.3+age*3.0)))*out,1.0 if k%2 else -1.0)
+
+func _draw_falling(warning: bool,fraction: float,t: float) -> void:
+	_ground_mark(fraction)
+	var look: Array=FALLS.get(style,["rock",[posmod(int(origin.x),3)],1.0,20.0])
+	var at:=Vector2(0,lerpf(-560,-float(look[3]),fraction*fraction) if warning else -float(look[3]))
+	if style=="web": draw_line(at+Vector2(0,-600),at+Vector2(0,-30),Color(1,1,1,.4),1)
+	# It turns in the air and lies still once it is down.
+	var cell: int=int(age*float(look[2])) if warning or float(look[2])>9.0 else 0
+	BlowArt.fallen(self,look[0],look[1][cell%look[1].size()],at)
+	if warning: return
+	for side: float in [-1.0,1.0]:
+		for k in 2: BlowArt.draw(self,"puff",1+k+int(t*3.0),Vector2(side*(dimensions.x*.38+t*20.0+k*11.0),-5-k*3),side,Color(DUST,.8*(1.0-t*.6)))
+
+## Spikes of stone or ice, or jets of water. They hurt only as high as they have come up.
+func _draw_spikes(warning: bool,fraction: float) -> void:
+	if warning:
+		_ground_mark(fraction)
+		for i in 5: draw_rect(Rect2(-dimensions.x/2+i*dimensions.x/5+4,-3-2*(i%2),6,3+2*(i%2)),Color(accent,.4+fraction*.5))
+		return
+	var up: float=clampf((age-warning_seconds)/.12,0,1)
+	for i in 5:
+		var x: float=-dimensions.x*.5+(i+.5)*dimensions.x/5.0
+		BlowArt.rise(self,SPIKE_PICTURES.get(style,"stake"),i+(int(age*14.0) if style=="water" else 0),Vector2(x,0),dimensions.y*up*(.74+.26*absf(sin(i*2.3+1.0))),1.0 if i%2 else -1.0)
+	if style=="ice": for i in 6: BlowArt.draw(self,"puff",i%2,Vector2(-dimensions.x*.5+i*dimensions.x/5.0,-2),1.0)
+
+func _draw_blast(warning: bool,fraction: float,t: float) -> void:
+	var r: float=dimensions.x*.5
+	if warning:
+		BlowArt.ring(self,Vector2.ZERO,r,Color(accent,.4+.5*fraction),3.0,age*.5)
+		BlowArt.ring(self,Vector2.ZERO,r*fraction,Color(accent,.65),3.0,-age*.5)
+		return
+	# A ring that closes (the neck of the innkeeper), the ring of a struck kettle, or a fire that bursts.
+	var tone: Color=Color(accent.lightened(.45),1.0-t*.5)
+	match style:
+		"noose": BlowArt.draw(self,"snap",int(t*4.0),Vector2.ZERO,1.0,tone)
+		"toll": BlowArt.draw(self,"snap",2-mini(2,int(t*6.0)),Vector2.ZERO,1.0,tone,r/76.0)
+		_: BlowArt.draw(self,"burst_big" if r>50.0 else "burst",mini(5,int(t*6.0)),Vector2.ZERO)
+
+func _draw_shout(warning: bool,fraction: float,t: float) -> void:
+	var r: float=dimensions.x*.5
+	if warning:
+		# How far it will carry, the breath being drawn, and the sign 喝 painted over its head.
+		draw_circle(Vector2.ZERO,r,Color(accent,.05+.13*fraction))
+		BlowArt.ring(self,Vector2.ZERO,r,Color(accent.lightened(.35),.5+.5*fraction),4.0,age*.3)
+		BlowArt.ring(self,Vector2.ZERO,lerpf(r,r*.3,fraction),Color(1,1,1,.35+.45*fraction),3.0,-age*.6)
+		_sign(r,accent.lightened(.45),fraction)
+		return
+	draw_circle(Vector2.ZERO,r,Color(accent.lightened(.4),.24*(1-t)))
+	BlowArt.ring(self,Vector2.ZERO,r*(.6+.4*t),Color(1,1,1,.95-.5*t),7.0)
+	for k in 16:
+		var way:=Vector2.from_angle(k*TAU/16.0+.1)
+		draw_line(way*r*(.45+.3*t),way*r*(.7+.3*t),Color(1,1,1,.8-.5*t),3)
+	_sign(r,Color.WHITE,1.0)
+
+## The breath of the snow guard: clouds near her mouth, stars of ice further on.
+func _draw_breath(t: float) -> void:
+	var dir: float=float(source.facing) if is_instance_valid(source) else 1.0
+	for i in 28:
+		var along: float=fposmod(i*.137+age*1.8,1.0)
+		var at:=Vector2(dir*(along*dimensions.x-dimensions.x*.5),sin(i*7.1)*along*dimensions.y*.5)
+		var tone:=Color(.88,.96,1,.9*(1-along*.8)*(1-t*.5))
+		if i%4==0: BlowArt.draw(self,"puff",int(along*5.9),at,1.0,Color(tone,tone.a*.6))
+		else: BlowArt.draw(self,"frost",i%4,at,1.0,tone)
+
+func _draw_smoke() -> void:
+	var t: float=clampf(age/maxf(warning_seconds+active_seconds,.001),0,1)
+	var fade: float=minf(1.0,age*3)*minf(1.0,(warning_seconds+active_seconds-age)*1.5)
+	var large: bool=dimensions.x>140.0
+	for i in 9:
+		var at:=Vector2(sin(i*2.4)*dimensions.x*.4,cos(i*1.7)*dimensions.y*.3-t*20+sin(age*2.0+i)*3.0)
+		BlowArt.draw(self,"smoke",i,at,1.0 if i%2 else -1.0,Color(1,1,1,.84*fade),2.0 if large else 1.0)
+
+## The sign of the shout, stroke by stroke: with the last one the breath is out.
+func _sign(r: float,color: Color,reveal: float) -> void:
+	var at:=Vector2(-SIGN_SIZE*.5,-r-SIGN_ABOVE-SIGN_SIZE)
+	KanjiArt.draw_char(self,"喝",at+Vector2(2,2),SIGN_SIZE,Color(.05,.04,.08,.8),6.0,reveal)
+	KanjiArt.draw_char(self,"喝",at,SIGN_SIZE,color,3.4,reveal)
+
+## The exact footprint, brightening as the strike nears.
+func _ground_mark(fraction: float) -> void: BlowArt.mark(self,Vector2.ZERO,dimensions.x,fraction,accent)
