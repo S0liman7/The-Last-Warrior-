@@ -357,7 +357,7 @@ func _die() -> void:
 func _throw_body(hit: HitData) -> void:
 	if hit.direction.x!=0.0: fall_way=signf(hit.direction.x)
 	var slant: float=sin(deg_to_rad(hit.mark_angle))
-	velocity.x=fall_way*maxf(hit.knockback,60.0)*fall_share/profile.weight
+	velocity.x=fall_way*maxf(maxf(hit.knockback,hit.fling),60.0)*fall_share/profile.weight
 	velocity.y=-maxf(fall_lift*(1.0-slant*.6),hit.launch)/profile.weight
 
 ## The body flies, strikes the ground, lies still and fades.

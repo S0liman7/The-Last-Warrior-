@@ -116,17 +116,20 @@ func the_cords() -> void:
 	progress._worn_changed()
 
 # --- What they do: the blade ----------------------------------------------------------------------
-## How many frames his three cuts take, one after another.
+## How many frames his three cuts take, one right after another.
 func combo_frames() -> int:
 	await stand(300)
 	press("attack")
 	var taken: int=0
+	var last: String=""
 	for tick in 120:
 		await physics_frame
+		var now: String=p.fsm.state_name
+		if last=="Cut3" and now!="Cut3": break
+		last=now
 		if tick%3==0: release("attack")
-		if tick%3==1 and p.fsm.state_name=="Attack" and p.fsm.current.index<2: press("attack")
-		if p.fsm.state_name=="Attack": taken+=1
-		elif taken>0: break
+		if tick%3==1 and now in ["Cut1","Cut2"]: press("attack")
+		if p.cutting(): taken+=1
 	release_all()
 	return taken
 

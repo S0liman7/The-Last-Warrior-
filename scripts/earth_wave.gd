@@ -2,7 +2,7 @@ extends Node2D
 ## The Earth Breaker's shockwave. It runs along the ground to both sides of the blow, as far as the
 ## ground goes, strikes every enemy it reaches once, breaks guards and throws them outward.
 var source: Node
-var damage: int=3
+var damage: float=3.0
 var outer_damage: int=3
 var core: float=170.0
 var stagger: float=40.0

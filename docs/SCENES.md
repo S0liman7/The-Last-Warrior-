@@ -59,7 +59,7 @@ An omamori is a small resource file in `data/omamori/`: its name, how many cords
 - **`DeliveryHurtbox`** is the only way damage enters an actor. It asks the actor, in order: parry? crossed blades? guard? accepting hits? invulnerable? armour? Only then does it pass damage to `CourierHealth`. It answers what became of the blow (landed, blocked, parried, clashed...), and the player decides from that answer what he feels: a push, a ring, or crossed blades.
 - **`DeliveryStrike`** is an enemy or guardian strike box. A parried strike tells its owner through `on_parried()`, a crossed one through `on_clash()`.
 
-**One cut, from the key to the push:** the Attack state reads the `KatanaCut` file and switches the hitbox on → the hitbox finds a hurtbox or another blade, or the state finds a wall → the hurtbox answers → `player.gd` freezes the world for a moment and gives Ki, `CombatFeel` pushes him back (`recoil()`), and the enemy is thrown by the cut's knockback divided by its own weight → `Effects` leaves the mark, the room the ink.
+**One cut, from the key to the push:** the press goes into the `PressMemory`, and the state he is in answers it with the next cut (`Cut1`, `Cut2`, `Cut3`, or `AirCut`) → that state reads its `KatanaCut` file and switches the hitbox on → the hitbox finds a hurtbox or another blade, or the state finds a wall → the hurtbox answers → `player.gd` freezes the world for a moment and gives Ki, `CombatFeel` throws him back if a guard or a wall turned the blade (`recoil()`), and the enemy is thrown by the cut's knockback divided by its own weight → `Effects` leaves the mark, the room the ink.
 
 ## Guardians (`scripts/bosses/`)
 

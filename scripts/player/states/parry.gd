@@ -12,15 +12,11 @@ extends PlayerState
 var succeeded: bool=false
 ## Attackers already deflected during this parry, so one blow is rewarded once.
 var deflected_ids: Array[int]=[]
-var want_attack: bool=false
-var want_dash: bool=false
 
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
 	p.take("parry")
 	succeeded=false
-	want_attack=false
-	want_dash=false
 	deflected_ids.clear()
 	p.katana.deactivate()
 	p.visual.play_anim(&"parry",true)
@@ -50,15 +46,9 @@ func physics_update(delta: float) -> void:
 	p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*delta)
 	p.fall(delta)
 	# Presses during the parry are remembered; after a deflect they become an instant riposte.
-	if p.pressed("attack"):
-		want_attack=true
-		p.take("attack")
-	if p.pressed("dash"): want_dash=true
 	if succeeded:
-		if want_attack:
-			machine.change(_cut_for(not p.is_on_floor()))
-			return
-		if want_dash and p.dash_available(true):
+		if p.wants("attack") and start_cut(p.presses.first("attack"),not p.is_on_floor()): return
+		if p.wants_dash(true):
 			machine.change("Dash")
 			return
 	if elapsed>=window+recovery: settle()
@@ -67,3 +57,4 @@ func exit() -> void:
 	if not succeeded: player.parry_cooldown_left=cooldown
 
 func part() -> String: return "active" if parrying() else "recovery"
+func keeps(action: String) -> bool: return action!="jump"

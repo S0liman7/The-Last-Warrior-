@@ -47,7 +47,7 @@ func run() -> void:
 	check(game.player.position.x>start+70 and game.player.dash_cooldown_left>0,"Exported dash key performs a real dash with a cooldown")
 	await frames(40)
 	await tap("attack")
-	check(game.player.fsm.state_name=="Attack","Exported attack key starts the katana combo")
+	check(game.player.fsm.state_name=="Cut1","Exported attack key starts the katana combo")
 	await frames(30)
 	check(game.player.visual is AnimatedSprite2D and game.player.visual.sprite_frames.get_animation_names().size()>=17,"Packed sprite sheets load with every animation")
 	# Every region's first room loads with its own enemies.

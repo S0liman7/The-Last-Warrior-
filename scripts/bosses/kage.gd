@@ -18,7 +18,7 @@ extends SamuraiBoss
 const CUTS: Array=[[0.0,.17],[.33,.5],[.7,.9]]
 ## What he makes of the ronin's techniques: state of the ronin -> his own answer.
 const ECHOES: Dictionary={"HeavyAttack":"iai","Throw":"kunai","Skill":"spirit","FallingCut":"falling","GroundSlam":"falling",
-	"RisingCut":"rising","Parry":"stance","Dash":"step","Heal":"breath","Attack":"combo"}
+	"RisingCut":"rising","Parry":"stance","Dash":"step","Heal":"breath","Cut1":"combo","Cut2":"combo","Cut3":"combo","AirCut":"combo"}
 ## The technique he saw last, and all he has seen in this duel.
 var echo: String=""
 var seen: Dictionary={}

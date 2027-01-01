@@ -43,7 +43,7 @@ func warning(name: String) -> String:
 		"pillars":"The ice shifts beneath the marks. Pillars will rise there.",
 		"naginata_rain":"Ice blades gather above. Leave the marks."}[name]
 
-func adjust_damage(hit: HitData) -> int:
+func adjust_damage(hit: HitData) -> float:
 	# The ice armour: the Iaido Strike shatters it; ordinary cuts only chip it.
 	if hit.guard_break and armored:
 		armored=false

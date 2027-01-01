@@ -19,8 +19,18 @@ func part() -> String: return ""
 ## How long the three parts last (seconds); empty if that depends on the fall or on the button.
 func times() -> Array[float]: return []
 
-## Shared action checks, in priority order. Returns true when it changed state.
+## True while a press of this button has to wait: it does not grow old (PressMemory), and comes out as soon
+## as it can. A move keeps every press until it is over; only a dash may break off its recovery.
+func keeps(action: String) -> bool:
+	var now: String=part()
+	return not now.is_empty() and not (now=="recovery" and action=="dash")
+
+## Shared action checks. Returns true when it changed state.
 func try_actions(airborne: bool) -> bool:
+	return try_escapes() or try_attacks(airborne)
+
+## The dash and the parry come before everything else: they are how he gets away.
+func try_escapes() -> bool:
 	var p=player
 	if p.wants_dash():
 		machine.change("Dash")
@@ -28,69 +38,92 @@ func try_actions(airborne: bool) -> bool:
 	if p.wants("parry") and p.parry_ready():
 		machine.change("Parry")
 		return true
-	if p.wants("skill") and _ki_move("skill",_skill_move(airborne)): return true
-	if p.wants("art") and _secret_art(airborne): return true
-	if p.wants("heavy") and _ki_move("heavy",_heavy_move(airborne)): return true
-	if p.wants("attack"):
-		machine.change(_cut_for(airborne))
-		return true
 	return false
+
+## The rest comes in the order in which he pressed it. `cut_ready` is false while the next plain cut has
+## to wait a little longer.
+func try_attacks(airborne: bool,cut_ready: bool=true) -> bool:
+	var p=player
+	if not p.listens(): return false
+	for press: PressMemory.Press in p.presses.waiting.duplicate():
+		match press.action:
+			"skill":
+				if _ki_move(press,_skill_move(press.aim,airborne)): return true
+			"art":
+				if _secret_art(press,airborne): return true
+			"heavy":
+				if _ki_move(press,_heavy_move(press.aim,airborne)): return true
+			"attack":
+				if start_cut(press,airborne,cut_ready): return true
+	return false
+
+## Starts the cut that this press of the attack button means now.
+func start_cut(press: PressMemory.Press,airborne: bool,ready: bool=true) -> bool:
+	var cut: String=aimed_cut(press.aim,airborne)
+	if cut.is_empty() and ready: cut=next_cut(airborne)
+	if cut.is_empty(): return false
+	player.presses.answer(press)
+	machine.change(cut)
+	return true
 
 ## The state the skill button starts: with up he throws a kunai, with down (on the ground) it is the
 ## Healing Breath, and on its own the Spirit Slash. Empty if he does not know the move.
-func _skill_move(airborne: bool) -> String:
+func _skill_move(aim: int,airborne: bool) -> String:
 	var p=player
-	var aim: int=p.aim_of("skill")
 	if aim<0 and p.has_skill("kunai"): return "Throw"
 	if aim>0 and not airborne and p.has_skill("healing_breath"): return "Heal"
 	return "Skill" if p.has_skill("spirit_slash") else ""
 
 ## The heavy button: the Iaido Strike on the ground; in the air, with down, the Earth Breaker.
-func _heavy_move(airborne: bool) -> String:
+func _heavy_move(aim: int,airborne: bool) -> String:
 	if not airborne: return "HeavyAttack"
-	return "GroundSlam" if player.aim_of("heavy")>0 and player.has_skill("earth_breaker") else ""
+	return "GroundSlam" if aim>0 and player.has_skill("earth_breaker") else ""
 
 ## Starts a move that costs Ki, or flashes the empty bar. The move itself spends the Ki.
-func _ki_move(action: String,state: String) -> bool:
+func _ki_move(press: PressMemory.Press,state: String) -> bool:
 	var p=player
 	if state.is_empty(): return false
 	if state=="Heal" and p.breaths<=0:
-		p.take(action)
+		p.presses.answer(press)
 		p.deny_breath()
 		return false
 	if p.ki<p.ki_costs()[KI_NAMES[state]]:
 		# Up may still make a skill press a cheaper move (the kunai), so that answer waits a moment.
-		if action=="skill" and p.aim_undecided(action): return false
-		p.take(action)
+		if press.action=="skill" and press.undecided(): return false
+		p.presses.answer(press)
 		p.deny_ki()
 		return false
-	p.take(action)
+	p.presses.answer(press)
 	machine.change(state)
 	return true
 
 ## The art button: the secret art he wears for this direction. The press waits a moment in case up or
 ## down is still coming, and an art that needs the ground waits for it while he falls.
-func _secret_art(airborne: bool) -> bool:
+func _secret_art(press: PressMemory.Press,airborne: bool) -> bool:
 	var p=player
-	if p.aim_undecided("art"): return false
-	var art: String=Progress.worn_art(RoninArts.slot(p.aim_of("art")))
+	if press.undecided(): return false
+	var art: String=Progress.worn_art(RoninArts.slot(press.aim))
 	var state: PlayerState=machine.get_state("Art")
 	if art.is_empty() or (airborne and state.needs_ground(art)) or not state.ready_for(art): return false
-	p.take("art")
+	p.presses.answer(press)
 	if p.ki<p.ki_costs()[art]:
 		p.deny_ki()
 		return false
 	machine.change("Art",{"art":art})
 	return true
 
-## The attack button: up leaps into a Rising Cut (once per jump), down in the air drops into a
-## Falling Cut, anything else is a plain cut.
-func _cut_for(airborne: bool) -> String:
+## The attack button: up leaps into a Rising Cut (once per jump), down in the air drops into a Falling
+## Cut. Empty if he aims at neither, or does not know it.
+func aimed_cut(aim: int,airborne: bool) -> String:
 	var p=player
-	var aim: int=p.aim_of("attack")
 	if aim<0 and p.has_skill("rising_cut") and (not airborne or p.air_rises>0): return "RisingCut"
 	if aim>0 and airborne and p.has_skill("falling_cut"): return "FallingCut"
-	return "Attack"
+	return ""
+
+## The state of the plain cut a press starts now. (A cut of the combo answers with the one after it.)
+func next_cut(airborne: bool) -> String:
+	if airborne: return "AirCut"
+	return player.combo_next if player.combo_left>0.0 else "Cut1"
 
 ## Grounded states share this: fall off a ledge, jump, or act.
 func ground_checks() -> bool:

@@ -1,4 +1,4 @@
-# Testing report (version 2.8 and stage 1 of the combat upgrade, 1 January 2027)
+# Testing report (version 2.8 and stages 1 and 2 of the combat upgrade, 1 January 2027)
 
 ## Automated checks: all passing
 
@@ -20,7 +20,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `ronin_adventure_test` | 291 / 291 |
 | `adventure_test` | 394 / 394 (thieves, letters, trials, Jizō, travel, journal, map and the black mirror) |
 | `boss_lifecycle_test` | 2,247 / 2,247 (five guardians, five mini-bosses, Kage and the ten yokai of the night parade) |
-| `boss_input_test` | all twenty-one bosses and the five named thieves beaten by input on the Ronin's path, without healing or techniques (some of them need more than one try, at most 5) |
+| `boss_input_test` | all twenty-one bosses and the five named thieves beaten by input on the Ronin's path, without healing or techniques (three of them need three tries, the others one) |
 | `one_trick_test` | a bot that knows only the Falling Cut loses all ten fights against five guardians |
 | `polish_update_test` | 90 / 90 (controller checks on the PlayStation layout) |
 | `menus_test` | 31 / 31 |
@@ -34,7 +34,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `skills_test` | 153 / 153 (the twelve skills, by real input) |
 | `scenery_test` | 137 / 137 (nothing floats in any room, small animals, the sword's tip, Windows shortcuts) |
 | `run_cut_test` | 22 / 22 (cutting on the run, feet that never slide) |
-| `recoil_test` | 23 / 23 (recoil, weight, the ring on guards and walls) |
+| `recoil_test` | 25 / 25 (the step with a cut that lands, arm's length, weight, the ring on guards and walls) |
 | `clash_test` | 24 / 24 (crossed blades, arrows cut out of the air) |
 | `slash_test` | 26 / 26 (the crescent is exactly the hitbox, in every frame) |
 | `hurt_test` | 31 / 31 (what a wound does, and the settings that soften it) |
@@ -43,8 +43,10 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `rhythm_test` | 267 / 267 (strings, openings and parries of all twenty-one guardians) |
 | `night_parade_test` | 132 / 132 (the night gates, the ten secret arts by real input, their button, their page and what is saved) |
 | `detail_test` | 149 / 149 (the painted pictures, the plants, prints and animals, the marks of a fight, the painted blows, the scroll with its records, and the painted title and endings) |
-| `lab_test` | 54 / 54 (new: the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
-| **Total** | **5,814 assertions, 0 failures** |
+| `lab_test` | 60 / 60 (the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
+| `ground_combo_test` | 60 / 60 (new: the three cuts, their numbers and their reach, no lost press in any rhythm on both devices, a dash out of every attack, a clean way out of every state) |
+| `same_moves_test` | 22 / 22 (new: running, jumping and dashing as in version 2.8, frame by frame, 21 ways) |
+| **Total** | **5,904 assertions, 0 failures** |
 
 ## The ten yokai: how hard are they?
 
@@ -213,6 +215,8 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 - **Menus:** the death screen, key rebinding (swaps, cancelling and reset), and the boss rush from start to results, with the story progress restored afterwards.
 
 ## Still to be checked by a person
+
+**The combat upgrade:** after each stage, what to press is listed in [COMBAT_UPGRADE.md](COMBAT_UPGRADE.md), "To try by hand".
 
 **The painted road of version 2.8: what to look at yourself** (about fifteen minutes; everything else plays as before)
 

@@ -372,7 +372,7 @@ func _learn(delta: float) -> void:
 	habits.far=lerpf(habits.far,1.0 if distance>380.0 else 0.0,delta*.25)
 	habits.air=lerpf(habits.air,0.0 if player.is_on_floor() else 1.0,delta*.3)
 	var ronin: String=player.fsm.state_name
-	if ronin in ["Attack","HeavyAttack","RisingCut"] and distance<170.0: habits.press=minf(1.0,habits.press+delta*.6)
+	if (player.cutting() or ronin in ["HeavyAttack","RisingCut"]) and distance<170.0: habits.press=minf(1.0,habits.press+delta*.6)
 	if state=="attack" and not _dash_noted and ronin=="Dash" and distance<180.0:
 		_dash_noted=true
 		habits.dash=minf(1.0,habits.dash+.35)

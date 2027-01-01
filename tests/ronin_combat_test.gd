@@ -92,11 +92,11 @@ func run() -> void:
 	for i in 24:
 		await physics_frame
 		if i==2: Input.action_release("attack")
-		if p.fsm.state_name=="Attack" and first_anim==&"": first_anim=p.visual.logical
+		if p.cutting() and first_anim==&"": first_anim=p.visual.logical
 		if p.katana.active: active_frames.append(i)
 	check(first_anim==&"attack_1","A press starts the first cut with its own animation")
 	check(not active_frames.is_empty() and active_frames[0]>=3 and active_frames.size()<=7,"The hitbox opens after the wind-up and only for the active window (frames %s)" % str(active_frames))
-	check(not p.katana.active and p.fsm.state_name!="Attack","The cut ends and the hitbox closes")
+	check(not p.katana.active and not p.cutting(),"The cut ends and the hitbox closes")
 
 	# Three-cut combo: separate hitboxes, a lunge each, chained by pressing again.
 	await settle_at(300)
@@ -108,7 +108,7 @@ func run() -> void:
 		if i in [0,8,18]: Input.action_press("attack")
 		if i in [2,10,20]: Input.action_release("attack")
 		await physics_frame
-		if p.fsm.state_name=="Attack":
+		if p.cutting():
 			if anims.is_empty() or anims[-1]!=p.visual.logical: anims.append(p.visual.logical)
 			if p.katana.active: sizes[p.visual.logical]=p.katana.shape.size
 	check(anims==[&"attack_1",&"attack_2",&"attack_3"],"Pressing again during a cut chains the 3-hit combo %s" % str(anims))
@@ -118,11 +118,11 @@ func run() -> void:
 	# The combo resets 0.4 s after a cut ends.
 	await settle_at(300)
 	await tap("attack")
-	await until(func() -> bool: return p.fsm.state_name!="Attack",40)
+	await until(func() -> bool: return not p.cutting(),40)
 	await frames(8)
 	await tap("attack")
 	check(p.visual.logical==&"attack_2","A press within 0.4 s of a cut continues the combo")
-	await until(func() -> bool: return p.fsm.state_name!="Attack",40)
+	await until(func() -> bool: return not p.cutting(),40)
 	await frames(30)
 	await tap("attack")
 	check(p.visual.logical==&"attack_1","After 0.4 s the combo starts again from the first cut")
@@ -185,7 +185,7 @@ func run() -> void:
 	await frames(16)
 	Input.action_release("heavy")
 	await frames(14)
-	check(guard.health.current<=hp-p.fsm.get_state("HeavyAttack").damage,"The Iaido Strike breaks the guard and deals heavy damage")
+	check(guard.health.current<=hp-p.fsm.get_state("HeavyAttack").cut.damage,"The Iaido Strike breaks the guard and deals heavy damage")
 	check(guard.state=="stunned","A broken guard leaves the enemy stunned")
 	guard.queue_free()
 	await until(func() -> bool: return p.fsm.state_name!="HeavyAttack",60)

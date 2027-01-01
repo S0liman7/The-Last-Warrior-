@@ -1110,3 +1110,27 @@ One combo from the ground into the air and back down, built in six stages. The p
 **Files**
 - Created: `scripts/lab/` (`combat_lab.gd`, `box_view.gd`, `lab_panel.gd`, `lab_dummy.gd`), `scenes/combat_lab.tscn`, `scenes/lab_dummy.tscn`, `tests/lab_test.gd`, `docs/COMBAT_UPGRADE.md`.
 - Edited: `scripts/main.gd`, `scripts/room.gd`, `scripts/earth_wave.gd`, `scripts/samurai_enemy.gd`, `scripts/world/ronin_rooms.gd`, `scripts/player/player_state.gd` and ten of the states, `ui/interface.gd`, `tests/load_all.gd`, `tools/check.ps1`.
+
+## The combat upgrade, stage 2: one state for every cut, and the ground combo (1 January 2027, branch `combat-upgrade`)
+
+**What is new**
+- **The ground combo:** three cuts worth 100%, 100% and 150%. Each carries the ronin a small step forward, he goes after a foe he has thrown back, and he never comes closer than arm's length, also on the run (he used to run through the foe he was cutting). The third cut freezes the blow for 0.1 s and throws a living foe less far, so that the next move still reaches it.
+- **One state for every cut:** `Cut1`, `Cut2`, `Cut3` and `AirCut` take the place of the one state `Attack`. What they share is in `cut_state.gd`.
+- **No press is lost** (`PressMemory`): presses wait in the order in which they came, each with its own aim, for 0.15 s; while a move cannot be broken off they do not grow old. Before, one press of each button was remembered for 0.1 s, and a press during the third cut was lost.
+- **A dash breaks off the recovery of every attack.** The Spirit Slash, the Iaido Strike, the Earth Breaker and the secret arts used to hold him longer.
+- **Numbers:** the fields of `KatanaCut` carry the words of the plan (`startup`, `active`, `recovery`, `damage`, `knockback`, `freeze_time`). Damage may have a half, and `CourierHealth` keeps what is left over for the next blow. The Iaido Strike has a file of its own in `data/katana/` now.
+- **The test room:** the dummy slides back like a bandit, and the panel shows its distance and the presses of which nothing came.
+
+**What is different from before**
+- A cut that lands no longer pushes him back. Version 2.5 had asked for that; the newer plan wants a step forward. Guards, walls and crossed blades still throw him back.
+- The third cut was worth 200%. Three cuts are 3.5 points now instead of 4, and the next combo waits for the end of the third one. The fights are not easier for it: against Lord Kurogane the bot wins 8 of 16 fights instead of 10.
+- Running, jumping and dashing are the same to a hundredth of a pixel (`same_moves_test`).
+
+**The checks:** each try of `boss_input_test` has its own dice now. All ten used to start with the same ones, so that a guardian was met in nearly the same fight ten times.
+
+**Files**
+- Created: `scripts/player/press_memory.gd`, `scripts/player/states/cut_state.gd`, `ground_cut.gd`, `air_cut.gd`, `data/katana/iaido_strike.tres`, `enemies/lab_dummy.tres`, `tests/ground_combo_test.gd`, `tests/same_moves_test.gd`, `tests/data/moves_2_8.json`.
+- Removed: `scripts/player/states/attack.gd`.
+- Edited: `scripts/player.gd`, `scripts/player/player_state.gd`, `katana_cut.gd`, `combat_feel.gd`, ten of the states, `scenes/player.tscn`, `data/katana/`, `scripts/components/`, `scripts/enemy_tactical.gd`, `scripts/ronin_visual.gd`, what the blows leave in the world (`kunai.gd`, `spirit_slash.gd`, `earth_wave.gd`, `arts/art_effect.gd`), `scripts/bosses/samurai_boss.gd`, `kage.gd` and `yukiko.gd`, `scripts/lab/`, `scripts/build_verifier.gd`, `tools/generate_ronin.gd`, `tools/check.ps1`, and the tests that named the old state.
+
+**By hand:** ten minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).

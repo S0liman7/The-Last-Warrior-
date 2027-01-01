@@ -34,11 +34,12 @@ func physics_update(delta: float) -> void:
 	p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*delta)
 	p.fall(delta)
 	if not thrown:
-		var meant: String=_skill_move(not p.is_on_floor())
+		var meant: String=_skill_move(p.aim_of("skill"),not p.is_on_floor())
 		if meant!="Skill":
-			if not _ki_move("skill",meant): settle()
+			if not _ki_move(p.presses.answered.get("skill"),meant): settle()
 		elif elapsed>=p.aim_grace: _throw()
 		return
-	if elapsed>=recovery: settle()
+	if p.wants_dash(): machine.change("Dash")
+	elif elapsed>=recovery: settle()
 
 func part() -> String: return "recovery" if thrown else "startup"

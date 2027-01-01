@@ -224,8 +224,10 @@ func battle(room_id: String,identity: String) -> bool:
 				move(1.0)
 				await physics_frame
 			if not foe.engaged: print("BOT NOTE: ",identity," did not notice the ronin")
-		# (Every duel against a guardian starts from the same dice; for the statistics each gets its own.)
-		elif sample>0: b.tactics_rng.seed=7919*(first+attempt+1)+hash(identity)
+		# In the game every duel against a guardian starts from the same dice. Here each try gets its own: ten
+		# tries with the same ones are nearly the same fight ten times, and show little about whether he can
+		# be beaten.
+		else: b.tactics_rng.seed=7919*(first+attempt+1)+hash(identity)
 		if OS.get_environment("BOT_DEBUG")!="":
 			game.player.health.damaged.connect(func(amount: int,_direction: Vector2) -> void:
 				if not is_instance_valid(b) or not is_instance_valid(game.player): return

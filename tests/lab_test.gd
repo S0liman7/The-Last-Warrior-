@@ -95,6 +95,7 @@ func _the_dummy() -> void:
 		lab.dummy.health.immune_left=0
 		if area.take_hit(HitData.make(50,Vector2.RIGHT,p,false))==HitData.Result.HIT: landed+=1
 	await frames(5)
+	release_all()
 	check(landed==400 and is_instance_valid(lab.dummy) and not lab.dummy.health.dead and lab.dummy.health.current==lab.dummy.health.maximum,"20,000 points of damage later it still stands, whole")
 	check(lab.combo==400 and is_equal_approx(lab.last_share,50.0),"Every blow is counted, with its damage against his first cut")
 	await frames(90)
@@ -107,8 +108,30 @@ func _the_dummy() -> void:
 	await frames(30)
 	check(lab.combo==3 and lab.last_blow=="Cut 3","Three cuts are a combo of three (%d, the last one: %s)" % [lab.combo,lab.last_blow])
 	check(lab.moves.slice(-3)==["Cut 1","Cut 2","Cut 3"],"and stand in the list of his last moves: %s" % str(lab.moves))
+	check(is_equal_approx(lab.combo_share,3.5),"They are worth 100, 100 and 150 per cent together (%d%%)" % roundi(lab.combo_share*100.0))
+	var gap: float=lab.dummy.position.x-p.position.x
+	check(lab.dummy.position.x>lab.dummy_at.x+20.0 and gap>26.0 and gap<84.0,"They throw the dummy back (%.0f px), and he stays close enough to strike it again (%.0f px)" % [lab.dummy.position.x-lab.dummy_at.x,gap])
+	# However long he cuts it along the room, it stays inside.
+	for i in 12:
+		lab.dummy.on_hit(p.make_cut_hit(p.fsm.get_state("Cut3").cut))
+		await frames(12)
+	check(lab.dummy.position.x<=game.room.room_size.x-40.0 and lab.dummy.is_on_floor(),"It never leaves the room (%.0f of %.0f)" % [lab.dummy.position.x,game.room.room_size.x])
+	await _the_lost_press()
 	await frames(90)
 	check(lab.combo_left<=0.0,"After a pause the next blow begins a new combo")
+
+## The panel counts the presses of which nothing came. In the air there is no Iaido Strike.
+func _the_lost_press() -> void:
+	await key(KEY_2)
+	await before_the_dummy(200.0)
+	check(lab.lost==0,"No press was lost so far")
+	await tap("jump",12)
+	await tap("heavy")
+	await frames(14)
+	check(lab.lost==1 and lab.last_lost=="heavy","A press that nothing can answer is counted after 0.15 seconds (%d, %s)" % [lab.lost,lab.last_lost])
+	await until(func() -> bool: return p.is_on_floor(),90)
+	await key(KEY_2)
+	check(lab.lost==0,"Key 2 begins the count again")
 
 # --- The boxes ------------------------------------------------------------------------------------
 func colours(of: Color) -> Array: return lab.boxes.shown.filter(func(e: Dictionary) -> bool: return e.colour==of)
@@ -116,7 +139,7 @@ func colours(of: Color) -> Array: return lab.boxes.shown.filter(func(e: Dictiona
 func _the_boxes() -> void:
 	await before_the_dummy()
 	check(colours(view.BLUE).size()==2 and colours(view.WHITE).size()==2 and colours(view.RED).is_empty(),"At rest: two bodies, both can be struck, no blade is out")
-	var cut: KatanaCut=p.fsm.get_state("Attack").cuts[0]
+	var cut: KatanaCut=p.fsm.get_state("Cut1").cut
 	# In the empty air first: no freeze stretches the cut.
 	await before_the_dummy(300.0)
 	var wrong: int=0
@@ -180,7 +203,7 @@ func _the_parts() -> void:
 	var up: Callable=func() -> void: await tap("jump",14)
 	var all: Array[String]=["startup","active","recovery"]
 	var moves: Array=[
-		["Attack","a cut",func() -> void: await tap("attack",1),all],
+		["Cut1","a cut",func() -> void: await tap("attack",1),all],
 		["RisingCut","the Rising Cut",func() -> void: await aimed("ui_up","attack"),all],
 		["FallingCut","the Falling Cut",func() -> void:
 			await up.call()

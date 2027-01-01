@@ -260,7 +260,7 @@ func rising_checks() -> void:
 	know([])
 	await ground()
 	await aimed("ui_up","attack")
-	check(p.fsm.state_name=="Attack" and p.is_on_floor(),"Before he knows it, up and attack is a plain cut")
+	check(p.fsm.state_name=="Cut1" and p.is_on_floor(),"Before he knows it, up and attack is a plain cut")
 	know(["rising_cut"])
 	await ground()
 	var bandit=await foe("bandit",Vector2(3482,640))
@@ -287,7 +287,7 @@ func rising_checks() -> void:
 	check(p.fsm.state_name=="RisingCut" and p.velocity.y<-150,"In the air it lifts him again")
 	await until(func() -> bool: return p.velocity.y>-20)
 	await aimed("ui_up","attack")
-	check(p.fsm.state_name=="Attack","But only once in each jump: the next is a plain air cut")
+	check(p.fsm.state_name=="AirCut","But only once in each jump: the next is a plain air cut")
 	await until(func() -> bool: return p.is_on_floor())
 	await frames(8)
 	check(p.air_rises==1,"Landing makes it ready again")
@@ -317,11 +317,11 @@ func falling_checks() -> void:
 	await frames(16)
 	off("jump")
 	await aimed("ui_down","attack")
-	check(p.fsm.state_name=="Attack","Before he knows it, down and attack in the air is a plain cut")
+	check(p.fsm.state_name=="AirCut","Before he knows it, down and attack in the air is a plain cut")
 	know(["double_jump","air_dash","falling_cut","rising_cut"])
 	await ground()
 	await aimed("ui_down","attack")
-	check(p.fsm.state_name=="Attack" and p.is_on_floor(),"On the ground, too")
+	check(p.fsm.state_name=="Cut1" and p.is_on_floor(),"On the ground, too")
 	# Onto an enemy.
 	await ground()
 	var bandit=await foe("bandit",Vector2(3420,640))
@@ -664,7 +664,7 @@ func drift_checks() -> void:
 	await until(func() -> bool: return p.fsm.state_name=="Glide",60)
 	await frames(8)
 	await tap("attack")
-	check(p.fsm.state_name=="Attack" and not p.effects.lantern_lit,"A cut breaks out of it at once")
+	check(p.fsm.state_name=="AirCut" and not p.effects.lantern_lit,"A cut breaks out of it at once")
 	release_all()
 
 func double_jump() -> void:
@@ -851,7 +851,7 @@ func timing_checks() -> void:
 	await ground()
 	await late_direction("attack","ui_up",7)
 	await frames(2)
-	check(p.fsm.state_name=="Attack","Up well after the button leaves the plain cut alone")
+	check(p.fsm.state_name=="Cut1","Up well after the button leaves the plain cut alone")
 	# A technique pressed in the last moments of a dash or a cut waits its turn, even if both keys are
 	# up again by then.
 	await ground()

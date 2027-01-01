@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dummy"
+display_name = "Test Dummy"
+health_points = 999
+awareness = 0.0
+warning_seconds = 1.0
+recovery_seconds = 1.0
+patrol_speed = 0.0
+body_size = Vector2(26,52)
+body_center = Vector2(0,-26)
+accent = Color(0.91,0.79,0.48,1)
+weight = 1.0

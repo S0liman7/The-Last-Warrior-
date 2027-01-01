@@ -2,7 +2,7 @@ extends Node2D
 ## A kunai the ronin threw: it flies straight, cuts the first enemy it meets, or stays stuck in a
 ## wall for a moment. Uses the shared Hitbox, so guards block it like any light cut.
 var motion:=Vector2(860,0)
-var damage: int=1
+var damage: float=1.0
 var source: Node
 var lifetime: float=.62
 var age: float=0.0

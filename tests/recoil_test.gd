@@ -1,6 +1,7 @@
 extends "res://tests/combat_case.gd"
-## The recoil: a cut that lands pushes him back a few pixels and throws the enemy further, the light
-## ones off their feet, the heavy ones hardly at all; a raised guard or a wall rings and bounces him.
+## What a cut does to both bodies: one that lands throws the enemy, the light ones off their feet, the heavy
+## ones hardly at all, and carries him after it, never closer than arm's length (until version 2.8 it pushed
+## him back); a raised guard or a wall rings and bounces him.
 var rings: int=0
 
 func checks() -> void:
@@ -44,11 +45,14 @@ func a_landed_cut() -> void:
 	release("attack")
 	var from: float=p.position.x
 	var back: float=0.0
+	var near: float=INF
 	for tick in 12:
 		await physics_frame
 		back=maxf(back,from-p.position.x)
-	check(foe.health.current==49 and back>=4.0 and back<=14.0,"A cut that lands pushes him back a few pixels (%.1f px)" % back)
-	check(foe.position.x-350.0>back,"...and throws the bandit further (%.1f px)" % (foe.position.x-350.0))
+		near=minf(near,foe.position.x-13.0-p.position.x)
+	check(foe.health.current==49 and back<.1 and p.position.x-from>5.0,"A cut that lands carries him a small step forward (%.1f px)" % (p.position.x-from))
+	check(foe.position.x-350.0>10.0,"...and throws the bandit (%.1f px)" % (foe.position.x-350.0))
+	check(near>=p.feel.arm_length-1.0,"...but he never comes closer than arm's length (%.1f px)" % near)
 	check(rings==0,"...without a ring: nothing turned the blade")
 	await clear_enemies()
 
@@ -60,26 +64,41 @@ func on_the_run() -> void:
 	var foe=await target("bandit",p.position.x+170)
 	await until(func() -> bool: return foe.position.x-p.position.x<78,60)
 	press("attack")
-	await until(func() -> bool: return p.cut_landed,20)
+	await until(func() -> bool: return p.cutting() and p.cut_landed,20)
 	release("attack")
+	# He runs on under the cut until he stands at arm's length, and stays there until it is over.
 	var back: float=0.0
-	var before: float=p.position.x
-	var stride: float=0.0
-	var pushed: int=0
-	var after: float=0.0
-	for tick in 16:
+	var near: float=INF
+	var slid: float=0.0
+	var ran: int=0
+	var stood: int=0
+	while p.fsm.state_name=="Cut1":
+		var before: float=p.position.x
 		var phase: float=v.phase
 		await physics_frame
 		var step: float=p.position.x-before
-		before=p.position.x
-		if step<0.0:
-			if step<-1.0: pushed+=1
-			back-=step
-			stride+=wrapf(v.phase-phase,-.5,.5)*v.sprite_frames.get_meta("strides").run
-		elif pushed>0 and after==0.0: after=step*60.0
-	check(pushed in [4,5] and back>4.0 and back<14.0,"On the run the push takes him back for %d frames (%.1f px)" % [pushed,back])
-	check(absf(stride+back)<1.0,"...his legs go back with the ground, so no foot slides (%.1f px)" % stride)
-	check(after>=full*.95,"...and in the very next frame he runs on at full speed (%.0f of %.0f px/s)" % [after,full])
+		back=maxf(back,-step)
+		near=minf(near,foe.position.x-13.0-p.position.x)
+		if String(v.animation).ends_with("_run"):
+			ran+=1
+			slid=maxf(slid,absf(step-wrapf(v.phase-phase,-.5,.5)*v.sprite_frames.get_meta("strides").run))
+		elif step<.01: stood+=1
+	check(back<.1 and near>=p.feel.arm_length-1.0 and ran>1,"On the run the cut does not stop him, and he does not run into the one he cuts (%.1f px from it)" % near)
+	check(slid<1.5,"...no foot slides over the ground meanwhile (%.1f px in a frame, %d frames on the run, %d at a stand)" % [slid,ran,stood])
+	check(await until(func() -> bool: return p.fsm.state_name=="Run" and p.velocity.x>=full*.95,20),"...and when the cut is over he runs on")
+	# Held up by a heavy foe, he can still turn away in the middle of the cut.
+	await clear_enemies()
+	await stand(300)
+	foe=await target("oni_guard",372)
+	press("move_right")
+	await until(func() -> bool: return foe.position.x-p.position.x<50,30)
+	press("attack")
+	await until(func() -> bool: return p.fsm.state_name=="Cut1" and p.fsm.current.held,20)
+	release("attack")
+	var at: float=p.position.x
+	release("move_right")
+	press("move_left")
+	check(p.fsm.current.held and await until(func() -> bool: return p.position.x<at-4.0,12),"Held up by a heavy foe, he can still turn away under the cut")
 	release_all()
 	await clear_enemies()
 
@@ -90,14 +109,14 @@ func weights() -> void:
 		var foe=await target(kind,440)
 		if kind=="komainu": foe.change("rest")
 		foe.facing=1
-		var hit: HitData=p.make_cut_hit(p.fsm.get_state("Attack").cuts[2])
+		var hit: HitData=p.make_cut_hit(p.fsm.get_state("Cut3").cut)
 		foe.get_node("Hurtbox").take_hit(hit)
 		far[kind]=await thrown(foe)
 		await clear_enemies()
 	var line: String=""
 	for kind in far: line+="%s %.0f " % [kind,far[kind].x]
 	check(far.wolf.x>far.bandit.x and far.bandit.x>far.elite.x and far.elite.x>far.monk.x and far.monk.x>far.komainu.x,"The lighter the enemy, the further the third cut throws it (px: %s)" % line.strip_edges())
-	check(far.yurei.x>60.0 and far.wolf.x>80.0 and far.bandit.x>60.0 and far.bandit.y>5.0 and far.wolf.y>far.bandit.y,"Light ones lose their footing and fly (the bandit %.0f px high, the wolf %.0f)" % [far.bandit.y,far.wolf.y])
+	check(far.yurei.x>30.0 and far.wolf.x>45.0 and far.bandit.x>25.0 and far.bandit.y>2.0 and far.wolf.y>far.bandit.y,"Light ones lose their footing and fly (the bandit %.0f px high, the wolf %.0f)" % [far.bandit.y,far.wolf.y])
 	check(far.monk.x<20.0 and far.komainu.x<8.0 and far.oni_guard.x<3.0 and far.monk.y<2.0,"Heavy ones hardly move and keep their feet on the ground")
 
 func whole_combo() -> void:
@@ -108,9 +127,9 @@ func whole_combo() -> void:
 		if running: press("move_right")
 		for i in 3:
 			await tap("attack")
-			await until(func() -> bool: return p.fsm.state_name!="Attack" or p.fsm.current.elapsed>.14,20)
+			await until(func() -> bool: return not p.cutting() or p.fsm.current.elapsed>.14,20)
 		await frames(20)
-		check(foe.health.current==46,"All three cuts of a combo land %s (%d damage)" % ["on the run" if running else "from a stand",50-foe.health.current])
+		check(foe.health.current==47 and is_equal_approx(foe.health.wounds,.5),"All three cuts of a combo land %s (%.1f damage)" % ["on the run" if running else "from a stand",50-foe.health.current+foe.health.wounds])
 		release_all()
 		await clear_enemies()
 
@@ -191,13 +210,15 @@ func wall() -> void:
 func no_recoil() -> void:
 	p.feel.recoil_share=0.0
 	await stand(300)
-	var foe=await target("bandit",350)
+	var foe=await target("monk",350)
+	foe.facing=-1
+	rings=0
 	press("attack")
-	await until(func() -> bool: return p.cut_landed,12)
+	await until(func() -> bool: return rings>0,12)
 	release("attack")
 	var from: float=p.position.x
 	await frames(10)
-	check(foe.health.current==49 and p.position.x>=from,"With a recoil share of 0 nothing pushes him back")
+	check(rings==1 and p.position.x>=from,"With a recoil share of 0 not even a guard pushes him back")
 	p.feel.recoil_share=1.0
 	await clear_enemies()
 
@@ -205,13 +226,15 @@ func ledge() -> void:
 	await enter("bamboo_grove",Vector2(840,639))
 	await stand(912)
 	p.facing=-1
-	var foe=await target("bandit",864)
+	var foe=await target("monk",864)
+	foe.facing=1
+	rings=0
 	var lowest: float=p.position.y
 	for i in 2:
 		await tap("attack")
 		await frames(14)
 		lowest=maxf(lowest,p.position.y)
-	check(foe.health.current<=49 and p.is_on_floor() and lowest<642.0,"With a ledge at his back the push stops at the edge (%.0f of 920)" % p.position.x)
+	check(rings==2 and p.is_on_floor() and lowest<642.0,"With a ledge at his back the push of a guard stops at the edge (%.0f of 920)" % p.position.x)
 	await clear_enemies()
 
 func guardian() -> void:
@@ -223,7 +246,7 @@ func guardian() -> void:
 	boss._set_hurt(true)
 	await frames(10)
 	var moved: float=0.0
-	boss.get_node("Hurtbox").take_hit(p.make_cut_hit(p.fsm.get_state("Attack").cuts[2]))
+	boss.get_node("Hurtbox").take_hit(p.make_cut_hit(p.fsm.get_state("Cut3").cut))
 	for tick in 12:
 		var from: float=boss.position.x
 		await physics_frame

@@ -4,7 +4,7 @@ extends Node2D
 var direction: int=1
 var speed: float=760.0
 var lifetime: float=0.55
-var damage: int=2
+var damage: float=2.0
 var source: Node
 var age: float=0.0
 var hitbox: Hitbox

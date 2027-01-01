@@ -1,6 +1,8 @@
 class_name CourierHealth
 extends Node
-## Sole owner of an actor's HP and invulnerability clock.
+## Sole owner of an actor's HP and invulnerability clock. A blow may be worth a fraction of a point (the
+## third cut is worth one and a half): health goes down in whole points, and the rest stays here until the
+## next blow makes a whole point of it.
 
 signal changed(current: int, maximum: int)
 signal damaged(amount: int, direction: Vector2)
@@ -11,6 +13,8 @@ signal died
 var current: int = 5
 var immune_left: float = 0.0
 var dead: bool = false
+## The part of a point that the blows so far have left over (0 to 1).
+var wounds: float = 0.0
 
 func _ready() -> void:
 	current = maximum
@@ -18,14 +22,19 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	immune_left = maxf(0.0, immune_left - delta)
 
-func damage(amount: int = 1, direction: Vector2 = Vector2.ZERO) -> bool:
+## True when the blow counted, even if it has not taken a whole point yet.
+func damage(amount: float = 1.0, direction: Vector2 = Vector2.ZERO) -> bool:
 	if dead or immune_left > 0.0:
 		return false
-	current = maxi(0, current - amount)
+	wounds += amount
+	# (A hair is added, because ten times 0.1 is not quite 1 in a computer.)
+	var whole: int = int(wounds + 0.0001)
+	wounds = maxf(0.0, wounds - whole)
+	current = maxi(0, current - whole)
 	immune_left = invulnerability
 	dead = current == 0
 	changed.emit(current, maximum)
-	damaged.emit(amount, direction)
+	damaged.emit(whole, direction)
 	if dead:
 		died.emit()
 	return true
@@ -39,6 +48,7 @@ func heal(amount: int=1) -> bool:
 
 func restore() -> void:
 	current = maximum
+	wounds = 0.0
 	dead = false
 	immune_left = 0.0
 	changed.emit(current, maximum)

@@ -3,7 +3,7 @@ extends Control
 ## The panel of the test room: his state and the part of the move that is running, his Spirit, his last
 ## moves, what the dummy has taken, and the keys. It only reads the game.
 const WIDE: float=296.0
-const TALL: float=430.0
+const TALL: float=472.0
 const AT:=Vector2(962,74)
 const EDGE: float=14.0
 const INK:=Color("f4eee0")
@@ -11,6 +11,7 @@ const DIM:=Color("93a5ae")
 const TEAL:=Color("79d6c6")
 const GOLD:=Color("ffd98a")
 const SPIRIT:=Color("6fc7f2")
+const WARNING:=Color("ff8a6b")
 const PART_NAMES: Dictionary[String,String]={"startup":"START-UP","active":"ACTIVE","recovery":"RECOVERY"}
 var lab: CombatLab
 var font: Font=ThemeDB.fallback_font
@@ -58,10 +59,12 @@ func _draw() -> void:
 	_bar(p.ki/p.max_ki,SPIRIT)
 	_row("Speed","%d, %d" % [p.velocity.x,p.velocity.y])
 	_row("In the air","no" if p.is_on_floor() else "yes, %d px up" % maxf(0.0,lab.dummy_at.y-p.position.y))
+	if is_instance_valid(lab.dummy): _row("Distance","%d px to the dummy" % absf(lab.dummy.position.x-p.position.x))
 	_line()
 	_row("Last blow","%s   %d%%" % [lab.last_blow,roundi(lab.last_share*100.0)] if lab.combo>0 else "none yet",GOLD)
 	var running: bool=lab.combo_left>0.0
 	_row("Combo","%d %s   %d%%   (best %d)" % [lab.combo if running else 0,"hit" if running and lab.combo==1 else "hits",roundi(lab.combo_share*100.0) if running else 0,lab.best_combo])
+	_row("Lost presses","none" if lab.lost==0 else "%d   (the last: %s)" % [lab.lost,lab.last_lost],INK if lab.lost==0 else WARNING)
 	_line()
 	_y+=19.0
 	_text(EDGE,_y,"Last moves",DIM,13)

@@ -51,7 +51,7 @@ func crossed() -> void:
 	await frames(12)
 	check(p.position.x<his-12 and foe.position.x>its+12,"Both are thrown back (he %.0f px, the bandit %.0f)" % [his-p.position.x,foe.position.x-its])
 	check(await until(func() -> bool: return foe.state in ["approach","windup"],30),"Then the bandit comes straight on again")
-	check(p.fsm.state_name in ["Attack","Idle","Run"] and p.katana.active==false,"...and he is free to act")
+	check((p.cutting() or p.fsm.state_name in ["Idle","Run"]) and p.katana.active==false,"...and he is free to act")
 	await clear_enemies()
 
 func parry_is_better() -> void:

@@ -284,10 +284,10 @@ func blade_checks() -> void:
 	# A dash pressed late in a swing waits for the moment it is allowed.
 	await settle_at(300)
 	await tap("attack")
-	var cut=p.fsm.states.Attack.cut
-	await until(func() -> bool: return p.fsm.states.Attack.elapsed>=cut.anticipation+cut.active-.05,30)
+	var cut=p.fsm.current.cut
+	await until(func() -> bool: return p.fsm.current.elapsed>=cut.startup+cut.active-.05,30)
 	await tap("dash",1)
-	check(p.fsm.state_name=="Attack" and await until(func() -> bool: return p.fsm.state_name=="Dash",8),"A dash pressed a moment too early in a cut follows as soon as the cut has landed")
+	check(p.fsm.state_name=="Cut1" and await until(func() -> bool: return p.fsm.state_name=="Dash",8),"A dash pressed a moment too early in a cut follows as soon as the cut has landed")
 	await until(func() -> bool: return p.dash_cooldown_left<=0,90)
 	# The Iaido charge and a riposte can both break into a dash.
 	await settle_at(300)

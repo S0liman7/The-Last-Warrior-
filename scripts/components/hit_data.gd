@@ -3,11 +3,14 @@ extends RefCounted
 ## Everything one attack tells the thing it strikes. Created by a Hitbox (or by the older
 ## receive_hit() call) and handed to the target's Hurtbox.
 enum Result {HIT, BLOCKED, PARRIED, IGNORED, CLASHED}
-var damage: int=1
+## Health takes only whole points off and keeps the rest for the next blow (CourierHealth).
+var damage: float=1.0
 ## Horizontal push direction, normally the attacker's facing.
 var direction:=Vector2.RIGHT
 ## Extra push for the target, in px/s; 0 keeps the target's own default.
 var knockback: float=0.0
+## The push for the body of somebody this blow kills, where it is meant to fly further (px/s).
+var fling: float=0.0
 ## How much this hit fills a boss's stagger meter.
 var stagger: float=0.0
 ## Breaks a raised guard (umbrella, armour) instead of being blocked by it.
@@ -43,7 +46,7 @@ var hold_up: float=0.0
 ## Seconds an ordinary enemy stays frozen; a guardian staggers sooner instead.
 var chill: float=0.0
 
-static func make(damage_value: int,direction_value: Vector2,source_node: Node=null,can_parry: bool=true) -> HitData:
+static func make(damage_value: float,direction_value: Vector2,source_node: Node=null,can_parry: bool=true) -> HitData:
 	var hit:=HitData.new()
 	hit.damage=damage_value
 	hit.direction=direction_value

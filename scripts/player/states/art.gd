@@ -5,7 +5,7 @@ extends PlayerState
 ## script of its own in scripts/arts, and goes on without him.
 ##
 ## Every art has three parts: a wind-up, the moment it happens, and a recovery he can cut short with a
-## dash or a jump once half of it has passed.
+## dash, or with a jump once half of it has passed.
 const EFFECTS: Dictionary={
 	"iron_kettle":preload("res://scripts/arts/iron_kettle.gd"),"fox_fire":preload("res://scripts/arts/fox_fire.gd"),
 	"thunder_cut":preload("res://scripts/arts/thunder_cut.gd"),"chain_hook":preload("res://scripts/arts/chain_hook.gd"),
@@ -82,13 +82,12 @@ func physics_update(delta: float) -> void:
 		if art=="chain_hook" and p.velocity.length()>500.0: p.velocity=Vector2(p.facing*150.0,-170.0)
 	_stand(delta)
 	var rest: float=elapsed-free_since
-	if rest>=recovery[art]*.5:
-		if p.wants_dash(true):
-			machine.change("Dash")
-			return
-		if p.can_ground_jump():
-			machine.change("Jump")
-			return
+	if p.wants_dash():
+		machine.change("Dash")
+		return
+	if rest>=recovery[art]*.5 and p.can_ground_jump():
+		machine.change("Jump")
+		return
 	if rest>=recovery[art]: settle()
 
 func _stand(delta: float) -> void:

@@ -37,7 +37,7 @@ func every_cut() -> void:
 		for index in 3:
 			await stand(300 if side>0 else 440)
 			p.facing=side
-			p.combo_next=index
+			p.combo_next="Cut%d" % (index+1)
 			p.combo_left=1.0 if index>0 else 0.0
 			press("attack")
 			var seen: Array=await follow()
@@ -102,17 +102,17 @@ func burns_out() -> void:
 	check(p.effects.slashes.is_empty(),"A cut that is broken off leaves nothing behind")
 
 func inspector() -> void:
-	var attack=p.fsm.get_node("Attack")
-	var kept=attack.cuts[0]
-	attack.cuts[0]=kept.duplicate()
-	attack.cuts[0].hitbox_size=Vector2(150,70)
-	attack.cuts[0].hitbox_offset=Vector2(80,-40)
+	var first=p.fsm.get_state("Cut1")
+	var kept=first.cut
+	first.cut=kept.duplicate()
+	first.cut.hitbox_size=Vector2(150,70)
+	first.cut.hitbox_offset=Vector2(80,-40)
 	await stand(300)
 	press("attack")
 	var seen: Array=await follow()
 	release("attack")
 	check(seen[0]>=4 and seen[0]==seen[1],"A longer hitbox in the Inspector makes a longer crescent")
-	attack.cuts[0]=kept
+	first.cut=kept
 	# White inside, his own colour round it.
 	var edges: Array=shapes.crescent(-1.0,1.0,Rect2(0,0,80,50),1,.6)
 	var white: Rect2=shapes.bounds(shapes.within(edges,3.0))
@@ -127,7 +127,7 @@ func marks() -> void:
 		var foe=spawn("bandit",350)
 		foe.health.configure(20)
 		await frames(3)
-		p.combo_next=index
+		p.combo_next="Cut%d" % (index+1)
 		p.combo_left=1.0 if index>0 else 0.0
 		p.effects.marks.clear()
 		fx.clear()

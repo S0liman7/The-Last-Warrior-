@@ -20,7 +20,6 @@ var point:=RectangleShape2D.new()
 
 func enter(_previous: String,_data: Dictionary) -> void:
 	var p=player
-	p.take("attack")
 	p.cut_landed=false
 	phase="hang"
 	if p.input_x()!=0: p.facing=int(p.input_x())
@@ -33,18 +32,18 @@ func physics_update(delta: float) -> void:
 	match phase:
 		"hang":
 			# Down and heavy, right behind a cut: he meant the Earth Breaker.
-			if p.wants("heavy") and _ki_move("heavy",_heavy_move(true)): return
+			if p.wants("heavy") and _ki_move(p.presses.first("heavy"),_heavy_move(p.aim_of("heavy"),true)): return
 			p.run(delta,.7,false)
 			p.velocity.y=move_toward(p.velocity.y,0.0,4200*delta)
-			p.visual.frame=0 if elapsed<cut.anticipation*.5 else 1
-			if elapsed>=cut.anticipation: _drop()
+			p.visual.frame=0 if elapsed<cut.startup*.5 else 1
+			if elapsed>=cut.startup: _drop()
 		"drop":
 			p.run(delta,.6,false)
 			p.velocity.y=drop_speed
 			p.visual.frame=2+int(elapsed*18.0)%4
 			if p.cut_landed or _over_spikes(delta): _bounce()
 			elif p.is_on_floor(): _land()
-			elif p.wants_dash(): machine.change("Dash")
+			elif p.wants_dash(true): machine.change("Dash")
 			elif p.pressed("jump") and p.has_skill("double_jump") and p.air_jumps>0: machine.change("Jump",{"double":true})
 		"land":
 			p.velocity.x=move_toward(p.velocity.x,0,p.deceleration*delta)
@@ -61,7 +60,7 @@ func _drop() -> void:
 	phase="drop"
 	var hit: HitData=p.make_cut_hit(cut)
 	hit.from_above=true
-	if p.bounced and not Progress.mastered("falling_cut"): hit.damage=mini(hit.damage,p.power(bounced_damage))
+	if p.bounced and not Progress.mastered("falling_cut"): hit.damage=minf(hit.damage,p.power(bounced_damage))
 	p.katana.activate(Vector2(cut.hitbox_offset.x*p.facing,cut.hitbox_offset.y),cut.hitbox_size,hit)
 	p.effects.swing(p.facing,cut)
 	p.effects.ghosting=true

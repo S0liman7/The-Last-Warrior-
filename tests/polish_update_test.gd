@@ -254,7 +254,7 @@ func run() -> void:
 	await frames(60)
 	pad_button(JOY_BUTTON_X,true)
 	await frames(2)
-	check(p.fsm.state_name=="Attack","□ draws the katana")
+	check(p.fsm.state_name=="Cut1","□ draws the katana")
 	pad_button(JOY_BUTTON_X,false)
 	await frames(30)
 	p.facing=1

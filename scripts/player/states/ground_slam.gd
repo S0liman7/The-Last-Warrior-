@@ -49,7 +49,7 @@ func physics_update(delta: float) -> void:
 			p.fall(delta)
 			var age: float=elapsed-landed_at
 			p.visual.frame=mini(11,5+int(age/recovery*7.0))
-			if age>=recovery*.5 and p.wants_dash(true): machine.change("Dash")
+			if p.wants_dash(): machine.change("Dash")
 			elif age>=recovery*.6 and p.can_ground_jump(): machine.change("Jump")
 			elif age>=recovery: settle()
 

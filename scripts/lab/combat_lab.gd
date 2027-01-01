@@ -13,7 +13,7 @@ const DUMMY: PackedScene=preload("res://scenes/lab_dummy.tscn")
 ## The keys of the test room. They join the Input Map when it opens and leave it when it closes.
 const KEYS: Dictionary[String,Key]={"lab_boxes":KEY_1,"lab_dummy":KEY_2,"lab_spirit":KEY_3,"lab_slow":KEY_4}
 ## What the moves are called on the screen; the others go by the name of their state.
-const MOVES: Dictionary[String,String]={"RisingCut":"Rising Cut","FallingCut":"Falling Cut","HeavyAttack":"Iaido Strike","Skill":"Spirit Slash",
+const MOVES: Dictionary[String,String]={"Cut1":"Cut 1","Cut2":"Cut 2","Cut3":"Cut 3","AirCut":"Air cut","RisingCut":"Rising Cut","FallingCut":"Falling Cut","HeavyAttack":"Iaido Strike","Skill":"Spirit Slash",
 	"Throw":"Kunai","GroundSlam":"Earth Breaker","Heal":"Healing Breath","Art":"Secret Art","WallSlide":"Wall slide","Glide":"Lantern Drift"}
 ## States that are no move of a fight: they do not stand in the list of his last moves.
 const QUIET: Array[String]=["Idle","Run","Fall","WallSlide","Glide"]
@@ -40,9 +40,13 @@ var combo: int=0
 var combo_share: float=0.0
 var combo_left: float=0.0
 var best_combo: int=0
+## Presses of which nothing came (PressMemory), and the last of them.
+var lost: int=0
+var last_lost: String=""
 ## The move and the clock of the frame before: a move that starts again starts its clock again.
 var _seen: String=""
 var _seen_at: float=0.0
+var _ronin: Node
 @onready var game: Node2D=get_parent()
 
 ## The released game has no test room: it is offered only while the game runs from its project.
@@ -100,6 +104,9 @@ func _physics_process(delta: float) -> void:
 	if game.busy or not is_instance_valid(game.room) or not is_instance_valid(game.player): return
 	# (A room that is built again, after a fall, has no dummy yet.)
 	if not is_instance_valid(dummy): place_dummy()
+	if game.player!=_ronin:
+		_ronin=game.player
+		_ronin.presses.lost.connect(_on_press_lost)
 	combo_left=maxf(0.0,combo_left-delta)
 	_watch_moves()
 
@@ -118,6 +125,7 @@ func place_dummy() -> void:
 	dummy.struck.connect(_on_dummy_struck)
 	combo=0
 	combo_left=0.0
+	lost=0
 
 func fill_spirit(full: bool) -> void:
 	var p=game.player
@@ -130,9 +138,7 @@ func run_slowly(on: bool) -> void:
 # --- What he is doing -----------------------------------------------------------------------------
 ## His move by name: "Cut 2", "Air cut", "Rising Cut", or the state he is in.
 static func move_name(p: Node) -> String:
-	var state: String=p.fsm.state_name
-	if state=="Attack": return "Air cut" if p.fsm.current.airborne else "Cut %d" % (p.fsm.current.index+1)
-	return MOVES.get(state,state)
+	return MOVES.get(p.fsm.state_name,p.fsm.state_name)
 
 ## Keeps the list of his last moves.
 func _watch_moves() -> void:
@@ -145,6 +151,10 @@ func _watch_moves() -> void:
 	_seen=name_now
 	_seen_at=clock
 
+func _on_press_lost(action: String) -> void:
+	lost+=1
+	last_lost=action
+
 func _on_dummy_struck(hit: HitData) -> void:
 	var p=game.player
 	last_blow=move_name(p)
@@ -152,7 +162,7 @@ func _on_dummy_struck(hit: HitData) -> void:
 	if hit.kind=="skill": last_blow="Kunai" if hit.thrown else "Spirit Slash"
 	elif hit.kind=="slam": last_blow="Earth Breaker"
 	elif QUIET.has(p.fsm.state_name): last_blow=hit.kind.capitalize()
-	last_share=float(hit.damage)/maxf(1.0,float(p.fsm.get_state("Attack").cuts[0].damage))
+	last_share=hit.damage/maxf(.01,p.fsm.get_state("Cut1").cut.damage)
 	if combo_left<=0.0:
 		combo=0
 		combo_share=0.0

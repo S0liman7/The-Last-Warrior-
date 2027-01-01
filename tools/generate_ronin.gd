@@ -778,7 +778,7 @@ func _travel(cut: KatanaCut,i: int,fps: float,braking: float) -> float:
 	var speed: float=0.0
 	for tick in range(1,int((i+.5)/fps*60.0)+1):
 		var now: float=tick/60.0
-		if now>=cut.anticipation and now<cut.anticipation+cut.lunge_time: speed=cut.lunge_speed
+		if now>=cut.startup and now<cut.startup+cut.lunge_time: speed=cut.lunge_speed
 		else: speed=move_toward(speed,0.0,braking/60.0)
 		at+=speed/60.0
 	return at

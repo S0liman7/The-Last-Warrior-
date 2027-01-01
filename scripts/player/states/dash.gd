@@ -77,3 +77,5 @@ func exit() -> void:
 	player.visual.dash_tilt=0.0
 
 func part() -> String: return "active"
+## What he presses during a dash comes right after it. (A jump or another dash is remembered as anywhere else.)
+func keeps(action: String) -> bool: return action not in ["dash","jump"]

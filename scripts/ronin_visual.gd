@@ -173,7 +173,7 @@ func start_run(previous: String,landed: float) -> void:
 		# He lands on one foot and runs on: the stride starts in the middle of a step.
 		phase=.13
 		_stride(0.0)
-	elif previous in ["Idle","Attack"] and absf(p.velocity.x)<90.0:
+	elif (previous=="Idle" or p.fsm.get_state(previous) is CutState) and absf(p.velocity.x)<90.0:
 		phase=0.0
 		_show(&"run_start",true)
 		_footfall()

@@ -84,7 +84,7 @@ func run() -> void:
 		await frames(3)
 		Input.action_press(action)
 		await frames(3)
-		check(p.fsm.state_name==action.capitalize() or (action=="attack" and p.fsm.state_name=="Attack"),"The ronin is mid-%s when the killing blow lands (state %s)" % [action,p.fsm.state_name])
+		check(p.fsm.state_name==action.capitalize() or (action=="attack" and p.cutting()),"The ronin is mid-%s when the killing blow lands (state %s)" % [action,p.fsm.state_name])
 		await die_and_retry()
 		Input.action_release(action)
 		await cut_nearest("Death during a "+action)

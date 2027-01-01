@@ -57,7 +57,7 @@ func run() -> void:
 	Input.action_press("attack")
 	await frames(5)
 	Input.action_release("attack")
-	check(p.fsm.state_name=="Attack","The swing has begun")
+	check(p.cutting(),"The swing has begun")
 	p.health.immune_left=0
 	p.health.damage(1,Vector2(-1,0))
 	await frames(1)

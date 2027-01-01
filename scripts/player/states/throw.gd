@@ -27,6 +27,7 @@ func physics_update(delta: float) -> void:
 		if elapsed>=release_at: _throw()
 		return
 	# Once the blade has left his hand, any other move may follow.
+	if try_escapes(): return
 	if p.can_ground_jump():
 		machine.change("Jump")
 		return

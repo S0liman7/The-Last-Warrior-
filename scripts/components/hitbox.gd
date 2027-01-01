@@ -52,11 +52,14 @@ func box() -> Rect2:
 ## Where it met a hurtbox or another blade: the middle of what the two boxes share.
 func contact(area: Area2D) -> Vector2:
 	var mine:=box()
+	var theirs:=box_of(area)
+	return mine.intersection(theirs).get_center() if mine.intersects(theirs) else theirs.get_center()
+
+## The part of the world a hurtbox or a blade covers.
+static func box_of(area: Area2D) -> Rect2:
 	for child in area.get_children():
-		if child is CollisionShape2D and child.shape is RectangleShape2D:
-			var theirs:=Rect2(child.global_position-child.shape.size*.5,child.shape.size)
-			return mine.intersection(theirs).get_center() if mine.intersects(theirs) else theirs.get_center()
-	return area.global_position
+		if child is CollisionShape2D and child.shape is RectangleShape2D: return Rect2(child.global_position-child.shape.size*.5,child.shape.size)
+	return Rect2(area.global_position,Vector2.ZERO)
 
 func _physics_process(_delta: float) -> void:
 	if not active or hit==null: return

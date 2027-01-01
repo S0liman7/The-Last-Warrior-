@@ -63,7 +63,7 @@ func strike(shape: Shape2D,middle: Vector2,blow: Dictionary,centre_x: float=NAN)
 
 ## One blow: `damage`, and if they are there `push`, `stagger`, `lift` and `breaks` (the guard).
 func hit_one(area: DeliveryHurtbox,blow: Dictionary,side: float) -> bool:
-	var damage: int=int(blow.get("damage",1))
+	var damage: float=blow.get("damage",1.0)
 	var hit:=HitData.make(ronin.power(damage) if is_instance_valid(ronin) else damage,Vector2(side,0),ronin,false)
 	hit.kind="art"
 	hit.knockback=float(blow.get("push",0.0))

@@ -8,7 +8,7 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
 
-**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Stage 1 is a test room: press F5 and choose *Combat Test Room* on the title. Plan, keys and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
+**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Two are built: a test room (press F5 and choose *Combat Test Room* on the title), and the ground combo, with one state for every cut, a step forward with each hit and no press that is lost. Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
 
 **Version 2.8, every stone and every leaf (1 January 2027):** nothing was added to what the ronin can do, and nothing is easier or harder. What changed is everything one sees.
 - **425 painted pictures** have taken the place of plain shapes: the ground of every land and what lies buried in it, the mountains, forests and villages behind the road, houses, gates and trees (many of them once more under snow, or charred), the travellers, all that is thrown, called down or let rise in a fight, and the story itself: the title, the letter before the journey and the endings;
@@ -45,7 +45,7 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **Version 2.5, steel on steel (27 December 2026):** the combat was rebuilt so that every blow is sharp and heavy. The ideas come from studying *Hollow Knight*; none of its characters, art, sounds, names or levels are used.
 - **he cuts on the run:** the first two cuts no longer stop him, and he may turn away while he cuts; the third plants his feet;
-- **recoil:** a cut that lands pushes him back a little and throws the enemy by its weight; a guard or a wall rings and bounces him back;
+- **recoil:** a cut that lands throws the enemy by its weight (until version 2.8 it pushed him back a little, too; now it carries him forward); a guard or a wall rings and bounces him back;
 - **crossed blades:** when his cut meets an enemy's blade, both bounce off unhurt; and he cuts arrows out of the air;
 - **a slash you can read:** a full white crescent exactly as big as the hitbox, and a slash mark with ink where it lands;
 - **a hit that hurts:** the world stops for a moment, ink bursts out, the screen's edges darken, the sound goes dull and a health seal cracks;
@@ -145,7 +145,7 @@ Prayers sewn into small cloth pouches. The ronin ties them to his belt with cord
 | Long Reed | 2 | The blade reaches a quarter further | Forest Edge |
 | Swallow's Wing | 2 | Cuts are a quarter faster | Whispering Grove |
 | Still Water | 1 | The Healing Breath takes a third less time | Whispering Grove (up the shaft) |
-| Rooted Bamboo | 1 | Nothing his blade strikes pushes him back | Spider's Hollow |
+| Rooted Bamboo | 1 | No guard and no wall his blade rings on pushes him back | Spider's Hollow |
 | Chestnut Burr | 1 | Whoever strikes him up close is cut in return | Bell Courtyard |
 | Temple Bell | 1 | The moment of a parry lasts a third longer | Crow's Ascent |
 | Daruma | 2 | One more health seal | Drowned Rice Fields |
@@ -285,7 +285,7 @@ Ki (the gold bar) fills with every cut that lands, a little when two blades cros
 - `ui/`: menus, HUD, journal, map, name card, kanji warning. `ui/title_stage.gd`, `ui/story_picture.gd` and `ui/cutscene.gd`: the painted title, the letter before the journey and the endings.
 - `tools/`: the art and audio generators. `tests/`: the automated checks.
 
-[docs/SCENES.md](docs/SCENES.md) explains how the pieces fit together. Tuning values are exported variables you can change in the Inspector. How hard the game is on each path stands in one table, `scripts/world/ronin_path.gd`. The ronin's speeds, jump, dash, forgiveness, Ki and cords are on the Player node, in groups; recoil, crossed blades, wounds and ink are on its `CombatFeel` node; parry and Iaido timings are on the state nodes; the cuts, the Rising and Falling Cut included, are in `data/katana/`; guardians (their rhythm too) and enemies are tuned in their `.tres` profiles; how an enemy is thrown and falls is on `scenes/enemy_samurai.tscn`. Two switches to try: **Dash Eight Ways** on the Player (off, because an upward dash skips parts of the levels) and **Enabled** on its `Scarf` node.
+[docs/SCENES.md](docs/SCENES.md) explains how the pieces fit together. Tuning values are exported variables you can change in the Inspector. How hard the game is on each path stands in one table, `scripts/world/ronin_path.gd`. The ronin's speeds, jump, dash, forgiveness, Ki and cords are on the Player node, in groups; recoil, crossed blades, wounds and ink are on its `CombatFeel` node; the parry's timings are on its state node; the cuts, the Rising and Falling Cut and the Iaido Strike are in `data/katana/`; guardians (their rhythm too) and enemies are tuned in their `.tres` profiles; how an enemy is thrown and falls is on `scenes/enemy_samurai.tscn`. Two switches to try: **Dash Eight Ways** on the Player (off, because an upward dash skips parts of the levels) and **Enabled** on its `Scarf` node.
 
 ## Saving
 
@@ -302,7 +302,7 @@ Saves are written to a temporary file first, then swapped in. Saves of versions 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **38 entry points with 5,814 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **40 entry points with 5,904 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;

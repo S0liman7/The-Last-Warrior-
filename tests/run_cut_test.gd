@@ -12,8 +12,6 @@ func checks() -> void:
 	await other_art()
 	sheets()
 
-func attack(): return p.fsm.get_state("Attack")
-
 ## Runs right at full speed from x=80.
 func at_full_speed() -> void:
 	await stand(80)
@@ -60,9 +58,9 @@ func the_third() -> void:
 		if tick in [0,9,18]: press("attack")
 		if tick in [2,11,20]: release("attack")
 		await physics_frame
-		if p.fsm.state_name!="Attack" or attack().index!=2: continue
-		var over: float=attack().cut.anticipation+attack().cut.lunge_time+.035
-		if attack().elapsed<over:
+		if p.fsm.state_name!="Cut3": continue
+		var over: float=p.fsm.current.cut.startup+p.fsm.current.cut.lunge_time+.035
+		if p.fsm.current.elapsed<over:
 			leapt=p.position.x
 			continue
 		if not planted:
@@ -87,9 +85,9 @@ func turning() -> void:
 		if p.katana.active: kept=kept and p.facing==1 and p.katana.position.x>0
 		fastest_back=minf(fastest_back,p.velocity.x)
 	check(kept,"While the blade is out the cut keeps its direction")
-	var state=attack()
+	var state=p.fsm.get_state("Cut1")
 	var full: float=state.cut.duration()
-	await until(func() -> bool: return p.fsm.state_name!="Attack",12)
+	await until(func() -> bool: return not p.cutting(),12)
 	check(p.facing==-1 and p.fsm.state_name=="Run" and state.elapsed<full-.05,"Then he turns away at once and lets go of the rest of the cut (after %.2f of %.2f s)" % [state.elapsed,full])
 	check(await until(func() -> bool: return p.velocity.x<-200,20),"...and runs the other way")
 	# Backing away with the blade out, his legs run backward: no foot slides either way.
@@ -127,8 +125,8 @@ func turning() -> void:
 		await tap("attack")
 		await frames(7)
 	press("move_left")
-	var stayed: bool=await until(func() -> bool: return attack().index==2 and p.katana.active,30)
-	while p.fsm.state_name=="Attack":
+	var stayed: bool=await until(func() -> bool: return p.fsm.state_name=="Cut3" and p.katana.active,30)
+	while p.cutting():
 		stayed=stayed and p.facing==1
 		await physics_frame
 	check(stayed,"Once the planted cut has begun he sees it through")
@@ -146,7 +144,7 @@ func from_a_stand() -> void:
 		if tick in [2,11,20]: release("attack")
 		await physics_frame
 		var strip: String=String(v.animation)
-		if p.fsm.state_name!="Attack" or not feet.has(strip): continue
+		if not p.cutting() or not feet.has(strip): continue
 		if not shown.has(strip): spots=[null,null]
 		shown[strip]=true
 		for foot in 2:

@@ -27,11 +27,11 @@ func take_hit(hit: HitData) -> int:
 	if not hit.pierce and actor.has_method("is_invulnerable") and actor.is_invulnerable():
 		return HitData.Result.IGNORED
 	# Armour may turn some or all of the damage (a blow it absorbs still counts as landed).
-	var amount: int=actor.adjust_damage(hit) if actor.has_method("adjust_damage") else hit.damage
+	var amount: float=actor.adjust_damage(hit) if actor.has_method("adjust_damage") else hit.damage
 	if amount>0 and health!=null and not health.damage(amount, hit.direction): return HitData.Result.IGNORED
 	if actor.has_method("on_hit"): actor.on_hit(hit)
 	return HitData.Result.HIT
 
 ## The older call used by enemy strikes, hazards and projectiles: true when damage landed.
-func receive_hit(amount: int, direction: Vector2, source: Node = null, parryable: bool = true) -> bool:
+func receive_hit(amount: float, direction: Vector2, source: Node = null, parryable: bool = true) -> bool:
 	return take_hit(HitData.make(amount,direction,source,parryable))==HitData.Result.HIT

@@ -13,6 +13,15 @@ extends Node
 @export var ring_stop: float=0.04
 ## Every push is multiplied by this: 0 takes the recoil away.
 @export var recoil_share: float=1.0
+@export_group("Footwork under a cut")
+## Slower than this (px/s), and with no direction held, he cuts from a stand, with a step forward.
+@export var stand_below: float=60.0
+## How hard the planted cut stops him when its leap is over (px/s²).
+@export var plant_braking: float=12000.0
+## No cut carries him closer to a foe than this: from the middle of his body to the foe's near side (px).
+@export var arm_length: float=26.0
+## When his last cut has thrown the foe away, he goes after it, at most this far in one step (px).
+@export var longest_step: float=48.0
 @export_group("Crossed blades")
 ## His cut and an enemy's blade meet at the same moment: the world stops for this long (real
 ## seconds), nobody is hurt, and he has a moment of safety. A perfect parry gives more of everything.
@@ -75,6 +84,27 @@ func strike_wall(reach: float) -> bool:
 	if wall.is_empty() or wall.position.x<=0.0 or wall.position.x>=p.get_parent().room_size.x: return false
 	ring(wall.position)
 	return true
+
+# --- Footwork -------------------------------------------------------------------------------------
+## How far he can still go before he stands at arm's length of the nearest foe in front of him (px), as
+## far as `reach` px ahead. Infinite if nobody is there.
+func room_ahead(reach: float) -> float:
+	var box:=RectangleShape2D.new()
+	box.size=Vector2(reach,44)
+	var query:=PhysicsShapeQueryParameters2D.new()
+	query.shape=box
+	query.transform=Transform2D(0.0,p.global_position+Vector2(p.facing*reach*.5,-26))
+	query.collision_mask=p.katana.target_mask
+	query.collide_with_areas=true
+	query.collide_with_bodies=false
+	var nearest: float=INF
+	for found in p.get_world_2d().direct_space_state.intersect_shape(query,16):
+		# (A bell or a lantern on the road does not stop him.)
+		if not found.collider is DeliveryHurtbox or found.collider.get_parent().is_in_group("road_traps"): continue
+		var body: Rect2=Hitbox.box_of(found.collider)
+		var near: float=body.position.x-p.global_position.x if p.facing>0 else p.global_position.x-body.end.x
+		nearest=minf(nearest,near)
+	return nearest if is_inf(nearest) else maxf(0.0,nearest-arm_length)
 
 # --- Crossed blades -------------------------------------------------------------------------------
 ## The katana met other blades. A sword in the middle of its swing throws a plain cut back; the

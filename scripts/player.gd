@@ -73,9 +73,11 @@ signal breath_short
 ## Seconds after letting go of a wall in which a jump still kicks off it.
 @export var wall_coyote_time: float=0.10
 @export_group("Forgiveness")
-## Seconds a dash, cut, parry, skill or heavy press made too early is remembered (mid-swing,
-## mid-freeze, or just before the dash is ready), so a good press is never lost.
-@export var action_buffer_time: float=0.10
+## Seconds a press of an attack, parry, skill, art or heavy button made too early is remembered, so that
+## the next move always comes out. While a move cannot be broken off the seconds do not run (PressMemory).
+@export var action_buffer_time: float=0.15
+## The same for a dash pressed just before it is ready.
+@export var dash_buffer_time: float=0.10
 ## Seconds after a cut or a skill button in which up or down still counts. Fingers never press two
 ## keys in the same instant.
 @export var aim_grace: float=0.05
@@ -84,7 +86,9 @@ signal breath_short
 ## A jump or dash that only just misses a ledge steps up onto it, up to this many pixels.
 @export var ledge_help: int=8
 @export_group("Blade")
-## Freeze (real seconds) when a cut finishes an opponent; ordinary cuts carry their own hit_stop.
+## Seconds after a cut of the ground combo in which another press still goes on with it.
+@export var combo_window: float=0.4
+## Freeze (real seconds) when a cut finishes an opponent; ordinary cuts carry their own freeze_time.
 @export var finishing_stop: float=0.10
 @export_group("Ki")
 @export var max_ki: float=100.0
@@ -120,12 +124,8 @@ var coyote: float=0.0
 var jump_buffer: float=0.0
 ## True from a jump until he lands or is struck.
 var leaping: bool=false
-## Presses remembered for a moment: action name to seconds left (see wants()).
-var action_buffer: Dictionary={}
-## Where he aimed with each press: up (-1), down (1) or straight ahead (0); and the seconds left in
-## which a direction can still join it.
-var action_aim: Dictionary={}
-var aim_open: Dictionary={}
+## What he pressed a moment too early, and where he aimed with it (see wants() and take()).
+var presses:=PressMemory.new()
 ## The wall he has just let go of (-1 left, 1 right) and the seconds left to kick off it.
 var wall_side: float=0.0
 var wall_coyote: float=0.0
@@ -138,8 +138,9 @@ var invulnerable_left: float=0.0
 var air_dashes: int=1
 var air_jumps: int=1
 var air_rises: int=1
+## Seconds left in which the ground combo goes on, and the state of the cut that comes next.
 var combo_left: float=0.0
-var combo_next: int=0
+var combo_next: String="Cut1"
 ## Whether the current cut has struck anything yet.
 var cut_landed: bool=false
 ## Whether a Falling Cut has already thrown him back up since he last stood on the ground.
@@ -203,7 +204,7 @@ func aim_y() -> int:
 
 ## The aim that belongs to the last press of a button, even if he has let go of the direction since.
 func aim_of(action: String) -> int:
-	return int(action_aim.get(action,0))
+	return presses.aim_of(action)
 
 func pressed(action: String) -> bool:
 	# A key held together with the Windows key belongs to Windows: Shift is the dash, and
@@ -223,17 +224,18 @@ func stick(seconds: float) -> void:
 ## True while the cold or the dough holds his feet back.
 func slowed() -> bool: return chill_left>0 or sticky_left>0
 
+## False in a conversation, and for a moment after a menu has closed.
+func listens() -> bool:
+	return action_block<=0.0 and not locked
+
 ## An early press still counts for a moment: true while one is waiting.
 func wants(action: String) -> bool:
-	return action_block<=0.0 and not locked and float(action_buffer.get(action,0.0))>0.0
+	return listens() and presses.first(action)!=null
 
-## Uses up a remembered press.
+## Uses up a remembered press, and forgets what he pressed before it.
 func take(action: String) -> void:
-	action_buffer.erase(action)
-
-## True while up or down can still join a press.
-func aim_undecided(action: String) -> bool:
-	return aim_open.has(action) and aim_of(action)==0
+	var press: PressMemory.Press=presses.first(action)
+	if press!=null: presses.answer(press)
 
 func wants_dash(cancelling: bool=false) -> bool:
 	return wants("dash") and dash_available(cancelling)
@@ -269,6 +271,7 @@ func consume_jump() -> void:
 	jump_buffer=0.0
 	coyote=0.0
 	leaping=true
+	presses.jumped()
 
 func has_skill(id: String) -> bool:
 	return Progress.has_skill(id)
@@ -296,18 +299,18 @@ func cords() -> int:
 	return first_cords+cords_per_guardian*Progress.guardians_beaten()
 
 ## The damage of one of his blows now: the Last Ember burns while only one seal is left.
-func power(damage: int) -> int:
+func power(damage: float) -> float:
 	return damage*omamori.last_seal if burning() else damage
 
 func burning() -> bool:
 	return omamori.last_seal>1 and health.current==1
 
-## `cancelling` is for the moves that may break into a dash themselves (the Iaido charge and the
-## riposte after a parry).
+## A dash can break off the recovery of every move. `cancelling` is for the moves that let him go sooner
+## (the Iaido charge, a Falling Cut, the riposte after a parry).
 func dash_available(cancelling: bool=false) -> bool:
 	if health.dead or locked or dash_cooldown_left>0: return false
 	if fsm.state_name in ["Dash","Hurt","Dead"]: return false
-	if not cancelling and fsm.state_name in ["HeavyAttack","Parry","Skill","GroundSlam","Art"]: return false
+	if not cancelling and not fsm.current.part() in ["","recovery"]: return false
 	return is_on_floor() or (has_skill("air_dash") and air_dashes>0)
 
 ## False from the moment a dash is spent until it is ready again (the scarf's colour shows it).
@@ -363,12 +366,13 @@ func deny_breath() -> void:
 func make_cut_hit(cut: KatanaCut) -> HitData:
 	var hit:=HitData.make(power(cut.damage),Vector2(facing,0),self,true)
 	hit.knockback=cut.knockback
+	hit.fling=cut.fling
 	hit.stagger=cut.stagger
 	hit.launch=cut.launch
 	hit.hold_up=cut.hold_up
 	hit.recoil=cut.recoil
 	hit.kind="cut"
-	hit.freeze=cut.hit_stop
+	hit.freeze=cut.freeze_time
 	hit.mark_angle=cut.mark_angle
 	hit.mark_length=cut.mark_length
 	return hit
@@ -419,21 +423,15 @@ func _physics_process(delta: float) -> void:
 		coyote=maxf(0.0,coyote-delta)
 		peak_y=minf(peak_y,position.y)
 	wall_coyote=maxf(0.0,wall_coyote-delta)
-	jump_buffer=maxf(0.0,jump_buffer-delta)
+	if not fsm.current.keeps("jump"): jump_buffer=maxf(0.0,jump_buffer-delta)
 	var dropping: bool=pressed("jump") and _on_a_ledge()
-	if pressed("jump") and not dropping: jump_buffer=jump_buffer_time
-	for action: String in action_buffer.keys():
-		action_buffer[action]-=delta
-		if action_buffer[action]<=0: action_buffer.erase(action)
-	for action: String in aim_open.keys():
-		if action_aim[action]==0: action_aim[action]=aim_y()
-		aim_open[action]-=delta
-		if aim_open[action]<=0: aim_open.erase(action)
-	for action: String in ["dash","attack","parry","skill","heavy","art"]:
-		if pressed(action):
-			action_buffer[action]=action_buffer_time
-			action_aim[action]=aim_y()
-			aim_open[action]=aim_grace
+	if pressed("jump") and not dropping:
+		jump_buffer=jump_buffer_time
+		presses.jump_pressed()
+	presses.grow_older(delta,aim_y(),fsm.current)
+	# (Two buttons in the same frame: the one that stands first here comes first.)
+	for action: String in ["dash","parry","skill","art","heavy","attack"]:
+		if pressed(action): presses.add(action,aim_y(),dash_buffer_time if action=="dash" else action_buffer_time,aim_grace)
 	var room=get_parent()
 	surface_grip=room.surface_grip(position) if is_on_floor() and room.has_method("surface_grip") else 1.0
 	wind=room.wind_at(position+Vector2(0,-20)) if room.has_method("wind_at") else 0.0
@@ -528,24 +526,17 @@ func _on_moving_floor() -> bool:
 func kneeling() -> bool:
 	return fsm!=null and fsm.state_name=="Heal"
 
+## True while one of the plain cuts is running: Cut1, Cut2, Cut3 or AirCut.
+func cutting() -> bool:
+	return fsm!=null and fsm.current is CutState
+
 ## True while the ronin recovers from a cut that hit nothing (enemies and guardians punish it).
 func whiffing() -> bool:
-	if fsm==null: return false
-	if fsm.state_name=="FallingCut": return fsm.current.phase=="land" and not cut_landed
-	if fsm.state_name!="Attack": return false
-	var attack=fsm.get_node_or_null("Attack")
-	return attack!=null and attack.cut!=null and attack.elapsed>=attack.cut.anticipation+attack.cut.active and not cut_landed
+	return (cutting() or (fsm!=null and fsm.is_in("FallingCut"))) and fsm.current.part()=="recovery" and not cut_landed
 
 ## True while a cut or an Iaido Strike is about to come (quick enemies hop clear).
 func winding_up() -> bool:
-	if fsm==null: return false
-	if fsm.state_name=="Attack":
-		var attack=fsm.get_node_or_null("Attack")
-		return attack!=null and attack.cut!=null and attack.elapsed<attack.cut.anticipation
-	if fsm.state_name=="HeavyAttack":
-		var heavy=fsm.get_node_or_null("HeavyAttack")
-		return heavy!=null and heavy.phase=="charge"
-	return false
+	return (cutting() or (fsm!=null and fsm.is_in("HeavyAttack"))) and fsm.current.part()=="startup"
 
 func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
 	var at: Vector2=katana.contact(hurtbox_area)
@@ -588,6 +579,7 @@ func cancel_actions(clear_visuals: bool=false) -> void:
 	# Interrupts whatever the ronin is doing (conversations, room changes, boss intros), so a
 	# frozen ronin stands or falls instead of running or swinging in place.
 	if is_instance_valid(katana): katana.deactivate()
+	presses.clear()
 	if fsm!=null and not health.dead and fsm.state_name!="Hurt":
 		var wanted: String="Idle" if is_on_floor() else "Fall"
 		if fsm.state_name!=wanted: fsm.change(wanted)
@@ -607,7 +599,7 @@ func reset_motion() -> void:
 	airborne=false
 	leaping=false
 	bounced=false
-	action_buffer.clear()
+	presses.clear()
 	wall_coyote=0.0
 	peak_y=position.y
 	fall_height=0.0
@@ -638,7 +630,7 @@ func reset_player_state(at: Variant=null) -> void:
 	ki=0.0
 	locked=false
 	action_block=0.0
-	action_buffer.clear()
+	presses.clear()
 	jump_buffer=0.0
 	wall_coyote=0.0
 	peak_y=position.y
@@ -651,7 +643,7 @@ func reset_player_state(at: Variant=null) -> void:
 	dash_cooldown_left=0.0
 	parry_cooldown_left=0.0
 	combo_left=0.0
-	combo_next=0
+	combo_next="Cut1"
 	refresh_air_moves()
 	airborne=false
 	leaping=false
