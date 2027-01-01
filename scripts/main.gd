@@ -492,7 +492,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(room.boss) and room.encounter and not room.boss.health.dead:
 		ui.boss_bar.max_value=room.boss.health.maximum
 		ui.boss_bar.value=room.boss.health.current
-		ui.set_boss_stagger(room.boss.stagger_ratio(),room.boss.state=="staggered")
+		ui.set_boss_stagger(room.boss.stagger_ratio(),room.boss.can_be_launched())
 		ui.set_boss_phase(room.boss.phase)
 	elif is_instance_valid(room.champion) and room.champion.engaged and not room.champion.health.dead:
 		ui.boss_bar.max_value=room.champion.health.maximum

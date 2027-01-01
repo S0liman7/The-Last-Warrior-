@@ -324,12 +324,12 @@ func rising_checks() -> void:
 		await tap("attack")
 	var done: bool=await until(func() -> bool: return not is_instance_valid(victim) or victim.health.dead,40)
 	check(done and not p.is_on_floor(),"Rise, then three quick cuts in the air: no press is lost, and the bandit is held up until the last")
-	# Guardians and armoured giants stay on their feet.
+	# His armour does not help a giant either. (Guardians: launch_test.)
 	await ground()
 	var giant=await foe("oni_guard",Vector2(3482,640))
 	await aimed("ui_up","attack")
 	await frames(20)
-	check(giant.health.current<giant.health.maximum and giant.position.y>638,"An armoured oni is cut but not lifted")
+	check(giant.health.current<giant.health.maximum and giant.launched and giant.position.y<600,"Even an armoured oni goes up")
 
 # --- Falling Cut ------------------------------------------------------------------------------------
 func falling_checks() -> void:

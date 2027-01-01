@@ -26,7 +26,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	position.y=clampf(position.y,floor_y-300.0,floor_y-4.0)
+	keep_height(300.0,4.0,delta)
 
 func attacks() -> Array:
 	if phase==0: return ["feathers","dive","gust","feathers","dive"]

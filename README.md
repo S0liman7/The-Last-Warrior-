@@ -8,7 +8,7 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
 
-**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Four are built: a test room (press F5 and choose *Combat Test Room* on the title); the ground combo, with one state for every cut, a step forward with each hit and no press that is lost; the launcher, the air combo and the slam; and the three skills Wind Blade, Dash Slash and Whirlwind. They are paid with **Spirit**, which was called Ki until now (the notes of older versions below still say so). Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
+**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Five are built: a test room (press F5 and choose *Combat Test Room* on the title); the ground combo, with one state for every cut, a step forward with each hit and no press that is lost; the launcher, the air combo and the slam; the three skills Wind Blade, Dash Slash and Whirlwind; and everybody who can be launched: every enemy of the road, and every guardian once its stagger bar is full. The skills are paid with **Spirit**, which was called Ki until now (the notes of older versions below still say so). Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
 
 **Version 2.8, every stone and every leaf (1 January 2027):** nothing was added to what the ronin can do, and nothing is easier or harder. What changed is everything one sees.
 - **425 painted pictures** have taken the place of plain shapes: the ground of every land and what lies buried in it, the mountains, forests and villages behind the road, houses, gates and trees (many of them once more under snow, or charred), the travellers, all that is thrown, called down or let rise in a fight, and the story itself: the title, the letter before the journey and the endings;
@@ -159,7 +159,7 @@ Prayers sewn into small cloth pouches. The ronin ties them to his belt with cord
 Every guardian has:
 - a name card and camera pan when it appears;
 - a health bar at the bottom of the screen with phase marks;
-- a stagger meter that opens a free-hit window when full;
+- a stagger bar that every blow fills, a perfect parry most of all. When it is full the guardian reels for two and a half seconds: cut it freely, or launch it, once (arrows over its head show when);
 - telegraphs of 0.4–0.8 s before each attack, and a red mark over its head before a heavy one;
 - a rhythm: three or four attacks in a string (one less on the Traveller's path), then it stands out of breath for about two seconds. That is the moment for a combination of cuts, or for one Healing Breath. A parry breaks the string at once;
 - a last stand: below a quarter of its health it is quicker, and strings one attack more;
@@ -273,7 +273,7 @@ Spirit (the gold bar) fills with every cut that lands, a little when two blades 
 - `scripts/omamori.gd`, `data/omamori/`: the twelve omamori, one small file each. `ui/omamori_page.gd`: their page.
 - `scripts/player/combat_feel.gd`: how blows feel (recoil, crossed blades, wounds). `scripts/player_effects.gd` and `scripts/player/blade_art.gd`: how they look (the crescents, the slash marks, the ink).
 - `scripts/ronin_visual.gd`: which frame he shows, chosen from the ground he covers and the speed of his fall. `scripts/player/scarf.gd`: the cloth.
-- `scripts/components/`: shared `Hitbox`, `DeliveryHurtbox`, `HitData`, `CourierHealth`, `DeliveryStrike`.
+- `scripts/components/`: shared `Hitbox`, `DeliveryHurtbox`, `HitData`, `CourierHealth`, `DeliveryStrike`, and `Tumble` (how somebody flies who is launched, and how he gets up again).
 - `scripts/lab/`: the combat test room, with the boxes of the hit detection and his state on the screen ([docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md)).
 - `scripts/bosses/`: the shared boss framework, the five guardians, the five mini-bosses and their attacks. `bosses/*.tres` holds their numbers. The yokai of the night parade share `night_yokai.gd` (how they move), `night_attack.gd` (what they throw) and `night_figure.gd` (how they are drawn); each has one script and one `_visual.gd` of its own. `scripts/world/night_sky.gd`: their arenas.
 - `scripts/world/breakable_wall.gd`: cracked walls and hidden covers. `scripts/world/ambient_life.gd`: the animals and embers.
@@ -306,7 +306,7 @@ Saves are written to a temporary file first, then swapped in. Saves of versions 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **42 entry points with 6,061 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **44 entry points with 6,151 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;

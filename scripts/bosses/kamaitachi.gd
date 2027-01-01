@@ -96,4 +96,4 @@ func on_phase(index: int) -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"whirl_dash":["reach"],"wind_blades":["ranged","anti_air"],"triple_cut":["close","counter"],"trio":["area","opener"]}.get(name,[])
+	return {"whirl_dash":["reach"],"wind_blades":["ranged","anti_air"],"triple_cut":["close","counter","eyes"],"trio":["area","opener"]}.get(name,[])

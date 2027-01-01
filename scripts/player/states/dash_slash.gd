@@ -155,6 +155,7 @@ func _strike() -> void:
 	_begin("cut")
 	var hit:=blow()
 	hit.sure=true
+	hit.through=true
 	var back: float=from.x-p.global_position.x
 	p.katana.activate(Vector2(back*.5,cut.hitbox_offset.y),Vector2(absf(back)+cut.hitbox_size.x,cut.hitbox_size.y),hit)
 	for area in passed:

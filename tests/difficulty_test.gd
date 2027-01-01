@@ -257,7 +257,7 @@ func foe_checks() -> void:
 	bandit.health.immune_left=0
 	bandit.get_node("Hurtbox").take_hit(rising)
 	await frames(3)
-	check(bandit.state=="hurt" and bandit.position.y<638,"A Rising Cut takes him off his feet")
+	check(bandit.state=="launched" and bandit.braced_left<=0 and bandit.position.y<638,"A Rising Cut takes him off his feet")
 	await ground()
 	bandit=await foe("bandit",Vector2(3480,640))
 	bandit.health.configure(20)
@@ -551,13 +551,13 @@ func shout_checks() -> void:
 	await frames(2)
 	check(b.state=="staggered" and the_shout()==null,"Brought to its knees it never gets to shout")
 	hold_still(b)
-	b.head_strikes.assign([b.age-b.shout_memory-1.0,b.age-b.shout_memory-.5])
+	b.provocations.assign([Vector2(b.age-b.shout_memory-1.0,1.0),Vector2(b.age-b.shout_memory-.5,1.0)])
 	shouts=b.shouts
 	await strike_head(b,1)
 	check(b.shouts==shouts,"Strikes long ago are forgotten")
 	for path in [["master",2,"On the Master's path two strikes are enough"],["traveller",6,"On the Traveller's path it never shouts"]]:
 		progress.set_setting("path",path[0])
-		b.head_strikes.clear()
+		b.provocations.clear()
 		hold_still(b)
 		shouts=b.shouts
 		await strike_head(b,path[1])

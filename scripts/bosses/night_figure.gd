@@ -33,23 +33,17 @@ func _draw() -> void:
 		xform(Vector2.ZERO)
 		_landing_mark()
 		return
-	_shade()
+	cast_shadow(shadow,3.0,.4)
 	_landing_mark()
 	winded=flow(&"winded",1.0 if owner_winded() else 0.0)
 	_body()
-	if b.state=="staggered":
+	if dizzy():
 		xform(Vector2.ZERO)
 		for i in 3:
 			var angle: float=b.age*6.0+i*TAU/3.0
 			DR(Rect2(Vector2(cos(angle)*16,-crown+sin(angle)*5)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))
 	_flush()
 	xform(Vector2.ZERO)
-
-## Its shadow stays on the floor and grows paler the higher it is.
-func _shade() -> void:
-	var height: float=maxf(0.0,b.floor_y-b.position.y)
-	var wide: float=shadow*(1.0-clampf(height/900.0,0.0,.45))
-	draw_colored_polygon(PackedVector2Array([Vector2(-wide,height),Vector2(-wide*.6,height-3),Vector2(wide*.6,height-3),Vector2(wide,height),Vector2(wide*.6,height+3),Vector2(-wide*.6,height+3)]),Color(0,0,0,.4*(1.0-clampf(height/420.0,0.0,.7))))
 
 ## The mark under a hand, a skull or a whole ape in the air, red when the blow costs two seals.
 func _landing_mark() -> void:

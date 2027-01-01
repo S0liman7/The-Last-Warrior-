@@ -37,9 +37,8 @@ func _draw() -> void:
 	if not dying: _smoke(t,(.35 if not winded else .1)+(.65 if intro>=0 else 0.0)+clampf(absf(b.velocity.x)/600.0,0.0,1.0))
 	if shadow:
 		# The tell in phase 2: a crisp, dark shadow on the ground under the real Kagemaru only.
-		var w: float=30.0 if b.is_on_floor() else 20.0
-		draw_colored_polygon(PackedVector2Array([Vector2(-w,1),Vector2(-w*.65,-3),Vector2(w*.65,-3),Vector2(w,1),Vector2(w*.65,5),Vector2(-w*.65,5)]),Color(0,0,0,.72))
-		draw_colored_polygon(PackedVector2Array([Vector2(-w*.6,1),Vector2(-w*.4,-1),Vector2(w*.4,-1),Vector2(w*.6,1),Vector2(w*.4,3),Vector2(-w*.4,3)]),Color(0,0,0,.35))
+		cast_shadow(30.0,4.0,.72)
+		cast_shadow(18.0,2.0,.35)
 	flash=1.0 if b.health.immune_left>.06 else 0.0
 	modulate.a=1.0
 	# He always stands low and leaning in.
@@ -193,7 +192,7 @@ func _draw() -> void:
 		for k in steps:
 			var x: float=signf(to)*(k*18+10)
 			draw_rect(Rect2(x,-30,10,2),Color(signature(),.35+.4*fmod(b.clock*4,1.0)))
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=b.age*6.0+i*TAU/3.0
 			draw_rect(Rect2(Vector2(cos(angle)*16,-70+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

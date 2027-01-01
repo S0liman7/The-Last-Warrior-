@@ -37,6 +37,9 @@ func _ready() -> void:
 func is_dangerous() -> bool:
 	return not cancelled and age>=warning_seconds and age<warning_seconds+active_seconds
 
+## The box in which it strikes now; empty while it can do nothing to anybody.
+func danger_box() -> Rect2: return collider.global_transform*collider.shape.get_rect() if is_dangerous() else Rect2()
+
 func cancel() -> void:
 	cancelled=true
 	collision_layer=0

@@ -24,6 +24,11 @@ func _warn() -> bool:
 func _attack() -> bool:
 	return e.state in ["attack","thrust","slam","rise"]
 
+## Off its feet: launched, lying there, or cut down. (Halfway up it has its limbs in hand again.)
+func _off_its_feet() -> bool: return e.health.dead or e.tumble.part=="air" or _lies()
+## It lies on the ground.
+func _lies() -> bool: return e.fallen or (e.tumble.on_the_ground() and e.tumble.turn>.5)
+
 func _draw() -> void:
 	if not is_instance_valid(e) or not e.is_node_ready() or e.profile==null: return
 	flash=1.0 if (e.health.immune_left>.06 or e.block_flash>.1) else 0.0
@@ -45,12 +50,12 @@ func _draw() -> void:
 	dissolve=e.faded() if e.health.dead else 0.0
 	# (A ghost, or the drowned bridegroom, may be half gone; a body fades through the shader.)
 	modulate.a=e.fade if e.kind=="yurei" or not e.health.dead else 1.0
-	if e.health.dead:
+	if e.health.dead or e.launched:
 		var turn: float=_turned()
 		lean=turn*e.facing
 		lift=_on_the_ground(turn)
 	# (The feet of a standing figure stay level when it leans; those of a falling one go with it.)
-	_lean=0.0 if e.health.dead else lean
+	_lean=0.0 if e.health.dead or e.launched else lean
 	xform(lift,lean*e.facing,Vector2(e.facing,1)*_grown())
 	var dress: Dictionary=_dress()
 	if not dress.is_empty(): _humanoid(dress)
@@ -88,16 +93,17 @@ func _draw() -> void:
 			var at: Vector2=from+dir*k*22
 			draw_rect(Rect2(at-Vector2(1,1),Vector2(2,2)),Color(e.profile.accent,.25+.08*k*fmod(e.clock*3,1.0)))
 
-# --- The fallen -----------------------------------------------------------------------------------
+# --- The thrown and the fallen --------------------------------------------------------------------
 const FOUR_LEGS: Array[String]=["wolf","komainu"]
 
-## How far a cut-down figure has turned over, in radians. A light one is flung round at once, a
-## heavy one starts slowly like a felled tree. Beasts rear up and come down on their belly.
+## How far it has turned over, in radians: launched (Tumble), or cut down. A light body is flung
+## round at once, a heavy one starts slowly like a felled tree. Beasts rear up and come down on their belly.
 func _turned() -> float:
-	var part: float=pow(e.tilt,clampf(e.profile.weight,.8,2.0))
-	if e.kind=="yurei": return e.fall_way*part*.5
-	if e.kind in FOUR_LEGS: return e.fall_way*sin(part*PI)*.6
-	return e.fall_way*part*PI*.5
+	var part: float=pow(e.tilt,clampf(e.profile.weight,.8,2.0)) if e.health.dead else e.tumble.turn
+	var way: float=e.head_way if e.health.dead else e.tumble.way
+	if e.kind=="yurei": return way*part*(.5 if e.health.dead else 1.2)
+	if e.kind in FOUR_LEGS: return way*sin(part*PI)*.6
+	return way*part*PI*.5
 
 ## Where to draw a figure that has turned by `turn` around its middle: its lowest corner always
 ## touches the ground, so it neither floats nor sinks in, whatever the angle.
@@ -107,11 +113,11 @@ func _on_the_ground(turn: float) -> Vector2:
 	var rise: float=half.y*absf(cos(turn))+half.x*absf(sin(turn))
 	return Vector2(0,-rise)+Vector2(0,middle).rotated(turn)
 
-## Where the limbs of a cut-down figure go, as the figure itself sees it: in the air they trail
-## behind toward the cut, on the ground they sink to the side it lies on.
+## Where the limbs of somebody off his feet go, as the figure itself sees it: in the air they trail
+## behind toward the cut, on the ground they sink to the side he lies on.
 func _limbs() -> float:
-	if not e.health.dead: return 0.0
-	return -e.fall_way*e.facing*(-5.0 if e.fallen else 14.0)
+	if not _off_its_feet(): return 0.0
+	return -(e.head_way if e.health.dead else e.tumble.way)*e.facing*(-5.0 if _lies() else 14.0)
 
 ## The ice of a Frozen Cut: a clear block around the body and crystals at its feet. It shakes just
 ## before it cracks.
@@ -176,7 +182,7 @@ func _humanoid(o: Dictionary) -> void:
 		var stance: float=side*5.0
 		if _warn(): stance=side*8.0
 		if _attack(): stance=11.0 if side==1 else -8.0
-		if e.health.dead: stance=limbs*.8+side*2.0
+		if _off_its_feet(): stance=limbs*.8+side*2.0
 		var foot: Vector2=Vector2(flow(&"foot_near" if side==1 else &"foot_far",stance)*s,0)+foot_step(0.0 if side==1 else PI,4.5,s)
 		foot=level(foot,_lean)
 		var top: Vector2=hip+Vector2(side*3*s,0)
@@ -241,10 +247,13 @@ func _humanoid(o: Dictionary) -> void:
 			if e.after_hurt=="approach":
 				hand=shoulder+Vector2(2,-6)*s
 				angle=-2.1
-		"dead":
+		"dead","launched":
 			# The arm trails with the rest, then the weapon lies beside the body.
-			hand=shoulder+Vector2(limbs,12 if e.fallen else -3)*s
-			angle=PI*.5 if e.fallen else (-.5 if limbs>0 else -2.6)
+			if _off_its_feet():
+				hand=shoulder+Vector2(limbs,12 if _lies() else -3)*s
+				# (On his face: round over his back, not through the floor.)
+				angle=(PI*.5 if limbs<0 else -PI*1.5) if _lies() else (-.5 if limbs>0 else -2.6)
+			elif _flowing.get(&"angle",0.0)<-PI: _flowing[&"angle"]+=TAU
 		_:
 			if o.weapon=="staff" or e.call("guarding"):
 				hand=shoulder+Vector2(10,6)*s
@@ -256,7 +265,7 @@ func _humanoid(o: Dictionary) -> void:
 	hand=shoulder+flow(&"hand",hand-shoulder)+Vector2(sin(gait)*1.6,0)*walking*s
 	angle=flow(&"angle",angle)
 	# Back arm, weapon, then front arm over it.
-	var swing_arm: Vector2=flow(&"back_arm",Vector2(-9,9) if _attack() else Vector2(-2,13) if _warn() else Vector2(limbs*.8,-6) if e.health.dead else Vector2(-8,14))*s
+	var swing_arm: Vector2=flow(&"back_arm",Vector2(-9,9) if _attack() else Vector2(-2,13) if _warn() else Vector2(limbs*.8,-6) if _off_its_feet() else Vector2(-8,14))*s
 	_sleeve(o,shoulder+Vector2(-4,1)*s,shoulder+swing_arm+Vector2(-sin(gait)*4.0,-absf(sin(gait))*1.0)*walking*s,dark,true,s)
 	_weapon(o,hand,angle,s)
 	_sleeve(o,shoulder+Vector2(2,1)*s,hand,robe,false,s)
@@ -356,7 +365,7 @@ func _head(o: Dictionary,head: Vector2,shoulder: Vector2,limbs: float,trail: flo
 			for k in 2: L(head+Vector2(-7,-3)*s,head+Vector2(-13+trail,0+k*4+sin(e.age*4.0+k))*s,2*s,Color("c43a2e").darkened(k*.25))
 		"kasa":
 			# (Lying down, the wide brim is pushed up by the ground.)
-			var brim: Vector2=head-Vector2(limbs*1.2 if e.fallen else 0.0,0)*s
+			var brim: Vector2=head-Vector2(limbs*1.2 if _lies() else 0.0,0)*s
 			P([brim+Vector2(-15,-1)*s,brim+Vector2(15,-1)*s,brim+Vector2(4,-10)*s,brim+Vector2(0,-12)*s,brim+Vector2(-4,-10)*s],Color("c9a86a"))
 			for k in 6: L(brim+Vector2(-12+k*4.8,-2)*s,brim+Vector2(-1.5+k*.6,-11)*s,.9*s,Color("9a7c48"))
 			L(brim+Vector2(-8,-6)*s,brim+Vector2(8,-6)*s,.9*s,Color("a88a52"))
@@ -486,8 +495,8 @@ func _komainu() -> void:
 		R(Rect2(Vector2(10,-26)+shake,Vector2(6,10)),shade)
 	else:
 		var pounce: bool=e.state=="attack"
-		var crouch: float=flow(&"crouch",6.0 if e.state=="windup" else 4.0 if e.state=="recover" else 11.0 if e.fallen else 0.0)+stride_bob(2.0)
-		var stretch: float=flow(&"stretch",8.0 if pounce or e.health.dead else -2.0 if e.state=="windup" else 0.0)
+		var crouch: float=flow(&"crouch",6.0 if e.state=="windup" else 4.0 if e.state=="recover" else 11.0 if _lies() else 0.0)+stride_bob(2.0)
+		var stretch: float=flow(&"stretch",8.0 if pounce or _off_its_feet() else -2.0 if e.state=="windup" else 0.0)
 		for k in 4:
 			# Four paws in a padding walk; the far pair is darker.
 			var x: float=-15+int(k/2)*24+(k%2)*5
@@ -509,8 +518,8 @@ func _wolf() -> void:
 	var fur: Color=_fur()[0]
 	var shade: Color=_fur()[1]
 	var leap: bool=e.state=="attack"
-	var reach: float=flow(&"leap",1.0 if leap or e.health.dead else 0.0)
-	var crouch: float=flow(&"crouch",5.0 if e.state in ["windup","thrust_windup"] else 2.0 if e.state in ["recover","combo_pause"] else 11.0 if e.fallen else 0.0)
+	var reach: float=flow(&"leap",1.0 if leap or _off_its_feet() else 0.0)
+	var crouch: float=flow(&"crouch",5.0 if e.state in ["windup","thrust_windup"] else 2.0 if e.state in ["recover","combo_pause"] else 11.0 if _lies() else 0.0)
 	# Calling the pack, or the ice: the head goes back.
 	var howl: float=flow(&"howl",1.0 if e.state in ["slam_windup","slam"] else 0.0)
 	# Running, the back arches and stretches with every bound.

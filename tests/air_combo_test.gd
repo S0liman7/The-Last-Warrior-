@@ -60,10 +60,19 @@ func the_height() -> void:
 		if absf(high-jump_height)>12.0 or not p.is_on_floor(): wrong.append(seen[-1])
 		await clear_enemies()
 	check(wrong.is_empty(),"The launcher throws everybody about as high as he jumps (%.0f px): %s" % [jump_height,", ".join(seen)])
-	await stand(300)
-	var guard=await target("oni_guard",346)
-	await keys([[0,"attack","ui_up"]],30)
-	check(taken(guard)>1.0 and guard.is_on_floor(),"An armoured oni is cut and stays on his feet")
+	# The heaviest and a ghost that floats reach the same height over the ground.
+	for kind: String in ["oni_guard","yurei"]:
+		await stand(300)
+		var foe=await target(kind,346)
+		if kind=="yurei":
+			foe.position.y=FLOOR-40.0
+			foe.fade=1.0
+		var top: Array[float]=[FLOOR]
+		await keys([[0,"attack","ui_up"]],50,func(_tick: int) -> void: top[0]=minf(top[0],foe.position.y))
+		seen.append("%s %.0f" % [kind,FLOOR-top[0]])
+		if absf(FLOOR-top[0]-jump_height)>14.0 or not foe.launched: wrong.append(seen[-1])
+		await clear_enemies()
+	check(wrong.is_empty(),"The armoured oni and the floating ghost fly as high as the others: %s" % ", ".join(seen.slice(-2)))
 	await clear_enemies()
 	await stand(300)
 	var straw=spawn("dummy",346,true)
@@ -152,7 +161,7 @@ func on_a_guard() -> void:
 	await clear_enemies()
 
 func once_in_the_air() -> void:
-	# What is in the air already is not thrown up again until it has stood on the ground.
+	# What is in the air already is not launched again until it has stood on the ground.
 	await stand(300)
 	var foe=await target("bandit",346)
 	var blow: HitData=p.make_cut_hit(p.fsm.get_state("RisingCut").cut)

@@ -35,7 +35,7 @@ func _init() -> void:
 	timing={"mallet":Vector3(.5,.5,.9),"whirl":Vector3(.55,1.05,.9),"mochi":Vector3(.5,.5,.8),"moonbeam":Vector3(.6,1.1,.9),"moon_leap":Vector3(.42,.42,0.0),"moon_fall":Vector3(.72,.7,1.0)}
 
 func moves() -> Dictionary: return {
-	"mallet":{"words":"He lifts the mallet over his ears. Parry it, or be elsewhere.","sound":"heavy_swing","tags":["close","counter"],"parry":true,"blade":true},
+	"mallet":{"words":"He lifts the mallet over his ears. Parry it, or be elsewhere.","sound":"heavy_swing","tags":["close","counter","eyes"],"parry":true,"blade":true},
 	"whirl":{"words":"He leans back and begins to turn. Jump the mallet!","sound":"umbrella","tags":["close","reach"],"parry":true},
 	"mochi":{"words":"Rice dough. It does not hurt for long, but do not step in it.","sound":"kunai","tags":["ranged"]},
 	"moonbeam":{"words":"He points at the moon, and the moon looks down. Off the marks!","sound":"ki_ready","tags":["ranged","area"]},

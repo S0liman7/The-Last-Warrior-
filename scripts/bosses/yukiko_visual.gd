@@ -51,7 +51,7 @@ func _draw() -> void:
 	if not is_instance_valid(b) or not b.is_node_ready(): return
 	var dying: bool=b.health.dead
 	_draw_frost()
-	draw_colored_polygon(PackedVector2Array([Vector2(-26,0),Vector2(-16,-3),Vector2(16,-3),Vector2(26,0),Vector2(16,3),Vector2(-16,3)]),Color(0,0,0,.4))
+	cast_shadow(26.0,3.0,.4)
 	flash=1.0 if b.health.immune_left>.06 else 0.0
 	modulate.a=1.0
 	var t: float=b.age
@@ -226,7 +226,7 @@ func _draw() -> void:
 			draw_arc(pivot,radius,angle-1.5+k*.2,angle,18,Color(trail.r,trail.g,trail.b,.5-k*.14),3.0-k)
 	xform(Vector2.ZERO)
 	_snow(t,1.0 if intro>=0 or (taunting and spin) else .4)
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var a: float=b.age*6.0+i*TAU/3.0
 			draw_rect(Rect2(Vector2(cos(a)*16,-82+sin(a)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

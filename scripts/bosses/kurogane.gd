@@ -201,4 +201,4 @@ func on_death() -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"combo":["close"],"dash_cut":["reach"],"guard":["close","counter"],"iaido":["reach"],"flame_combo":["close","area"],"fire_wave":["area","ranged","opener"],"collapse":["area","opener"],"flurry":["close"],"debris":["area","anti_air","opener"],"desperation":["reach","finisher"]}.get(name,[])
+	return {"combo":["close","eyes"],"dash_cut":["reach"],"guard":["close","counter"],"iaido":["reach"],"flame_combo":["close","area","eyes"],"fire_wave":["area","ranged","opener"],"collapse":["area","opener"],"flurry":["close","eyes"],"debris":["area","anti_air","opener"],"desperation":["reach","finisher"]}.get(name,[])

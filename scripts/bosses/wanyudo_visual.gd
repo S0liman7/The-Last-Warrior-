@@ -10,6 +10,8 @@ var IRON:=Color("2e2a30")
 var FACE:=Color("b8302a")
 var FACE_DARK:=Color("7a1a16")
 const RADIUS: float=34.0
+## How fast it turns over in the air (radians per second).
+const COIN: float=7.5
 
 func _ready() -> void:
 	b=get_parent()
@@ -28,10 +30,12 @@ func _draw() -> void:
 	var t: float=b.age
 	var toppled: bool=b.state=="staggered"
 	var hub:=Vector2(0,-RADIUS-2)
-	draw_colored_polygon(PackedVector2Array([Vector2(-30,0),Vector2(-20,-3),Vector2(20,-3),Vector2(30,0),Vector2(20,3),Vector2(-20,3)]),Color(0,0,0,.45))
+	cast_shadow(30.0)
 	if toppled:
-		# Fallen flat: an ellipse of wood with the face looking up, flames low.
-		xform(Vector2(0,-10)+taunt_hop(),0.0,Vector2(1,.32))
+		# Fallen flat: an ellipse of wood with the face looking up, flames low. Launched it turns over and over
+		# like a coin.
+		var coin: float=flow(&"coin",absf(sin(b.tumble.clock*COIN)) if b.tumble.part=="air" else 0.0,40.0)
+		xform(Vector2(0,lerpf(-10.0,-RADIUS-2,coin))+taunt_hop(),0.0,Vector2(1,lerpf(.32,1.0,coin)))
 		hub=Vector2.ZERO
 	# Flames around the rim (bigger while it threatens).
 	var winded: bool=owner_winded()

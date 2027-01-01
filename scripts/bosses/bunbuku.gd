@@ -27,7 +27,7 @@ func _init() -> void:
 
 func moves() -> Dictionary: return {
 	"roll":{"words":"He tucks himself in and begins to spin. Jump the kettle, or turn it.","sound":"kettle_ring","tags":["reach"],"parry":true},
-	"steam":{"words":"The spout hisses: hot steam, right in front of him.","sound":"smoke","tags":["close","counter"]},
+	"steam":{"words":"The spout hisses: hot steam, right in front of him.","sound":"smoke","tags":["close","counter","eyes"]},
 	"lid":{"words":"He weighs the lid in his paw. It will come back to him.","sound":"kunai","tags":["ranged"]},
 	"drop":{"words":"He crouches under his kettle. Stay out from under it!","sound":"jump","tags":["area"],"heavy":true},
 	"hide":{"words":"The lid snaps shut. Iron rings: keep your blade still.","sound":"gate_close","tags":["close","counter","opener"]},

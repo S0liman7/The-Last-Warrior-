@@ -12,8 +12,10 @@ extends RefCounted
 ##   boss_health  the health of guardians and mini-bosses
 ##   boss_pace    their warnings, rests and pauses
 ##   string       attacks a guardian adds to every string of its profile before it is out of breath
-##   head         strikes from above, within a few seconds, before a guardian shouts him off its head
+##   head         strikes from above or dashes through it, within a few seconds, before a guardian shouts
 ##                (0: it never does)
+##   shaken       how much of a plain cut's (or a dash's) stagger fills a guardian's bar; a parry, a heavy
+##                strike, a skill and a secret art always fill it with all they have
 ##   heavy        seals a heavy blow costs (the red mark)
 ##   brace        whether a foe who is cut again and again sets his feet and answers
 ##   last_stand   whether a guardian close to defeat fights harder than before
@@ -23,13 +25,13 @@ const NORMAL: String="ronin"
 const TABLE: Dictionary={
 	"traveller":{"name":"Traveller","kanji":"旅","line":"For the story and the road.",
 		"notes":["8 health seals, 5 breaths","Foes are weaker and slower","Shrines heal as you pass"],
-		"seals":8,"breaths":5,"foe_health":.6,"foe_pace":1.2,"boss_health":.65,"boss_pace":1.12,"string":0,"head":0,"heavy":1,"brace":false,"last_stand":false,"strikers":2},
+		"seals":8,"breaths":5,"foe_health":.6,"foe_pace":1.2,"boss_health":.65,"boss_pace":1.12,"string":0,"head":0,"shaken":1.0,"heavy":1,"brace":false,"last_stand":false,"strikers":2},
 	"ronin":{"name":"Ronin","kanji":"浪","line":"The road as it was meant to be walked.",
 		"notes":["5 health seals, 3 breaths","Foes answer a careless blade","A red mark costs two seals"],
-		"seals":5,"breaths":3,"foe_health":1.0,"foe_pace":1.0,"boss_health":1.0,"boss_pace":1.0,"string":1,"head":3,"heavy":2,"brace":true,"last_stand":true,"strikers":2},
+		"seals":5,"breaths":3,"foe_health":1.0,"foe_pace":1.0,"boss_health":1.0,"boss_pace":1.0,"string":1,"head":3,"shaken":.6,"heavy":2,"brace":true,"last_stand":true,"strikers":2},
 	"master":{"name":"Master","kanji":"鬼","line":"For those who already know every stone.",
 		"notes":["4 health seals, 2 breaths","Foes are stronger and quicker","Three may strike at once"],
-		"seals":4,"breaths":2,"foe_health":1.3,"foe_pace":.86,"boss_health":1.25,"boss_pace":.9,"string":1,"head":2,"heavy":2,"brace":true,"last_stand":true,"strikers":3}}
+		"seals":4,"breaths":2,"foe_health":1.3,"foe_pace":.86,"boss_health":1.25,"boss_pace":.9,"string":1,"head":2,"shaken":.5,"heavy":2,"brace":true,"last_stand":true,"strikers":3}}
 
 static func has(path: String) -> bool:
 	return TABLE.has(path)

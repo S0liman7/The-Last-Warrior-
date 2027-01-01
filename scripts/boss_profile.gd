@@ -24,6 +24,12 @@ extends Resource
 @export var hurt_center: Vector2=Vector2.ZERO
 ## How heavy the guardian is: a cut shifts it by the cut's knockback divided by this, a few pixels.
 @export_range(1.0,20.0) var weight: float=2.5
+@export_group("Launched")
+## Once its stagger bar is full it can be launched: to this share of the height an ordinary enemy reaches, and
+## how far it topples over (1: it lands on its back; a giant only sways).
+@export_range(0.1,1.0) var launch_share: float=1.0
+@export_range(0.0,1.0) var topple: float=1.0
+@export_group("In the air")
 @export var flying: bool=false
 ## Height above the floor where a flying guardian starts.
 @export var hover: float=0.0

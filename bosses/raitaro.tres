@@ -19,6 +19,7 @@ body_center = Vector2(0, -30)
 hurt_size = Vector2(66, 70)
 hurt_center = Vector2(0, -35)
 weight = 2.4
+topple = 0.45
 flying = true
 hover = 158.0
 strings = Array[int]([2, 3, 2])

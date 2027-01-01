@@ -13,6 +13,7 @@ var spilled: bool=false
 
 func _ready() -> void:
 	super()
+	# (The water in the hollow of its head is spilt: it reels longer than the others.)
 	stagger_time=3.4
 
 func attacks() -> Array:
@@ -139,7 +140,7 @@ func abort_encounter() -> void:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"spit":["ranged"],"submerge":["reach"],"grab":["close","counter"],"geyser":["area","opener"]}.get(name,[])
+	return {"spit":["ranged"],"submerge":["reach"],"grab":["close","counter","eyes"],"geyser":["area","opener"]}.get(name,[])
 
 ## Attacks that follow another at once.
 func chains() -> Dictionary:

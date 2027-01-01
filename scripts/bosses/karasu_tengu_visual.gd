@@ -111,7 +111,7 @@ func _draw() -> void:
 		for k in 4:
 			var swirl: float=fposmod(t*3+k*.25,1.0)
 			DR(Rect2(hand+Vector2(20+swirl*40,-12+k*6),Vector2(6,1)),Color(1,1,1,.6*(1-swirl)))
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=t*6.0+i*TAU/3.0
 			DR(Rect2(Vector2(cos(angle)*14,-66+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

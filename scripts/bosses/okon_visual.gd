@@ -108,12 +108,15 @@ func _head(at: Vector2) -> void:
 ## Nine tails, from the lowest to the highest. `stab` bends them over her into the ground, `leap`
 ## draws them out behind her.
 func _tails(root: Vector2,spread: float,stab: float,leap: float,lean: float) -> void:
+	# Thrown on her back, they fan out past her head and not into the ground.
+	var thrown: float=flow(&"thrown",b.tumble.turn if b.tumble.way*b.facing<0.0 else 0.0)
 	for k in 9:
 		var share: float=(k-4)/4.0
 		var angle: float=PI*.97+share*.95*spread+sin(b.age*1.9+k*.8)*.07
 		# (In a leap they stream out behind her, whichever way the body leans.)
 		angle=lerpf(angle,PI-lean+share*.30+sin(b.age*16.0+k)*.05,leap)
 		angle=lerpf(angle,PI*.80-(k%3)*.10,winded)
+		angle=lerpf(angle,PI*1.34+share*.42+sin(b.age*3.0+k*.8)*.05,thrown)
 		var long: float=(52.0+7.0*cos(share*2.0))*(.55+.45*minf(spread,1.0))
 		var middle: Vector2=root+Vector2.from_angle(angle)*long*.55
 		var tip: Vector2=middle+Vector2.from_angle(angle+.34+.1*sin(b.age*2.3+k))*long*.62

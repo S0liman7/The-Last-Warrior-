@@ -31,7 +31,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if not is_instance_valid(b) or not b.is_node_ready(): return
 	var dying: bool=b.health.dead
-	draw_colored_polygon(PackedVector2Array([Vector2(-46,0),Vector2(-30,-4),Vector2(30,-4),Vector2(46,0),Vector2(30,4),Vector2(-30,4)]),Color(0,0,0,.45))
+	cast_shadow(46.0,4.0)
 	flash=1.0 if b.health.immune_left>.06 else 0.0
 	tint=Color(1,.25,.15,.25+.1*sin(b.age*8)) if b.enraged and not dying else Color(1,1,1,0)
 	modulate.a=1.0
@@ -217,7 +217,7 @@ func _draw() -> void:
 			DR(Rect2(head+Vector2(-12+k*6,-20-puff*40),Vector2(4,4)),Color(1,1,1,.35*(1-puff)))
 	_flush()
 	xform(Vector2.ZERO)
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=b.age*6.0+i*TAU/3.0
 			draw_rect(Rect2(Vector2(cos(angle)*22,-118+sin(angle)*5)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

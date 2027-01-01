@@ -82,7 +82,7 @@ func _draw() -> void:
 	DR(Rect2(Vector2(19,-39),Vector2(2,2)),Color("2a2a30"))
 	if spent>.5: DR(Rect2(Vector2(13,-36),Vector2(2,5-panting())),Color("d8606a"))
 	breath_puffs(Vector2(18,-35),1.1)
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=t*6.0+i*TAU/3.0
 			DR(Rect2(Vector2(cos(angle)*14,-62+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

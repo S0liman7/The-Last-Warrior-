@@ -9,8 +9,8 @@ It is built in six stages on the Git branch `combat-upgrade`. Each stage is play
 | 1 | A test room: a dummy that never dies, visible hitboxes, the ronin's state and Spirit on the screen | done |
 | 2 | State machine, attack data and the ground combo | done |
 | 3 | Launcher, air combo and slam, tried on the dummy | done |
-| 4 | The Spirit bar and the three skills | built, to be tried by hand |
-| 5 | Normal enemies, then bosses | |
+| 4 | The Spirit bar and the three skills | done |
+| 5 | Normal enemies, then bosses | built, to be tried by hand |
 | 6 | Hit feel, sounds and controllers | |
 
 ## Stage 1: the test room
@@ -25,6 +25,7 @@ The room runs inside the real game, so a blow that works here works on the road.
 | 2 | the dummy back to its place |
 | 3 | the Spirit bar full, or empty |
 | 4 | slow motion (a quarter of the speed) on and off |
+| 5, 6, 7 | who stands there, and whether he fights back (stage 5) |
 | Esc | pause, and leave |
 
 **The boxes**
@@ -59,7 +60,7 @@ A blade is out for a few hundredths of a second, so its box leaves a thin outlin
 - `scripts/lab/combat_lab.gd`: opens and closes the room, its keys, the combo and the list of moves.
 - `scripts/lab/box_view.gd`: draws the boxes. It asks the room every physics frame and changes nothing.
 - `scripts/lab/lab_panel.gd`: draws the panel.
-- `scripts/lab/lab_dummy.gd`, `scenes/lab_dummy.tscn`: the dummy, whole again after every blow.
+- `scripts/lab/lab_dummy.gd`, `scenes/lab_dummy.tscn`: the dummy, whole again after every blow. (Since stage 5 every enemy and every guardian can take its place.)
 - `scripts/world/ronin_rooms.gd`, `_lab()`: the room itself. It is on no road and on no map.
 - `scripts/player/player_state.gd`: `part()` and `times()`. Every move now says which of its parts is running.
 - `tests/lab_test.gd`: the automatic check.
@@ -137,7 +138,7 @@ Half points of damage are kept: a foe with four points left that takes 1.5 has t
 - **The air combo** (attack in the air) has three cuts: 80%, 80% and 120%. A cut that lands keeps both of them from falling for 0.2 s. A cut that misses only slows his fall a little. He has one air combo each time he leaves the ground, and only the ground gives it back: no wall, no second jump, no dash.
 - **The slam** (down + attack in the air) stops him for 0.1 s, then he drops with the blade before him: 200%. A foe in the air goes down with him. Where he lands, a small shockwave strikes everybody near by whom the blade has not struck: 100%.
 - **The slam does not bounce off a foe any more.** Spikes, lanterns and bells still throw him up, exactly as high as before, because parts of the road are built on that. A dash breaks off the landing at once, a jump after 0.2 s.
-- **A foe that has been launched** cannot attack, and nothing throws it up a second time until it stands again.
+- **A foe that has been launched** cannot attack, and nothing launches it a second time until it stands again.
 - The straw targets of the dojo fly up too, and come down where they stood.
 - Running, jumping and dashing are exactly as they were.
 
@@ -164,7 +165,7 @@ In the story these are still the skills *Rising Cut* and *Falling Cut*: he learn
 
 More numbers stand on the states in the scene `player.tscn`, under `StateMachine`: how high he leaps with the foe (*Ground Lift* on `RisingCut`; keep it in step with *Launch*, or the two drift apart), how much a miss slows the fall (*Slow Fall* on the air cuts), how fast the slam drops and how hard spikes throw him back (*Drop Speed* and *Bounce* on `FallingCut`).
 
-**How a foe flies** (`scripts/enemy_tactical.gd`): `launched` is true from the launcher until it stands again, `held_up` counts the seconds in which it does not fall, `driven` is the speed of a slam. All three begin in `_lift()`.
+**How a foe flies:** since stage 5 in `scripts/components/tumble.gd`, one script for everybody.
 
 **Why he cannot stay in the air for ever.** One flight has three cuts, one second jump, one air dash and one Rising Cut, and only the ground gives the cuts back. A bot that wants nothing but to stay up, over a foe that never dies, is down again after 3.3 seconds.
 
@@ -178,8 +179,6 @@ More numbers stand on the states in the scene `player.tscn`, under `StateMachine
 6. Hold W + J and then hammer J. He makes his three cuts, falls, and goes on with the ground combo.
 7. Key 4, and the whole way again in slow motion: do they stay together?
 8. Esc, *Leave the test room*, *Continue*. Launch a bandit, a wolf and an archer, and slam one of them. Then use the slam on spikes or on a lantern over the water: they still throw you up.
-
-**Not yet:** the armoured oni guards, ghosts and guardians cannot be launched (stage 5, where a foe will also lie down and get up), and the freeze still stops the whole game (stage 6).
 
 **The files**
 
@@ -234,7 +233,7 @@ More numbers stand on the states in the scene `player.tscn`, under `StateMachine
 
 **Why he still cannot stay in the air for ever.** One flight has two air combos at the most, and every skill has its price. The longest chain there is, with the best charms and the largest bar, brings him down after 10 seconds. A bot that presses everything at random over a foe that never dies is down after 3.5.
 
-**Does a skill win a fight by itself?** A bot that knows only its three cuts and one skill, and never looks at what the guardian does, fought five guardians, 20 fights for each way. With the Wind Blade it won 9, with the Dash Slash 9, with the Whirlwind 3, with cuts alone 5; the Spirit Slash of version 2.8 won 7. Against Lord Kurogane the Dash Slash won 5 of 10. So did the plain dash through him after every combo (5 of 10; in version 2.8 it was 4 of 10): what is strong is the way behind his back. Stage 5 works on the guardians and gives them an answer to that.
+**Does a skill win a fight by itself?** A bot that knows only its three cuts and one skill, and never looks at what the guardian does, fought five guardians, 20 fights for each way. With the Wind Blade it won 9, with the Dash Slash 9, with the Whirlwind 3, with cuts alone 5; the Spirit Slash of version 2.8 won 7. Against Lord Kurogane the Dash Slash won 5 of 10. So did the plain dash through him after every combo (5 of 10; in version 2.8 it was 4 of 10): what is strong is the way behind his back. Since stage 5 the guardians have an answer to that.
 
 **To try by hand** (about ten minutes)
 
@@ -249,13 +248,90 @@ More numbers stand on the states in the scene `player.tscn`, under `StateMachine
 9. Esc, *Leave the test room*, *Continue*. Use each skill on a few bandits at once. In the Whispering Grove look for the two new stones.
 10. **Your controller.** L2 and R2 are new buttons, and the secret arts need R3. If the game offers to map your controller again, accept: it asks only for the buttons it does not know yet, or for all of them if the old answers were mixed up. On a PS2 pad the light *Analog* must be on for R3.
 
-**Not yet:** guardians cannot be launched, and foes do not lie down and get up yet (stage 5). The freeze still stops the whole game, and skills borrow the sounds they have (stage 6).
-
 **The files**
 
 - Created: `scripts/player/skill_cut.gd`, `scripts/player/states/skill_state.gd`, `dash_slash.gd` and `whirlwind.gd`, `data/katana/wind_blade.tres`, `dash_slash.tres` and `whirlwind.tres`, `tests/skill_combo_test.gd`.
 - Renamed: `scripts/player/states/skill.gd` is `wind_blade.gd` now, and `scripts/spirit_slash.gd` is `wind_wave.gd`.
 - Edited: `project.godot` (the two new actions), `scripts/controls.gd` and `ui/interface.gd` (buttons, older key files, mapping a controller), `scripts/skills.gd`, `scripts/world/ronin_rooms.gd` (the stones), `scripts/player.gd`, `scripts/player/` (`press_memory.gd`, `player_state.gd`, `combat_feel.gd`, `blade_art.gd`), `scripts/player_effects.gd`, `scripts/enemy_tactical.gd`, `scripts/components/`, `scripts/lab/`, `scenes/player.tscn`, the pages in `ui/`, and every text that said Ki.
+
+## Stage 5: normal enemies, then bosses
+
+**What is different when you play**
+
+- **Every ordinary enemy can be launched,** the armoured oni guards and the ghosts too. While it flies it cannot attack, and a blow it had begun comes to nothing.
+- **They lie down and get up.** A thrown foe turns in the air, falls on its back, lies there and gets up: 0.4 seconds in which nothing can strike it. It can be launched again only when it stands, and then it answers at once.
+- **Guardians have a stagger bar that matters.** It is the gold bar under the bar of their health, and every blow fills it. While it is not full, a launcher is only a cut. When it is full, the guardian reels for two and a half seconds and **two arrows climb over its head: launch it now.** (A launcher that fills the last bit of the bar launches it at once.) It can be launched once. With that the bar is empty, and as soon as the guardian stands again the fight goes on.
+- **The heaviest fly lower.** Tetsu-Oni goes up to four fifths of a jump, the sea monk Umibōzu not even half.
+- **The five named thieves** of the road (Gonta and the others) go by the rule of the guardians: they can be launched only while they reel from a parry or an Iaido Strike.
+- **A guardian's attacks and phases are the same as before.** A flight that takes it below half its health ends first, and then the next phase begins. If the last blow falls in the air, the body drops to the ground.
+- **Guardians have an answer to running through them.** See "No single trick" below.
+
+![A guardian is launched, struck in the air, slammed, and gets up](combat-upgrade/5-guardian.png)
+
+**How long each part lasts**
+
+| | Ordinary enemy | Guardian | Named thief |
+| --- | --- | --- | --- |
+| Can be launched | always | while its stagger bar is full (2.6 s) | while it reels from a parry or an Iaido Strike |
+| How high | as high as the ronin jumps (117 px) | the same, the heavy ones lower (`Launch Share`) | as high as a jump |
+| How often | once, until it stands again | once, then the bar is empty | once |
+| Lies, gets up | 0.12 s, 0.28 s | 0.12 s, 0.28 s | 0.12 s, 0.28 s |
+| After that | strikes back at once | its next attack | goes on with his own moves |
+
+**Where the numbers are**
+
+| What | Where in the Inspector |
+| --- | --- |
+| Lying, getting up, how fast they fall, how hard they bounce | node `Tumble` in `scenes/enemy_tactical.tscn` and in `scenes/bosses/samurai_boss.tscn` (`scripts/components/tumble.gd`) |
+| How high a guardian flies, and whether it turns over | `Launch Share` and `Topple` in `bosses/*.tres` |
+| The stagger bar | `scenes/bosses/samurai_boss.tscn`, group *Stagger*: `Stagger Max` 100, `Stagger Time` 2.6 s (the Kappa: 3.4 s, in `scripts/bosses/kappa.gd`), `Parry Stagger` 34, `Stagger Decay` 5 a second |
+| How much a blow fills it | `Stagger` in `data/katana/*.tres`; for plain cuts and dashes times `shaken` in the table of the paths (`scripts/world/ronin_path.gd`): Traveller 1, Ronin 0.6, Master 0.5 |
+| The shout | the same scene, group *Shout* |
+| How long its eyes follow the ronin | the same scene, group *Tactics*: `Eyes Share` 0.65 |
+
+**What fills the bar.** It takes 100 points, and on the paths *Ronin* and *Master* 25 more after each time it was full. A perfect parry gives 34, the Iaido Strike 45, a skill between 12 and 24. If nothing strikes the guardian for 1.2 seconds, the bar begins to drain, 5 points a second: three parries fill it if he also cuts in between. Three plain cuts give 28 on the path *Traveller*, 17 on *Ronin* and 14 on *Master*, because whoever only cuts away at a guardian should not be paid for it twice. During its opening, when it is out of breath, a blow counts a quarter.
+
+**No single trick wins a fight** (the paths *Ronin* and *Master*; on the path *Traveller* guardians do none of this)
+
+- **The shout.** It was the answer to those who stay on a guardian's head. Now it also answers those who run through it again and again, and those who cut away at it without a pause: it draws breath, and whoever does not get away is thrown off. A dash through a blow that is really coming is a fair dodge and counts only a third. While it is out of breath or reels, everything is allowed.
+- **Its eyes.** A guardian whose blow goes forward used to choose its side when the warning began. Now it follows the ronin for the first two thirds of the warning. Whoever slips behind it too early has the blade before him again; whoever waits for the blow slips past it as before.
+
+A bot that plays three cuts and a dash through the guardian, again and again, and never looks at what it does, won 68 of 126 fights against the twenty-one guardians in stage 4, and wins 34 now. The bot that parries and dodges as a person would won 136 of 208 fights against the guardians and the named thieves, and wins 140 now: for whoever fights fairly they are as hard as before. (It launches them, too: when a guardian reels it cuts, and then it goes up with it.)
+
+**Nobody is caught for ever.** A bot with endless Spirit, which knows the longest chain there is and begins it at every chance, fought guardians with endless health for 45 seconds each. They lay helpless for 3.4 seconds at most at a time, flew one to three times, and struck 45 blows of their own.
+
+**The test room has more guests.** Three new keys:
+
+| Key | What it does |
+| --- | --- |
+| 5 | the next enemy of the road: bandit, villager, archer, wolf, monk, stone dog, ghost, ice archer, elite, oni guard, then the dummy again |
+| 6 | the next guardian, all 21 of them, and then the five named thieves |
+| 7 | whoever stands there fights back, or only stands there, within reach (one that flies comes down) |
+
+Nobody dies in this room: everybody keeps one point of health, and key 2 makes them whole again. The panel says what the opponent is doing (*in the air*, *down: nothing can hit it*, *reeling: launch it now*) and how full its stagger bar is. While it gets up its box is grey. Wounds are real here: if the opponent wins, he begins again.
+
+![A guardian in the test room](combat-upgrade/5-test-room.png)
+
+**To try by hand** (about fifteen minutes; the PS4 button stands behind the key)
+
+1. F5, *Combat Test Room*. Press **5**: a bandit. Go close and do the whole way: J, J, J (Square), W + J held (up + Square), J, J, J, S + J (down + Square). It lies there, its box turns grey, and it gets up. Cut it while it is grey: nothing happens.
+2. W + J, and W + J again while it is in the air: it does not fly any higher. Wait until it stands, and it can be launched again.
+3. Press **5** a few more times and launch a wolf, a ghost and the oni guard.
+4. Press **7** and launch somebody in the middle of his blow: the blow comes to nothing. Press 7 again.
+5. Press **6**: Kagemaru. W + J at once: he is only cut. Now J, J, J until the gold bar is full and the arrows climb over his head. Then W + J held, J, J, J, O (R2), J, J, J, S + J. The bar is empty, and he gets up.
+6. Press 6 once more for Tetsu-Oni: he is heavy and flies lower. Key 2 fills everybody up again.
+7. Press **7**: now the guardian fights. Parry with L (R1) and cut after each parry: the bar fills much faster than with cuts alone.
+8. Run through him again and again with Shift (Circle) after each combo. After a few times he draws breath: *Get away from it!* (Only on the paths Ronin and Master: Esc, *Settings*.)
+9. Esc, *Leave the test room*, *Continue*. Launch what you meet on the road, and then a guardian at the end of his road.
+
+**Not yet:** the freeze still stops the whole game, launcher and slam have no sounds of their own, and there is no setting for the camera shake (stage 6).
+
+**The files**
+
+- Created: `scripts/components/tumble.gd` (the whole flight: up, down, lying, getting up; one for everybody), `scripts/launch_mark.gd` (the arrows), `tests/launch_test.gd`, `tests/lab_foes_test.gd`.
+- Edited, the enemies: `scripts/enemy_tactical.gd`, `samurai_enemy.gd`, `champion.gd`, `samurai_enemy_visual.gd`, `pixel_figure.gd` (the poses), `scenes/enemy_tactical.tscn`.
+- Edited, the guardians: `scripts/bosses/samurai_boss.gd`, `scripts/boss_profile.gd`, nine files in `bosses/`, those guardians that move by rules of their own, and the figures in `scripts/bosses/`.
+- Edited, the rest: `scripts/components/` (`hit_data.gd`, `hurtbox.gd`, `health.gd`), `scripts/player/states/dash.gd`, `dash_slash.gd` and `whirlwind.gd`, `scripts/room.gd`, `scripts/boss_hazard.gd`, `projectile.gd`, `scripts/lab/`, `ui/interface.gd`, `ui/health_frame.gd`.
 
 ## How combat works before the upgrade (version 2.8)
 
@@ -266,7 +342,7 @@ More numbers stand on the states in the scene `player.tscn`, under `StateMachine
 - **In the air:** one cut that can be repeated without limit. The Rising Cut (up + attack) costs no Ki and throws light enemies up. The Falling Cut (down + attack) bounces off whatever it strikes.
 - **Ki** (0 to 100) is what the plan calls Spirit. A cut that lands fills 8.
 - **The freeze** on a blow slows the whole game for a moment (`Engine.time_scale`).
-- **Enemies** can be thrown up, but have no lying down and getting up. **Bosses** have a stagger bar and can never be thrown up.
+- **Enemies** can be launched, but have no lying down and getting up. **Bosses** have a stagger bar and can never be launched.
 
 ## What changes, stage by stage
 
@@ -275,7 +351,7 @@ More numbers stand on the states in the scene `player.tscn`, under `StateMachine
 | 2 | `scripts/player/states/` (one state for each cut), `scripts/player/katana_cut.gd`, `data/katana/`, `scripts/player.gd` |
 | 3 | the same, and `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/lab/` |
 | 4 | `scripts/player/states/`, `scripts/wind_wave.gd`, `scripts/skills.gd`, `scripts/controls.gd`, `project.godot`, the pages and the HUD in `ui/`, two stones in `scripts/world/ronin_rooms.gd` |
-| 5 | `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/champion.gd`, `scripts/bosses/samurai_boss.gd` and bosses with rules of their own |
+| 5 | `scripts/components/tumble.gd`, `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/champion.gd`, `scripts/bosses/samurai_boss.gd` and bosses with rules of their own, `scripts/lab/` |
 | 6 | `scripts/main.gd` (freeze and shake), `scripts/player_effects.gd`, `scripts/player/blade_art.gd`, `scripts/sound.gd`, `ui/` (settings) |
 
 Running, jumping and dashing stay as they are. `tests/same_moves_test.gd` measures them against version 2.8 after each stage.
@@ -294,4 +370,4 @@ Until they are drawn, each move borrows the strip in the last column. All strips
 | `dash_slash` | 12 | crouched with a hand on the hilt; stretched flat behind the blade; standing behind the enemy with the blade held out; turned round to face it; the blade goes home | `heavy_charge`, `dash`, `heavy_attack` |
 | `whirlwind` | 8, in a loop | he turns on one foot (front, side, back, side) with the blade level at arm's length, hakama and scarf flying outwards | one frame of `heavy_attack`, turned to and fro |
 
-Enemies are drawn by code, not from strips. They need three new poses: **launched** (bent backwards, arms and legs hanging), **lying** (flat on the back) and **getting up** (on one knee, a hand on the ground). Bosses need **launched** only.
+Enemies and guardians are drawn by code, not from strips. Their new poses (**launched**, **lying**, **getting up**) were made in stage 5, so nothing is missing there. If you ever want to draw them yourself, each needs: launched, 2 pictures, bent backwards with arms and legs hanging; lying, 1 picture, flat on the back; getting up, 3 pictures, on one elbow, on one knee with a hand on the ground, standing up.

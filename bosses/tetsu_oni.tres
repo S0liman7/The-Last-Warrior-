@@ -17,6 +17,7 @@ body_size = Vector2(60, 84)
 body_center = Vector2(0, -42)
 hurt_size = Vector2(80, 112)
 hurt_center = Vector2(0, -56)
+launch_share = 0.8
 strings = Array[int]([2, 2, 3])
 link_share = 0.4
 opening_seconds = 2.2

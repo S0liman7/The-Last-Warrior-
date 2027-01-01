@@ -1,4 +1,4 @@
-﻿# Known limitations (version 2.8)
+﻿# Known limitations (version 2.8 and the combat upgrade up to stage 5)
 
 **Hardly tried by a person yet.** One journey has been finished by hand: the main road of version 2.6 on the Traveller's path, the gentlest of the three, in 10:43 minutes of play with two falls. Nobody has written down how it felt. Everything below has automated checks, but no such playthrough yet:
 - the full journey on the Ronin's and the Master's path, and the side areas (their length is not measured);
@@ -8,6 +8,7 @@
 - the three paths of version 2.6: whether the Ronin's path is hard but fair, whether the Traveller's is easy enough for somebody who never plays, and whether the Master's can be beaten at all (tuned with the boss bot only, which has faster reactions than a person but none of the techniques);
 - the night parade of version 2.7: whether the ten yokai are fair and different enough from each other, whether their warnings can be read at a glance, and which three secret arts a player likes to wear (every move was looked at frame by frame and measured with the boss bot, nobody has fought them yet);
 - the painted road of version 2.8: whether the many small things please or distract, and whether every foe and every warning stands out from them for eyes other than ours (every room and every attack of the guardians and yokai was looked at as a still picture, and scenery is kept lower in contrast than whatever hurts);
+- the combat upgrade: how the combo, the skills and launching a guardian feel with a real controller, and whether guardians that can be launched are too easy or too hard for a person (each stage has a list of things to try by hand in [COMBAT_UPGRADE.md](COMBAT_UPGRADE.md));
 - the new rooms: every road, jump and secret was walked by a program with real key presses, but nobody has yet got lost in them;
 - whether players find the thieves' readers, the trials, the Jizō, the hidden caves, the two hidden entrances and the cracked walls without help (the journal and the map give hints);
 - key and button rebinding with a real keyboard and controller;
@@ -25,13 +26,13 @@
 
 **Frame rate.** Measured on one PC only (GeForce GTX 1650, vsync off, `tests/perf_benchmark.gd`). Version 2.8 runs at 187 to 246 fps in the duels and on the first road, at 70 to 99 with ten to fourteen enemies at once, at 107 or more at the slowest place of any room, and at 142 or more while a yokai of the night parade fights: in most scenes faster than version 2.7, in none clearly slower. With a crowd on the screen one frame in a hundred takes longer than a sixtieth of a second, as in the versions before. The title appears 1.4 s later than in version 2.7, because all pictures are loaded at the start. Slower PCs and other graphics cards have not been measured.
 
-**The bot fights with the plain moves.** It cuts, dashes, parries one attack and uses the Iaido Strike. It does not heal in an opening, throws no kunai and wears no omamori, so its numbers compare guardians and versions with each other; they do not say how hard a guardian is for a person. A second bot, which knows nothing but the Falling Cut, only proves that this one technique no longer wins by itself; other tricks a person may find are not covered by it.
+**The bot fights with the plain moves.** It cuts, dashes, parries one attack and uses the Iaido Strike. It does not heal in an opening, throws no kunai and wears no omamori, so its numbers compare guardians and versions with each other; they do not say how hard a guardian is for a person. It launches a guardian that reels. Two more bots know one trick each (the Falling Cut, and three cuts with a dash through the guardian); they only prove that these two do not win by themselves. Other tricks a person may find are not covered by them.
 
 **The secret arts and the bot.** The bot that weighs the bosses uses no secret art. Another one spends all its Spirit on a single art; it only shows that no art wins a fight by itself. How three of them work together with omamori and techniques is for a person to find out.
 
 **The night parade stands beside the road.** Its bosses are not part of the Boss Rush, and nobody has to beat them to finish the story.
 
-**Changing the path during a fight.** The seals and breaths of a new path count at once; a guardian or a foe that already stands there keeps the numbers it began with until the room is entered again.
+**Changing the path during a fight.** The seals and breaths of a new path count at once; a guardian or a foe that already stands there keeps its health and its pace until the room is entered again.
 
 **No difficulty for the boss rush of its own.** It is fought on the chosen path, and the best time does not say which one it was.
 

@@ -66,7 +66,7 @@ func _body() -> void:
 	_sleeve(Vector2(8,-66+low),near,KIMONO)
 	_flush()
 	# The neck and the head are drawn in the directions of the room.
-	xform(Vector2.ZERO)
+	room_xform()
 	var collar:=Vector2(b.facing*(1.0+lean*60.0),-68+low+bow*10)
 	var alone: bool=strikes("night_head") and b.clock>.12 and b.clock<b.dives*b.dive_gap+.2
 	var at: Vector2=b.head+Vector2(b.facing*bow*30,bow*34)

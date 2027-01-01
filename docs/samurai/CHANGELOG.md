@@ -1163,3 +1163,54 @@ One combo from the ground into the air and back down, built in six stages. The p
 - Edited: `scripts/player.gd`, `scripts/player/player_state.gd`, `press_memory.gd`, `katana_cut.gd`, `combat_feel.gd`, `states/cut_state.gd`, `ground_cut.gd`, `air_cut.gd`, `rising_cut.gd`, `falling_cut.gd`, `scenes/player.tscn`, `data/katana/rising_cut.tres` and `falling_cut.tres`, `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/components/hit_data.gd` and `hurtbox.gd`, `scripts/bosses/samurai_boss.gd` and `kage.gd`, `scripts/lab/`, `scripts/skills.gd`, `scripts/world/ronin_quests.gd` and `ronin_world.gd`, `tools/check.ps1`, and the tests that knew the old cuts. What the tests of this branch share has moved to `tests/combat_case.gd`.
 
 **By hand:** ten minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).
+
+## The combat upgrade, stage 4: Spirit and the three skills (1 January 2027, branch `combat-upgrade`)
+
+**What is new**
+- **Spirit:** the gold bar that was called Ki. From 0 to 100, 8 for every cut that lands. A skill spends it, when it strikes and not before, and gives none back.
+- **Wind Blade** (U, L1; 25 Spirit, 150%): a wave that flies straight through everybody. It takes the place of the Spirit Slash (30, 200%).
+- **Dash Slash** (I, L2; 30 Spirit, 200%): he dashes through a foe, stands behind it, and a moment later the cut opens. No guard holds against it.
+- **Whirlwind** (O, R2; 50 Spirit, 6 × 50%): light foes near by are drawn in, and nobody in the air falls.
+- **One more air combo** from the first skill he uses in the air, and never a second before he has landed.
+- **The secret arts** have moved to P and R3. Two new stones in the Whispering Grove teach the Dash Slash and the Whirlwind.
+- **Mapping a controller** asks only for the buttons it does not know yet, or for all of them if the old answers were mixed up.
+
+**What is different from before**
+- Running, jumping and dashing are the same as before (`same_moves_test`).
+- Skills have files of their own in `data/katana/` (`SkillCut`), like the cuts.
+
+**Files**
+- Created: `scripts/player/skill_cut.gd`, `scripts/player/states/skill_state.gd`, `dash_slash.gd`, `whirlwind.gd`, `data/katana/wind_blade.tres`, `dash_slash.tres`, `whirlwind.tres`, `tests/skill_combo_test.gd`.
+- Renamed: `scripts/player/states/skill.gd` is `wind_blade.gd`, `scripts/spirit_slash.gd` is `wind_wave.gd`.
+- Edited: `project.godot`, `scripts/controls.gd`, `scripts/skills.gd`, `scripts/world/ronin_rooms.gd`, `scripts/player.gd`, `scripts/player/`, `scripts/player_effects.gd`, `scripts/enemy_tactical.gd`, `scripts/components/`, `scripts/lab/`, `scenes/player.tscn`, `ui/`, and every text that said Ki.
+
+**By hand:** ten minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).
+
+## The combat upgrade, stage 5: normal enemies, then bosses (1 January 2027, branch `combat-upgrade`)
+
+**What is new**
+- **Every ordinary enemy can be launched,** hit in the air and slammed, the armoured oni guards and the ghosts too. Whoever flies cannot attack.
+- **They lie down and get up:** 0.4 s from the first touch of the ground, and nothing can strike them in that time. They can be launched again only when they stand.
+- **Guardians** (all twenty-one) can be launched while their stagger bar is full: once, and with that the bar is empty. Arrows over the head show the moment. The heavy ones fly lower (`Launch Share` in `bosses/*.tres`).
+- **The named thieves** can be launched while they reel from a parry or an Iaido Strike.
+- **One script for every flight:** `scripts/components/tumble.gd`, the node `Tumble` in the scene of the enemies and in that of the guardians. Up, down, lying, getting up, with every number in the Inspector.
+- **Poses** for all of them: bent over in the air, flat on the ground, and getting up in three steps.
+- **The test room** has every enemy, every guardian and every thief on two keys (5 and 6), and a third one lets them fight back (7). Nobody dies there.
+
+**What is different from before**
+- **The stagger bar** opens a guardian for as long as before (2.6 s, the Kappa 3.4). On the Ronin's path plain cuts and dashes fill it with only 60% of what they did, on the Master's with half (`shaken` in `scripts/world/ronin_path.gd`); a parry, an Iaido Strike, a skill and a secret art fill it as before. When the time is over, or after the landing, the bar is empty.
+- **Running through a guardian again and again** was the strongest way to beat one. Now it is answered like the dance on its head, with the shout, and so is cutting away without a pause. A dash through a blow that is really coming stays a fair dodge.
+- **Their eyes:** a guardian whose blow goes forward follows the ronin with his eyes for two thirds of the warning. Before, it chose its side when the warning began, and whoever slipped behind it at once was safe.
+- None of the two on the Traveller's path.
+- The attacks and phases of the guardians are the same.
+- **Lord Kurogane** has 78 points of health instead of 90. Three cuts have been worth 3.5 points instead of 4 since stage 2, and his fight is the longest of all: it takes as many combos as in version 2.8 again.
+- The sign in the Moonlit Clearing says what the gold bar is for.
+- **The Windows key** only takes the one key with it that is pressed together with it (Win+Shift+S must not make him dash). Before, no button worked as long as the game believed that it was down, not even one of the controller, and Windows sometimes keeps its release to itself.
+
+**How hard are the guardians now?** For whoever fights fairly, as hard as before: the bot that parries and dodges won 136 of 208 fights in stage 4 and wins 140 now. The blind one, which knows only three cuts and a dash through the guardian, won 68 of 126 and wins 34.
+
+**Files**
+- Created: `scripts/components/tumble.gd`, `scripts/launch_mark.gd`, `tests/launch_test.gd`, `tests/lab_foes_test.gd`.
+- Edited: `scripts/player.gd`, `scripts/controls.gd`, `scripts/enemy_tactical.gd`, `samurai_enemy.gd`, `champion.gd`, `samurai_enemy_visual.gd`, `pixel_figure.gd`, `boss_profile.gd`, `boss_hazard.gd`, `projectile.gd`, `room.gd`, `main.gd`, `scripts/bosses/` (the shared script, those that move by rules of their own, and the figures), `scripts/components/` (`hit_data.gd`, `hurtbox.gd`, `health.gd`), `scripts/player/states/dash.gd`, `dash_slash.gd`, `whirlwind.gd`, `scripts/lab/`, `ui/interface.gd`, `ui/health_frame.gd`, `scenes/enemy_tactical.tscn`, `scenes/bosses/samurai_boss.tscn`, nine files in `bosses/`, and the tests.
+
+**By hand:** fifteen minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).

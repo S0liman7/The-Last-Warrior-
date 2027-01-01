@@ -354,12 +354,15 @@ func blur(part: StringName,hand: Vector2,angle: float,length: float,c: Color=Col
 			if absf((corners[1]-corners[0]).cross(corners[2]-corners[0]))>1.0: DP(corners,c)
 
 ## Use instead of draw_set_transform(): it also tells the light and the afterimages which way the
-## figure faces, and gives the figure its "feel" (squash, stretch, breathing; see below). A reset
-## (xform(Vector2.ZERO)) stays exact, for the effects drawn around the figure.
-func xform(origin: Vector2,rotation_value: float=0.0,scale_value: Vector2=Vector2.ONE) -> void:
-	if not (origin==Vector2.ZERO and rotation_value==0.0 and scale_value==Vector2.ONE):
-		scale_value*=feel_scale
+## figure faces, gives the figure its "feel" (squash, stretch, breathing; see below), and turns over a
+## guardian who has been launched. A reset (xform(Vector2.ZERO)) stays exact, for the effects drawn
+## around the figure.
+func xform(origin: Vector2,rotation_value: float=0.0,scale_value: Vector2=Vector2.INF) -> void:
+	var exact: bool=scale_value==Vector2.INF and origin==Vector2.ZERO and rotation_value==0.0
+	if scale_value==Vector2.INF: scale_value=Vector2.ONE
+	if not exact: scale_value*=feel_scale
 	_xf=Transform2D(rotation_value,scale_value,0.0,origin)
+	if not exact and get_parent()!=null and get_parent().has_method("lying"): _xf=get_parent().lying()*_xf
 	_mirror=-1.0 if scale_value.x<0 else 1.0
 	_shift=Vector2(_mirror/maxf(absf(scale_value.x),.01),1.0/maxf(absf(scale_value.y),.01))
 	draw_set_transform_matrix(_xf)
@@ -379,6 +382,30 @@ func use_identity(look: CharacterIdentity) -> void:
 ## Figure scripts that use a few more colours than their palette derive them here.
 func derive_colours() -> void:
 	pass
+
+## The directions of the room for a part that hangs on the body (a long neck): turned over only with a guardian
+## who has been launched.
+func room_xform() -> void:
+	xform(Vector2.ZERO)
+	if not get_parent().has_method("lying"): return
+	_xf=get_parent().lying()
+	draw_set_transform_matrix(_xf)
+
+## How high a guardian is over the floor of his arena (px).
+func over_ground() -> float:
+	var place: float=float(get_parent().floor_y)-get_parent().position.y if get_parent().get("floor_y")!=null else 0.0
+	return place if place>1.0 else 0.0
+
+## His shadow stays on the floor, and grows smaller and paler the higher he is.
+func cast_shadow(half: float,thick: float=3.0,dark: float=.45) -> void:
+	var drop: float=over_ground()
+	var wide: float=half*(1.0-clampf(drop/900.0,0.0,.45))
+	draw_colored_polygon(PackedVector2Array([Vector2(-wide,drop),Vector2(-wide*.65,drop-thick),Vector2(wide*.65,drop-thick),Vector2(wide,drop),Vector2(wide*.65,drop+thick),Vector2(-wide*.65,drop+thick)]),Color(0,0,0,dark*(1.0-clampf(drop/420.0,0.0,.7))))
+
+## The stars around its head: it reels, and stands on its feet.
+func dizzy() -> bool:
+	var owner_node=get_parent()
+	return owner_node.get("state")=="staggered" and (owner_node.get("tumble")==null or not owner_node.tumble.tumbling())
 
 # --- The opening after a string of attacks: out of breath -----------------------------------------
 ## Breaths of a winded figure (radians per second: about one breath in nine tenths of a second).
@@ -627,6 +654,8 @@ func _begin_frame() -> void:
 	_ensure_material()
 	pose="intro" if owner_intro()>=0 else ("taunt" if owner_taunting() else ("winded" if owner_winded() else ""))
 	var owner_node=get_parent()
+	# Whoever gets up after a flight flickers: nothing can strike him now.
+	self_modulate.a=1.0 if owner_node==null or not owner_node.has_method("getting_up") or not owner_node.getting_up() else .45 if fmod(owner_node.age,.1)<.05 else .9
 	if auto_dissolve: _follow_death(owner_node)
 	_update_wear(owner_node)
 	_send_looks()

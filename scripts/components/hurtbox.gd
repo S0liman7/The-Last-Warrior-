@@ -3,6 +3,7 @@ extends Area2D
 ## The one way damage enters an actor. Shared by the player, enemies and bosses. It asks the
 ## owner, in order: can you parry this? is your own blade in its way? does your guard block it? do
 ## you accept hits now? are you invulnerable? Only then does Health take the damage.
+signal struck(hit: HitData,amount: float)
 @export var health_path: NodePath = NodePath("../Health")
 ## Things on the road that only answer a blow (a bell, a lantern) have no health.
 @onready var health: CourierHealth = get_node_or_null(health_path)
@@ -31,6 +32,7 @@ func take_hit(hit: HitData) -> int:
 	var amount: float=actor.adjust_damage(hit) if actor.has_method("adjust_damage") else hit.damage
 	if amount>0 and health!=null and not health.damage(amount, hit.direction): return HitData.Result.IGNORED
 	if actor.has_method("on_hit"): actor.on_hit(hit)
+	struck.emit(hit,amount)
 	return HitData.Result.HIT
 
 ## The older call used by enemy strikes, hazards and projectiles: true when damage landed.

@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 [ext_resource type="Script" path="res://scripts/enemy_tactical.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/components/hurtbox.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/components/strike_area.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/samurai_enemy_visual.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/components/tumble.gd" id="6"]
 [sub_resource type="RectangleShape2D" id="Body"]
 size = Vector2(26,52)
 [sub_resource type="RectangleShape2D" id="Hurt"]
@@ -28,3 +29,5 @@ shape = SubResource("Hurt")
 script = ExtResource("4")
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("5")
+[node name="Tumble" type="Node" parent="."]
+script = ExtResource("6")

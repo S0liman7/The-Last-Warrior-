@@ -67,6 +67,7 @@ func _shadow_step() -> void:
 	hit.knockback=40.0
 	hit.kind="dash"
 	hit.passing=true
+	hit.through=true
 	hit.freeze=.04
 	p.katana.activate(Vector2(0,-26),shadow_reach,hit)
 

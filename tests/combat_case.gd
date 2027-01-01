@@ -4,8 +4,8 @@ extends SceneTree
 ## itself in `label` and fills in checks().
 ## Test mode: nothing of the player's is written.
 const ACTIONS: Array[String]=["move_left","move_right","jump","attack","heavy","parry","dash","skill","dash_slash","whirlwind","art","interact","ui_up","ui_down"]
-## The two combos, everybody a launcher throws up (the armoured oni guard keeps his feet, and a ghost has
-## none), and the floor of the dojo, as the feet of everybody stand on it.
+## The two combos, the ordinary enemies that walk (the armoured oni guard and the ghost have checks of their
+## own), and the floor of the dojo, as the feet of everybody stand on it.
 const GROUND: Array[String]=["Cut1","Cut2","Cut3"]
 const AIR: Array[String]=["AirCut1","AirCut2","AirCut3"]
 const LIGHT: Array[String]=["bandit","villager","archer","wolf","elite","komainu","monk"]
@@ -120,11 +120,7 @@ func clear_enemies() -> void:
 ## lives through many cuts.
 func target(kind: String,x: float) -> Node:
 	var foe=spawn(kind,x,true)
-	foe.profile=foe.profile.duplicate()
-	foe.profile.awareness=0.0
-	foe.profile.patrol_speed=0.0
-	foe.profile.recovery_seconds=INF
-	foe.profile.patience=99
+	foe.peaceful=true
 	foe.health.configure(90)
 	foe.set_vulnerable(true)
 	foe.change("recover")

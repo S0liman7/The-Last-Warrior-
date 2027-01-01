@@ -121,7 +121,7 @@ func _draw() -> void:
 	breath_puffs(head+Vector2(6,3),1.1)
 	if b.state=="telegraph" and b.action=="web_spit":
 		D(Vector2(8,-38),3,Color(1,1,1,.8))
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=t*6.0+i*TAU/3.0
 			DR(Rect2(Vector2(cos(angle)*14,-62+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

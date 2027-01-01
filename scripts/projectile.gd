@@ -44,6 +44,11 @@ func crossable() -> bool:
 func box() -> Rect2:
 	return Rect2(global_position-Vector2(9,9),Vector2(18,18))
 
+## The box in which it strikes.
+func danger_box() -> Rect2:
+	for child in get_children(): if child is CollisionShape2D: return child.global_transform*child.shape.get_rect()
+	return Rect2()
+
 func cut_down() -> void:
 	var fx=get_parent().get("fx")
 	if fx!=null:

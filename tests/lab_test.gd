@@ -42,15 +42,15 @@ func key(code: Key) -> void:
 		await frames(2)
 
 func ready_in_the_lab() -> bool:
-	return await until(func() -> bool: return game.has_node("CombatLab") and game.get_node("CombatLab").open_now and not game.busy and is_instance_valid(game.get_node("CombatLab").dummy),240)
+	return await until(func() -> bool: return game.has_node("CombatLab") and game.get_node("CombatLab").open_now and not game.busy and is_instance_valid(game.get_node("CombatLab").foe),240)
 
 ## The ronin in front of the dummy, rested, and nothing going on.
 func before_the_dummy(distance: float=44.0) -> void:
 	release_all()
 	p=game.player
 	v=p.visual
-	lab.place_dummy()
-	p.reset_at(Vector2(lab.dummy_at.x-distance,639))
+	lab.place_foe()
+	p.reset_at(Vector2(lab.foe_at.x-distance,639))
 	p.facing=1
 	await frames(12)
 
@@ -81,7 +81,7 @@ func _the_way_in() -> void:
 	check(game.room_id=="combat_lab" and p.fsm.state_name=="Idle" and p.is_on_floor(),"He stands in the test room")
 	check(progress.skills.size()==progress.SKILL_IDS.size() and progress.worn.is_empty(),"He knows every skill and wears nothing")
 	check(not RoninWorld.ROOM_IDS.has("combat_lab") and not RoninWorld.all_rooms().has("combat_lab"),"The room is on no road and on no map")
-	check(get_nodes_in_group("enemies").size()==1 and lab.dummy.position.distance_to(lab.dummy_at)<2.0,"One dummy stands in it, at its place")
+	check(get_nodes_in_group("enemies").size()==1 and lab.foe.position.distance_to(lab.foe_at)<2.0,"One dummy stands in it, at its place")
 	await key(KEY_TAB)
 	check(game.ui.mode=="map","The map opens here as well")
 	await key(KEY_TAB)
@@ -90,14 +90,14 @@ func _the_way_in() -> void:
 # --- The dummy ------------------------------------------------------------------------------------
 func _the_dummy() -> void:
 	await before_the_dummy()
-	var area: Area2D=lab.dummy.get_node("Hurtbox")
+	var area: Area2D=lab.foe.get_node("Hurtbox")
 	var landed: int=0
 	for i in 400:
-		lab.dummy.health.immune_left=0
+		lab.foe.health.immune_left=0
 		if area.take_hit(HitData.make(50,Vector2.RIGHT,p,false))==HitData.Result.HIT: landed+=1
 	await frames(5)
 	release_all()
-	check(landed==400 and is_instance_valid(lab.dummy) and not lab.dummy.health.dead and lab.dummy.health.current==lab.dummy.health.maximum,"20,000 points of damage later it still stands, whole")
+	check(landed==400 and is_instance_valid(lab.foe) and not lab.foe.health.dead and lab.foe.health.current==lab.foe.health.maximum,"20,000 points of damage later it still stands, whole")
 	check(lab.combo==400 and is_equal_approx(lab.last_share,50.0),"Every blow is counted, with its damage against his first cut")
 	await frames(90)
 	await before_the_dummy()
@@ -112,13 +112,13 @@ func _the_dummy() -> void:
 	var chain: Array[String]=WHOLE_WAY
 	check(lab.moves_listed>=chain.size() and lab.panel.places_of(chain)[-1].y<lab.panel.MOVE_LINES*lab.panel.MOVE_LINE,"The list has room for the whole way up and back down")
 	check(is_equal_approx(lab.combo_share,3.5),"They are worth 100, 100 and 150 per cent together (%d%%)" % roundi(lab.combo_share*100.0))
-	var gap: float=lab.dummy.position.x-p.position.x
-	check(lab.dummy.position.x>lab.dummy_at.x+20.0 and gap>26.0 and gap<84.0,"They throw the dummy back (%.0f px), and he stays close enough to strike it again (%.0f px)" % [lab.dummy.position.x-lab.dummy_at.x,gap])
+	var gap: float=lab.foe.position.x-p.position.x
+	check(lab.foe.position.x>lab.foe_at.x+20.0 and gap>26.0 and gap<84.0,"They throw the dummy back (%.0f px), and he stays close enough to strike it again (%.0f px)" % [lab.foe.position.x-lab.foe_at.x,gap])
 	# However long he cuts it along the room, it stays inside.
 	for i in 12:
-		lab.dummy.on_hit(p.make_cut_hit(p.fsm.get_state("Cut3").cut))
+		lab.foe.on_hit(p.make_cut_hit(p.fsm.get_state("Cut3").cut))
 		await frames(12)
-	check(lab.dummy.position.x<=game.room.room_size.x-40.0 and lab.dummy.is_on_floor(),"It never leaves the room (%.0f of %.0f)" % [lab.dummy.position.x,game.room.room_size.x])
+	check(lab.foe.position.x<=game.room.room_size.x-40.0 and lab.foe.is_on_floor(),"It never leaves the room (%.0f of %.0f)" % [lab.foe.position.x,game.room.room_size.x])
 	await _the_lost_press()
 	await frames(90)
 	check(lab.combo_left<=0.0,"After a pause the next blow begins a new combo")
@@ -266,10 +266,10 @@ func _the_spirit_and_the_keys() -> void:
 	check(not lab.boxes.visible,"Key 1 hides the boxes")
 	await key(KEY_1)
 	check(lab.boxes.visible,"and shows them again")
-	lab.dummy.position.x+=200.0
+	lab.foe.position.x+=200.0
 	await key(KEY_2)
 	await frames(3)
-	check(get_nodes_in_group("enemies").size()==1 and absf(lab.dummy.position.x-lab.dummy_at.x)<1.0,"Key 2 puts the dummy back, and there is still only one")
+	check(get_nodes_in_group("enemies").size()==1 and absf(lab.foe.position.x-lab.foe_at.x)<1.0,"Key 2 puts the dummy back, and there is still only one")
 	await key(KEY_4)
 	await frames(2)
 	check(is_equal_approx(Engine.time_scale,lab.slow_speed),"Key 4 slows time down")
@@ -311,7 +311,7 @@ func _a_fall() -> void:
 	game._on_command("retry")
 	await until(func() -> bool: return not game.busy and game.ui.mode=="none",240)
 	await frames(6)
-	check(game.room_id=="combat_lab" and is_instance_valid(lab.dummy) and lab.dummy.get_parent()==game.room and not p.health.dead,"and he comes back to the test room, with a dummy in it")
+	check(game.room_id=="combat_lab" and is_instance_valid(lab.foe) and lab.foe.get_parent()==game.room and not p.health.dead,"and he comes back to the test room, with a dummy in it")
 
 # --- The way out ----------------------------------------------------------------------------------
 func _the_way_out() -> void:
@@ -363,7 +363,7 @@ func _started_with_f6() -> void:
 	root.add_child(game)
 	check(await ready_in_the_lab(),"scenes/combat_lab.tscn (F6) leads straight into the test room")
 	lab=game.get_node("CombatLab")
-	check(game.room_id=="combat_lab" and is_instance_valid(lab.dummy),"with the same dummy")
+	check(game.room_id=="combat_lab" and is_instance_valid(lab.foe),"with the same dummy")
 	game.show_title()
 	await frames(4)
 	check(game.ui.mode=="title" and not game.has_node("CombatLab"),"and the title behind it is the usual one")

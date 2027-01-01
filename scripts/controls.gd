@@ -64,6 +64,8 @@ var legacy_path: String=LEGACY_FILE
 ## The last vibration asked for, and how many (read by the tests).
 var last_rumble: Dictionary={}
 var rumbles: int=0
+## The frame in which a key counts that was pressed together with the Windows key (see with_windows).
+var _windows_frame: int=-1
 
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -86,7 +88,14 @@ func _install_symbol_font() -> void:
 	list.insert(0,symbols)
 	font.fallbacks=list
 
+## A key pressed together with the Windows key belongs to Windows: Shift is the dash, and Win+Shift+S (a screenshot)
+## must not throw him forward. It is only that one press, and never a button of a controller: if Windows keeps the
+## release of its own key to itself, the game must not go deaf.
+func with_windows() -> bool: return _windows_frame==Engine.get_physics_frames()
+
 func _input(event: InputEvent) -> void:
+	# (A press counts in the physics frame after it arrives.)
+	if event is InputEventKey and event.pressed and event.meta_pressed and Input.is_key_pressed(KEY_META): _windows_frame=Engine.get_physics_frames()+1
 	# The most recent deliberate press decides which names the prompts show.
 	var pad: bool=gamepad
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value)>.5):

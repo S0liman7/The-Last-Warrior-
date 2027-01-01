@@ -1,9 +1,9 @@
 class_name LabPanel
 extends Control
-## The panel of the test room: his state and the part of the move that is running, his Spirit, his last
-## moves, what the dummy has taken, and the keys. It only reads the game.
+## The panel of the test room: his state and the part of the move that is running, his Spirit, his opponent,
+## what that one has taken, his last moves, and the keys. It only reads the game.
 const WIDE: float=296.0
-const TALL: float=533.0
+const TALL: float=607.0
 const AT:=Vector2(962,74)
 const EDGE: float=14.0
 ## The list of his last moves: how many lines it has, and how far they are apart.
@@ -61,9 +61,10 @@ func _draw() -> void:
 	_row("Spirit","%d / %d" % [p.ki,p.max_ki],SPIRIT)
 	_bar(p.ki/p.max_ki,SPIRIT)
 	_row("Speed","%d, %d" % [p.velocity.x,p.velocity.y])
-	_row("In the air","no" if p.is_on_floor() else "yes, %d px up" % maxf(0.0,lab.dummy_at.y-p.position.y))
+	_row("In the air","no" if p.is_on_floor() else "yes, %d px up" % maxf(0.0,lab.foe_at.y-p.position.y))
 	_row("Air cuts left","%d%s" % [p.air_cuts_left(),"   (+3 from a skill)" if p.spare_combo else " of %d" % p.AIR_COMBO.size()])
-	if is_instance_valid(lab.dummy): _row("Distance","%d px to the dummy" % absf(lab.dummy.position.x-p.position.x))
+	_line()
+	if is_instance_valid(lab.foe): _opponent(lab.foe,absf(lab.foe.position.x-p.position.x))
 	_line()
 	_row("Last blow","%s   %d%%" % [lab.last_blow,roundi(lab.last_share*100.0)] if lab.combo>0 else "none yet",GOLD)
 	var running: bool=lab.combo_left>0.0
@@ -75,10 +76,28 @@ func _draw() -> void:
 	_y+=4.0
 	_moves()
 	_line()
-	for hint: Array in [["1","Boxes: "+("on" if lab.boxes.visible else "off")],["2","Dummy back to its place"],["3","Spirit full / empty"],["4","Slow motion: "+("on" if lab.slow else "off")],["Esc","Pause, and leave"]]:
-		_y+=19.0
-		_text(EDGE,_y,hint[0],GOLD,13)
-		_text(50,_y,hint[1],INK,13)
+	_hints([["1","Boxes: "+("on" if lab.boxes.visible else "off")],["2","Start again"],["3","Spirit full / empty"],["4","Slow: "+("on" if lab.slow else "off")],
+		["5","Next enemy"],["6","Next guardian"],["7","Fights back: "+("yes" if lab.fights else "no")],["Esc","Pause, leave"]])
+
+## Who stands there, how far away, what he is doing, and how far his balance is shaken.
+func _opponent(foe: Node2D,apart: float) -> void:
+	_row("Opponent",foe.profile.display_name)
+	_row("Distance","%d px" % apart)
+	if lab.who!="dummy": _text(EDGE,_y,"health %d / %d" % [foe.health.current,foe.health.maximum],DIM,13,HORIZONTAL_ALIGNMENT_RIGHT)
+	var words: String=CombatLab.doing(foe)
+	_row("It is",words,GOLD if words.contains("launch") else DIM if foe.getting_up() else INK)
+	if foe.has_method("stagger_ratio"):
+		_row("Stagger","%d / %d" % [foe.stagger,foe.stagger_max],GOLD)
+		_bar(foe.stagger_ratio(),GOLD)
+	else: _row("Launch","parry or Iaido Strike first" if foe.has_method("can_be_launched") else "at any time")
+
+## The keys, two in a line.
+func _hints(keys: Array) -> void:
+	for index in keys.size():
+		if index%2==0: _y+=19.0
+		var x: float=EDGE if index%2==0 else WIDE*.5+6.0
+		_text(x,_y,keys[index][0],GOLD,13)
+		_text(x+10.0+font.get_string_size(keys[index][0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x,_y,keys[index][1],INK,13)
 
 ## The three parts of a move; the one that is running is lit.
 func _parts(state: PlayerState) -> void:

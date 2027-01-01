@@ -10,6 +10,8 @@ signal died
 
 @export var maximum: int = 5
 @export var invulnerability: float = 1.05
+## Health never falls below this. (In the test room nobody dies: 1.)
+@export var least: int = 0
 var current: int = 5
 var immune_left: float = 0.0
 var dead: bool = false
@@ -30,7 +32,7 @@ func damage(amount: float = 1.0, direction: Vector2 = Vector2.ZERO) -> bool:
 	# (A hair is added, because ten times 0.1 is not quite 1 in a computer.)
 	var whole: int = int(wounds + 0.0001)
 	wounds = maxf(0.0, wounds - whole)
-	current = maxi(0, current - whole)
+	current = maxi(least, current - whole)
 	immune_left = invulnerability
 	dead = current == 0
 	changed.emit(current, maximum)

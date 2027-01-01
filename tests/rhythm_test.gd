@@ -253,7 +253,8 @@ func the_moment_to_heal() -> void:
 	check(b.stagger>0.0 and b.stagger<=28.0*b.rest_stagger+.1,"Those cuts hardly shake its balance: one opening does not lead straight into the next (%.0f of %.0f)" % [b.stagger,b.stagger_max])
 	hold()
 	b.on_hit(p.make_cut_hit(load("res://data/katana/cut_3.tres")))
-	check(is_equal_approx(b.stagger,14.0),"...cuts made while it fights do, in full")
+	var shaken: float=load("res://scripts/world/ronin_path.gd").info("ronin").shaken
+	check(is_equal_approx(b.stagger,14.0*shaken) and shaken>b.rest_stagger,"...cuts made while it fights do, with as much as the path lets a plain cut count (%.1f)" % b.stagger)
 	hold()
 
 func what_is_left() -> void:

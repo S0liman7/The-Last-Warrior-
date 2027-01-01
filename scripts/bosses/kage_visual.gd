@@ -117,8 +117,10 @@ func _process(delta: float) -> void:
 		edge.texture=sprite.sprite_frames.get_frame_texture(sprite.animation,sprite.frame)
 		edge.flip_h=sprite.flip_h
 		edge.visible=dissolve<=0.0
-	# Half there while he passes through the ronin.
-	modulate.a=.45 if pose=="step" else 1.0
+	# Half there while he passes through the ronin; flickering while he gets up and nothing can strike him.
+	modulate.a=.45 if pose=="step" or b.getting_up() and fmod(time,.1)<.05 else 1.0
+	# Launched he turns over as a whole.
+	transform=b.lying()
 	_ghosts(delta)
 	queue_redraw()
 

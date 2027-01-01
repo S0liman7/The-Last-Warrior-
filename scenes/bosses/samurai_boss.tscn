@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 [ext_resource type="Script" path="res://scripts/components/health.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/hurtbox.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/components/strike_area.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/components/tumble.gd" id="4"]
 [sub_resource type="RectangleShape2D" id="Body"]
 size = Vector2(36,64)
 [sub_resource type="RectangleShape2D" id="Hurt"]
@@ -27,3 +28,8 @@ shape = SubResource("Hurt")
 [node name="Strike" type="Area2D" parent="."]
 script = ExtResource("3")
 [node name="Visual" type="Node2D" parent="."]
+[node name="Tumble" type="Node" parent="."]
+script = ExtResource("4")
+slam_topples = false
+through_ledges = true
+bounce = 90.0

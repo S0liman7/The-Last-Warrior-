@@ -1,6 +1,7 @@
 extends SkillState
 ## Whirlwind: he spins with the blade held out. Every turn is a swing of its own and strikes each foe around him
-## once. Light foes near by are drawn in, and nobody who is in the air falls while he spins, he himself neither.
+## once. Light foes near by are drawn in, and nobody who is in the air falls while he spins, he himself neither
+## (a guardian that has been launched is held there like anybody else).
 ## He can walk slowly all the while. A blow that reaches him ends it.
 ## Share of his running speed that the keys give him on the ground and in the air.
 @export_range(0.0,1.0) var steering: float=0.5
@@ -64,8 +65,8 @@ func _next_turn() -> void:
 ## draws back he only keeps them up.)
 func _gather(delta: float) -> void:
 	var p=player
-	for foe in p.get_tree().get_nodes_in_group("enemies"):
-		if not foe is TacticalEnemy or foe.get_parent()!=p.get_parent(): continue
+	for foe in p.get_tree().get_nodes_in_group("enemies")+p.get_tree().get_nodes_in_group("boss"):
+		if not foe.has_method("draw_in") or foe.get_parent()!=p.get_parent(): continue
 		var apart: Vector2=foe.position-p.position
 		if absf(apart.x)<=cut.pull_reach and absf(apart.y)<=pull_height: foe.draw_in(p.position,p.feel.arm_length,cut.pull*delta)
 

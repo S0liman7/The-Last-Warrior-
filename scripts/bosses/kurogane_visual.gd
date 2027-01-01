@@ -63,7 +63,7 @@ func _draw() -> void:
 	var demon: bool=b.akuma
 	var size: float=1.3 if demon else 1.0
 	var w: float=28.0*size
-	draw_colored_polygon(PackedVector2Array([Vector2(-w,0),Vector2(-w*.65,-3),Vector2(w*.65,-3),Vector2(w,0),Vector2(w*.65,3),Vector2(-w*.65,3)]),Color(0,0,0,.45))
+	cast_shadow(w)
 	flash=1.0 if b.health.immune_left>.06 else 0.0
 	modulate.a=1.0
 	var t: float=b.age
@@ -300,7 +300,7 @@ func _draw() -> void:
 		DL(hand+Vector2(4,-16),hand+Vector2(4,16),1,Color(1,.95,.8,.6))
 	_flush()
 	xform(Vector2.ZERO)
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=b.age*6.0+i*TAU/3.0
 			draw_rect(Rect2(Vector2(cos(angle)*18,-88*size+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

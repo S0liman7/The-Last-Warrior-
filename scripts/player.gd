@@ -212,9 +212,7 @@ func aim_of(action: String) -> int:
 	return presses.aim_of(action)
 
 func pressed(action: String) -> bool:
-	# A key held together with the Windows key belongs to Windows: Shift is the dash, and
-	# Win+Shift+S (a screenshot) must not throw him forward.
-	return action_block<=0.0 and not locked and Input.is_action_just_pressed(action) and not Input.is_key_pressed(KEY_META)
+	return action_block<=0.0 and not locked and Input.is_action_just_pressed(action) and not Controls.with_windows()
 
 func chill(seconds: float) -> void:
 	if health.dead: return

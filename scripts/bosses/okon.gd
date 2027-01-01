@@ -26,7 +26,7 @@ func _init() -> void:
 	timing={"pounce":Vector3(.5,.5,.9),"foxfire":Vector3(.5,1.0,.8),"tails":Vector3(.56,1.0,.9),"gate":Vector3(.42,.4,0.0),"ambush":Vector3(.62,.5,1.0),"rain":Vector3(.6,1.2,1.0)}
 
 func moves() -> Dictionary: return {
-	"pounce":{"words":"She gathers herself, low to the ground. Parry the leap.","sound":"pounce","tags":["close","reach","counter"],"parry":true,"blade":true},
+	"pounce":{"words":"She gathers herself, low to the ground. Parry the leap.","sound":"pounce","tags":["close","reach","counter","eyes"],"parry":true,"blade":true},
 	"foxfire":{"words":"Blue fires circle her. They will fly at you, one by one.","sound":"fox_fire","tags":["ranged"]},
 	"tails":{"words":"Her tails go into the ground. Stand between the marks.","sound":"crumble","tags":["area"]},
 	"gate":{"words":"A red gate rises, and she steps through it.","sound":"smoke","tags":["reach","opener"]},

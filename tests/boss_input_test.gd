@@ -42,7 +42,7 @@ class Duellist:
 		get:
 			if foe.doing=="warn": return "telegraph"
 			if foe.doing=="act": return "telegraph" if foe.state in ["windup","guard"] else "attack"
-			return {"stunned":"staggered","recover":"recover","dead":"dying"}.get(foe.state,"idle")
+			return {"stunned":"staggered","launched":"staggered","recover":"recover","dead":"dying"}.get(foe.state,"idle")
 	var action: String:
 		get: return foe.move
 	var clock: float:
@@ -70,6 +70,13 @@ var dash_until: int=0
 var heavy_until: int=-1
 var parry_until: int=0
 var breathe_until: int=0
+## The way up and down, once a guardian reels: launcher, three cuts in the air, slam ([from, how long, button,
+## direction], in frames), and when he pressed the launcher (-1: he is not doing that).
+## (First he takes his finger off the button: cuts that still wait would come before the launcher.)
+const WAY_UP: Array=[[14,20,"attack","ui_up"],[38,3,"attack"],[50,3,"attack"],[62,3,"attack"],[74,6,"attack","ui_down"]]
+var up_from: int=-1
+## How often he has done it, and how often somebody flew.
+var launches: Array[int]=[0,0]
 
 func _initialize() -> void: run.call_deferred()
 
@@ -77,7 +84,7 @@ func frames(n: int) -> void:
 	for i in n: await physics_frame
 
 func release() -> void:
-	for key in ["move_left","move_right","jump","attack","heavy","parry","dash","skill","ui_down"]: Input.action_release(key)
+	for key in ["move_left","move_right","jump","attack","heavy","parry","dash","skill","ui_up","ui_down"]: Input.action_release(key)
 
 func hold(action: String,on: bool) -> void:
 	if on: Input.action_press(action)
@@ -240,6 +247,7 @@ func battle(room_id: String,identity: String) -> bool:
 		heavy_until=-1
 		parry_until=0
 		breathe_until=0
+		up_from=-1
 		var alone: int=0
 		var before: String=""
 		var seals: int=game.player.health.current
@@ -282,6 +290,8 @@ func battle(room_id: String,identity: String) -> bool:
 	sample_wins=wins
 	if sample>0:
 		print("BOT SAMPLE: ",identity," ",wins," of ",sample)
+		print("BOT LAUNCH: ",identity," ",launches[0]," times, in the air ",launches[1])
+		launches.assign([0,0])
 		for name: String in struck: print("BOT BLOW: ",identity," ",name," struck ",struck[name]," seals ",cost.get(name,0))
 		for name: String in cost: if not struck.has(name): print("BOT BLOW: ",identity," ",name," struck 0 seals ",cost[name])
 		return true
@@ -326,6 +336,8 @@ func step(b,identity: String,tick: int) -> void:
 				want_attack=true
 		# The Iaido Strike: to crack Yukiko's armour, or to punish a staggered guardian.
 		var heavy_target: bool=(identity=="yukiko" and b.armored) or b.state=="staggered" or p.ki>=60
+		# (Not when the guardian is about to stand again: the blade would still be on its way.)
+		if b.state=="staggered" and b.clock>.6 and goes_up(): heavy_target=false
 		if heavy_until<0 and not airborne_target and heavy_target and p.ki>=p.heavy_ki_cost and adx>30 and adx<150 and p.is_on_floor() and b.state in ["recover","staggered"]:
 			heavy_until=tick+18
 			want_heavy=true
@@ -424,6 +436,7 @@ func step(b,identity: String,tick: int) -> void:
 	else: run_way=0.0
 	if identity=="kurogane" and hole_ahead(p,movement) and p.is_on_floor() and not want_dash: movement=0.0
 	if OS.get_environment("BOT_HEAL")!="" and breathe(b,p,tick): return
+	if goes_up() and way_up(b,p,tick): return
 	move(movement)
 	if want_parry: hold("parry",true)
 	else: hold("parry",false)
@@ -433,6 +446,33 @@ func step(b,identity: String,tick: int) -> void:
 	hold("heavy",want_heavy)
 	if not want_heavy and heavy_until>=0 and heavy_until<tick-30: heavy_until=-1
 	hold("attack",want_attack and tick%8<2)
+
+## When a guardian reels he does what the arrows over its head ask for: he cuts it freely as long as he may, and
+## before the bar has run down he launches it, goes up with it and slams it down. (Not with BOT_STAYS_DOWN=1.)
+func goes_up() -> bool: return OS.get_environment("BOT_STAYS_DOWN")==""
+
+func way_up(b,p,tick: int) -> bool:
+	var foe=b.foe if b is Duellist else b
+	if tick<up_from: up_from=-1
+	if up_from<0:
+		var gap: float=foe.position.x-p.position.x
+		var late: bool=b is Duellist or b.clock>b.stagger_time-1.1
+		if not foe.can_be_launched() or not late or not p.is_on_floor() or absf(gap)>foe.profile.body_size.x*.5+44.0 or signf(gap)!=p.facing or p.fsm.state_name in ["Hurt","HeavyAttack"]: return false
+		up_from=tick
+		launches[0]+=1
+	var since: int=tick-up_from
+	if since==36 and foe.tumble.tumbling(): launches[1]+=1
+	if since>86 or p.fsm.state_name=="Hurt" or since>=36 and not foe.tumble.tumbling():
+		up_from=-1
+		hold("ui_up",false)
+		hold("ui_down",false)
+		return false
+	var down: Array[String]=[]
+	for entry: Array in WAY_UP:
+		if since>=entry[0] and since<entry[0]+entry[1]: down.assign(entry.slice(2))
+	# (Whatever he holds he keeps holding: a button that goes up and down again is a new press.)
+	for key: String in ["move_left","move_right","jump","heavy","parry","dash","skill","ui_up","ui_down","attack"]: hold(key,key in down)
+	return true
 
 ## With BOT_HEAL=1 it also heals the way a careful player does: wounded, with enough Spirit, at the start of
 ## an opening or of a stagger. It kneels until the breath is done or something breaks it.

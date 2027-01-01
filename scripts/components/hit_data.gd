@@ -36,15 +36,17 @@ var sure: bool=false
 ## A dash that merely passes by (the Shadow Step): a raised guard or a sleeping statue lets it go
 ## without answering it.
 var passing: bool=false
+## He ran right through his foe with it (the Shadow Step, the Dash Slash).
+var through: bool=false
 ## A thrown blade (a kunai): a ready foe can knock it out of the air.
 var thrown: bool=false
 ## Comes down from above (a Falling Cut): a guardian who meets it often learns to strike upward.
 var from_above: bool=false
-## Throws an ordinary enemy into the air at this speed (px/s); guardians stay on their feet.
+## Throws the foe into the air at this speed (px/s): see Tumble. A guardian only when its stagger bar is full.
 var launch: float=0.0
-## An ordinary enemy that is in the air already does not fall for this long (s).
+## A foe that is in the air already does not fall for this long (s).
 var hang: float=0.0
-## Drives an ordinary enemy that is in the air down at this speed (px/s).
+## Drives a foe that is in the air down at this speed (px/s).
 var drive: float=0.0
 ## Strikes only living foes: the things on the road (a lantern, a bell) let it pass.
 var foes_only: bool=false

@@ -2,7 +2,8 @@ extends "res://scripts/samurai_enemy.gd"
 ## One of the five named thieves of the road (RoninQuests.CHAMPIONS). Each carries a letter that
 ## never arrived. He is an enemy like the others, only more: larger, with a name, a health bar and
 ## a list of moves of his own, picked by how far away the ronin stands. Ordinary cuts wound him but
-## do not move him; a parry opens him every time, an Iaido Strike once in a while.
+## do not move him; a parry opens him every time, an Iaido Strike once in a while. As long as he reels from
+## that, and only then, he can be launched.
 ## No gate closes behind the ronin: whoever runs far enough is let go, and finds him rested when he
 ## comes back.
 signal met(champion: Node)
@@ -153,6 +154,10 @@ func _ready() -> void:
 	facing=-1
 	dice.seed=randi()
 	add_to_group("champions")
+	var sign:=Node2D.new()
+	sign.name="LaunchMark"
+	sign.set_script(preload("res://scripts/launch_mark.gd"))
+	add_child(sign)
 	span=Vector2(home.x-520.0,home.x+520.0)
 	var data=get_parent().get("data")
 	if data is Dictionary:
@@ -174,7 +179,7 @@ func guarding() -> bool:
 	return who=="jubei" and move=="stance" and state=="guard"
 
 func accepts_hit() -> bool:
-	return active and state!="dead" and fade>=.5
+	return active and state!="dead" and fade>=.5 and not getting_up()
 
 func accepts_directional_hit(direction: Vector2) -> bool:
 	if not guarding() or direction.x*facing> -.1: return true
@@ -207,7 +212,7 @@ func turns_aside(hit: HitData) -> bool:
 
 func change(next: String) -> void:
 	super(next)
-	if next in ["stunned","hurt","dead"]:
+	if next in ["stunned","launched","hurt","dead"]:
 		# Whatever he was doing is over.
 		doing=""
 		move=""
@@ -216,6 +221,9 @@ func change(next: String) -> void:
 		open_for=.25
 
 func answer() -> void: pass
+
+## Whether he can be launched now: the rule of the guardians.
+func can_be_launched() -> bool: return state=="stunned" and not tumble.tumbling()
 
 # --- The ronin's blows ------------------------------------------------------------------------------
 func _hurt(_amount: int,direction: Vector2) -> void:
@@ -236,6 +244,11 @@ func _hurt(_amount: int,direction: Vector2) -> void:
 func on_hit(hit: HitData) -> void:
 	if health.dead: _throw_body(hit); return
 	if hit.from_above: _overhead+=.3
+	if tumble.tumbling() or (can_be_launched() and tumble.lifts(hit)):
+		_push(hit)
+		_lift(hit,0.0)
+		if hit.chill>0: frozen_left=minf(hit.chill,.95)
+		return
 	if not hit.guard_break: return
 	if poise>0.0:
 		# He knows that cut by now: it only pushes him back.
@@ -524,10 +537,6 @@ func _act_call(delta: float) -> void:
 			helpers.append(helper)
 			if fx!=null: fx.burst(at+Vector2(0,-24),Color("d8d4cc"),12,130)
 	elif clock>.4: _open()
-
-# --- Gankei the Unbowed -----------------------------------------------------------------------------------
-## The staff goes round and round, low, and he walks with it: jump it, parry it, dash through to his
-## back, or be somewhere else. Once he is wounded it turns longer, and he comes faster.
 func _act_sweep(delta: float) -> void:
 	if stage==0:
 		stage=1

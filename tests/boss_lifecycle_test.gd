@@ -672,8 +672,12 @@ func guardian(room_id: String,identity: String) -> void:
 	b.add_stagger(b.stagger_max)
 	check(b.state=="staggered" and not b.strike.enabled,identity+" a full stagger meter opens a free-hit window")
 	await frames(2)
-	check(is_equal_approx(game.ui.boss_stagger.value,1.0),identity+" stagger bar shows the open window")
-	check(await state_until(b,["idle","telegraph"],int(b.stagger_time*60)+30),identity+" recovers from the stagger")
+	var full: float=game.ui.boss_stagger.value
+	await frames(int(b.stagger_time*30.0))
+	check(full>.9 and b.state=="staggered" and absf(game.ui.boss_stagger.value-full*.5)<.06,identity+" stagger bar shows the open window, and runs down with it")
+	check(await state_until(b,["idle","telegraph"],int(b.stagger_time*30.0)+30),identity+" recovers from the stagger")
+	await frames(2)
+	check(game.ui.boss_stagger.value<.02,identity+" stagger bar is empty afterwards")
 	# Death of the ronin: the encounter aborts, and a retry rebuilds it.
 	game.room.spawn_boss_hazard({"kind":"spikes","at":Vector2(900,640),"warning":0.0,"duration":8.0,"size":Vector2(70,50),"source":b})
 	await frames(2)

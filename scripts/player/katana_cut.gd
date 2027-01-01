@@ -37,12 +37,13 @@ extends Resource
 ## The same for the body of a foe this cut kills, where it shall fly further than a living one (px/s).
 @export var fling: float=0.0
 @export var stagger: float=8.0
-## The launcher: throws an ordinary enemy into the air at this speed (px/s); 0 leaves it on the ground.
+## The launcher: throws the foe into the air at this speed (px/s); 0 leaves him on the ground. (A guardian only when
+## his stagger bar is full, and the heaviest of them not so high: BossProfile.launch_share.)
 @export var launch: float=0.0
-## The air combo: a cut that lands stops him from falling for this long (s), and the enemy too if it is in
+## The air combo: a cut that lands stops him from falling for this long (s), and the foe too if he is in
 ## the air.
 @export var hang_time: float=0.0
-## The slam: drives an ordinary enemy that is in the air down at this speed (px/s).
+## The slam: drives a foe who is in the air down at this speed (px/s).
 @export var drive: float=0.0
 ## The blow holds still for this long (real seconds) when the cut lands.
 @export var freeze_time: float=0.05

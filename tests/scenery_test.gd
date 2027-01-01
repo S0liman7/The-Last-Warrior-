@@ -198,12 +198,28 @@ func _blade() -> void:
 		check(deep.is_empty(),look+": the blade rests on the ground and never goes through it"+_list(deep))
 
 # --- Windows shortcuts ----------------------------------------------------------------------------
-func _key(code: Key,down: bool) -> void:
+## (Windows says with every key whether its own key is down.)
+func _key(code: Key,down: bool,with_windows: bool=false) -> void:
 	var event:=InputEventKey.new()
 	event.keycode=code
 	event.physical_keycode=code
 	event.pressed=down
+	event.meta_pressed=with_windows
 	Input.parse_input_event(event)
+
+## Presses something and lets go again. Did he dash?
+func _dashes(event: InputEvent) -> bool:
+	var p=game.player
+	var dashed: bool=false
+	for down: bool in [true,false]:
+		var press: InputEvent=event.duplicate()
+		press.pressed=down
+		Input.parse_input_event(press)
+		for i in 10:
+			await physics_frame
+			dashed=dashed or p.fsm.is_in("Dash")
+	await frames(50)
+	return dashed
 
 func _shortcut() -> void:
 	game=load("res://scenes/main.tscn").instantiate()
@@ -212,9 +228,9 @@ func _shortcut() -> void:
 	await game.begin_session("forest_edge",Vector2(500,600))
 	await frames(40)
 	var p=game.player
-	_key(KEY_META,true)
+	_key(KEY_META,true,true)
 	await frames(2)
-	_key(KEY_SHIFT,true)
+	_key(KEY_SHIFT,true,true)
 	var dashed: bool=false
 	for i in 20:
 		await physics_frame
@@ -229,4 +245,16 @@ func _shortcut() -> void:
 		dashed=dashed or p.fsm.is_in("Dash")
 	_key(KEY_SHIFT,false)
 	check(dashed,"Shift alone still dashes")
-	await frames(40)
+	await frames(50)
+	# Windows has kept the release of its key to itself: the game believes that it is still down.
+	_key(KEY_META,true,true)
+	await frames(2)
+	var shift:=InputEventKey.new()
+	shift.keycode=KEY_SHIFT
+	shift.physical_keycode=KEY_SHIFT
+	check(Input.is_key_pressed(KEY_META) and await _dashes(shift),"A Windows key whose release got lost does not silence the keys")
+	var circle:=InputEventJoypadButton.new()
+	circle.button_index=JOY_BUTTON_B
+	check(Input.is_key_pressed(KEY_META) and await _dashes(circle),"Nor the controller")
+	_key(KEY_META,false)
+	await frames(4)

@@ -19,5 +19,7 @@ body_center = Vector2(0, -60)
 hurt_size = Vector2(112, 128)
 hurt_center = Vector2(0, -64)
 weight = 12.0
+launch_share = 0.35
+topple = 0.18
 strings = Array[int]([2, 3, 3])
 opening_seconds = 2.3

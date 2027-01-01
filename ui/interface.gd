@@ -32,7 +32,7 @@ var toast_label: Label
 var boss_name: Label
 var boss_bar: ProgressBar
 var boss_chip: ProgressBar
-## The guardian's stagger meter under its health bar; full means a free-hit window.
+## The guardian's stagger bar under its health bar; full means that it reels and can be launched.
 var boss_stagger: ProgressBar
 ## Small marks on the health bar where the next phases begin.
 var boss_ticks: Array[ColorRect]=[]
@@ -140,7 +140,7 @@ func _ready() -> void:
 	boss_stagger.add_theme_stylebox_override("fill",stagger_style)
 	boss_stagger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(boss_stagger)
-	boss_stagger.size = Vector2(520,4)
+	boss_stagger.size = Vector2(520,7)
 	boss_card=Node2D.new()
 	boss_card.set_script(preload("res://ui/boss_card.gd"))
 	boss_card.visible=false
@@ -1259,9 +1259,10 @@ func set_boss_phase(index: int) -> void:
 	boss_bar.add_theme_stylebox_override("fill",box(colour,3))
 	boss_frame.set_phase(index)
 
-## The stagger meter: gold while filling, white while the guardian is staggered.
+## The stagger bar: gold while it fills. Full, it turns white and runs down with the time in which the guardian
+## can be launched; then it is empty.
 func set_boss_stagger(ratio: float,open: bool) -> void:
-	boss_stagger.value=1.0 if open else ratio
+	boss_stagger.value=ratio
 	stagger_style.bg_color=Color("fff4dc") if open else Color("e9bd80")
 
 func kanji_warning(character: String,seconds: float) -> void:

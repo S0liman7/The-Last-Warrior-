@@ -159,17 +159,24 @@ func _fly_straight(delta: float) -> void:
 		return
 	position+=step
 
+func danger_box() -> Rect2:
+	if not is_dangerous(): return Rect2()
+	var reach: Vector2=dimensions
+	if kind=="hand": reach.y*=risen()
+	var middle: Vector2=Vector2(0,-reach.y*.5) if kind=="hand" else _box_center()
+	return Rect2(global_position+middle-reach*.5,reach)
+
 ## Whoever it touches is struck (once); a thrown thing that was parried looks for its owner instead.
 func _touch() -> void:
 	if landed and not puddle and age>=warning_seconds+active_seconds-float(spec.get("stays",0.0)) and float(spec.get("stays",0.0))>0:
 		puddle=true
 		dimensions.y=12.0
 		hit_ids.clear()
+	var struck: Rect2=danger_box()
 	var query:=PhysicsShapeQueryParameters2D.new()
-	shape.size=dimensions
-	if kind=="hand": shape.size.y=dimensions.y*risen()
+	shape.size=struck.size
 	query.shape=shape
-	query.transform=Transform2D(0,global_position+(_box_center() if kind!="hand" else Vector2(0,-shape.size.y*.5)))
+	query.transform=Transform2D(0,struck.get_center())
 	query.collision_mask=16 if deflected else 8
 	query.collide_with_areas=true
 	query.collide_with_bodies=false

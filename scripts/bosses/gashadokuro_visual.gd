@@ -62,6 +62,9 @@ func _body() -> void:
 		if not worn(&"arrow",.24,chest+Vector2(-26,-34),Color("8a6a44")):
 			L(chest+Vector2(-14,-12),chest+Vector2(-33,-37),1.8,Color("8a6a44"))
 			for k in 2: P([chest+Vector2(-29-k*3,-32-k*4),chest+Vector2(-36-k*3,-33-k*4),chest+Vector2(-33-k*3,-37-k*4)],Color("d8d0c0"))
+	_flush()
+	# (The earth stays where it is when a launcher tears him out of it.)
+	_xf=Transform2D(0.0,Vector2(b.facing,1),0.0,Vector2(rattle,over_ground()))
 	_heap()
 	_flush()
 	xform(Vector2(rattle,0),0.0,Vector2(b.facing,1))

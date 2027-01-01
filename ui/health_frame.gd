@@ -4,7 +4,7 @@ extends Node2D
 ## for Lady Chōchin, icicles for Yukiko, black lacquer and gold for Lord Kurogane (flames in his
 ## second phase, a demon's horns in his third), and a motif for each mini-boss: webs, feathers,
 ## waves, wind and burning wheels. Drawn in plain primitives, behind the bar itself.
-## The health bar's rectangle on screen (Interface.boss_bar); the stagger meter sits under it.
+## The health bar's rectangle on screen (Interface.boss_bar); the stagger bar sits under it.
 var bar:=Rect2(380,609,520,10)
 var style: String=""
 var identity: CharacterIdentity

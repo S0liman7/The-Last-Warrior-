@@ -3,7 +3,7 @@ extends Node2D
 ## The boxes of the hit detection, drawn where they really are. It only looks: every physics frame it
 ## asks the room for its blades, its hurtboxes and its bodies.
 ##   red     his blade is out: whoever this box touches is struck
-##   orange  an enemy's blade
+##   orange  an enemy's blade, and whatever he throws or calls down
 ##   blue    a body that can be struck
 ##   grey    the same body while nothing can strike it
 ##   white   the body that stands on the ground and stops at walls
@@ -14,6 +14,8 @@ const GREY:=Color("a9b4bd")
 const WHITE:=Color(1,1,1,.75)
 ## The colours of the three parts of a move.
 const PARTS: Dictionary[String,Color]={"startup":Color("ffd257"),"active":Color("ff5a4e"),"recovery":Color("8fb6d8"),"":Color("f4eee0")}
+## What belongs to an enemy, by its group.
+const FOREIGN: Array[String]=["boss_dangers","enemy_dangers","projectiles"]
 ## A blade is out for a few hundredths of a second: its box stays visible this much longer (s). A box
 ## that moves leaves one trace every `trace_step` pixels.
 @export var trace_time: float=0.3
@@ -55,15 +57,18 @@ func _look(room: Node) -> void:
 		if area is DeliveryHurtbox: _add(area,BLUE if can_be_struck(area) else GREY,true)
 		elif area is Hitbox and area.active: _blade(area.box(),RED)
 		elif area is DeliveryStrike and area.enabled: _blade(area.box(),ORANGE)
-	# Shockwaves strike by themselves and have no area.
+	# Shockwaves, and what an enemy throws or calls down, strike by themselves. (Parried, it is on the ronin's side.)
 	for thing: Node in room.get_children():
-		if thing.has_method("danger_box") and thing.danger_box().has_area(): _blade(thing.danger_box(),RED)
+		if not thing.has_method("danger_box") or not thing.danger_box().has_area(): continue
+		var his: bool=not FOREIGN.any(func(group: String) -> bool: return thing.is_in_group(group)) or thing.get("deflected")==true
+		_blade(thing.danger_box(),RED if his else ORANGE)
 
 ## Whether a blow would land on this body now.
 static func can_be_struck(area: DeliveryHurtbox) -> bool:
 	var actor: Node=area.get_parent()
 	if area.collision_layer==0 or not area.monitorable: return false
 	if area.health!=null and (area.health.dead or area.health.immune_left>0.0): return false
+	if actor.has_method("getting_up") and actor.getting_up(): return false
 	return not (actor.has_method("is_invulnerable") and actor.is_invulnerable())
 
 func _blade(box: Rect2,colour: Color) -> void:

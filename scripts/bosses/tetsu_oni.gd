@@ -173,4 +173,4 @@ func phase_message(_index: int) -> String:
 
 ## What each attack is good for (SamuraiBoss.attack_weight() picks with it).
 func attack_tags(name: String) -> Array:
-	return {"overhead":["close","area"],"sweep":["close","counter"],"bell_throw":["ranged","area","opener"],"jump_slam":["reach","area","anti_air","finisher"],"charge":["reach"]}.get(name,[])
+	return {"overhead":["close","area","eyes"],"sweep":["close","counter","eyes"],"bell_throw":["ranged","area","opener"],"jump_slam":["reach","area","anti_air","finisher"],"charge":["reach","eyes"]}.get(name,[])

@@ -30,7 +30,7 @@ func _init() -> void:
 	timing={"fists":Vector3(.5,1.1,.9),"boulder":Vector3(.66,.5,.9),"leap":Vector3(.6,1.45,1.0),"roar":Vector3(.6,1.0,.9),"wall_leap":Vector3(.45,1.7,1.0)}
 
 func moves() -> Dictionary: return {
-	"fists":{"words":"He leans on his knuckles. Three blows will come: parry one, or step back.","sound":"heavy_swing","tags":["close","counter"],"parry":true},
+	"fists":{"words":"He leans on his knuckles. Three blows will come: parry one, or step back.","sound":"heavy_swing","tags":["close","counter","eyes"],"parry":true},
 	"boulder":{"words":"He digs his fingers into the rock. Leave the mark!","sound":"stone_crack","tags":["ranged"]},
 	"leap":{"words":"He crouches, and the ice creaks. He will land on you!","sound":"jump","tags":["reach","area"],"heavy":true},
 	"roar":{"words":"He fills his chest. Lean into his breath, and watch the icicles.","sound":"wolf_growl","tags":["area","anti_air"]},

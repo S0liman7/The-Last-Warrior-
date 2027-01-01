@@ -166,7 +166,7 @@ func _draw() -> void:
 	xform(Vector2.ZERO)
 	var glow: float=.08+(.06 if taunting else 0.0)+(.05*intro if intro>=0 else 0.0)-spent*.05
 	draw_circle(lantern*Vector2(b.facing,1)+lift,26,Color(LANTERN.r,LANTERN.g,LANTERN.b,glow))
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=b.age*6.0+i*TAU/3.0
 			draw_rect(Rect2(Vector2(cos(angle)*16,-92+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))

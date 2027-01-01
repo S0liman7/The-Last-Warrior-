@@ -47,7 +47,8 @@ func _ready() -> void:
 	strike.damage=RoninPath.blow(profile.heavy_blow,Progress.path())
 	fade_clock=fmod(float(get_instance_id()%997)*.37,3.6)
 
-func flying() -> bool: return kind=="yurei"
+## (Launched, a ghost has weight like anybody else.)
+func flying() -> bool: return kind=="yurei" and not tumble.tumbling()
 func super_armor() -> bool: return kind=="oni_guard"
 
 func sees_player() -> bool:
@@ -558,7 +559,7 @@ func _hurt(amount: int,direction: Vector2) -> void:
 		var fx=effects()
 		if fx!=null: fx.burst(position+profile.body_center,Color("e8c97a"),6,140)
 		return
-	if super_armor() and state!="stunned":
+	if super_armor() and state!="stunned" and not tumble.tumbling():
 		# Ordinary cuts do not stagger the oni guard; only the Iaido Strike or a parry does.
 		block_flash=.12
 		pips.flash()
@@ -572,13 +573,26 @@ func on_hit(hit: HitData) -> void:
 	if kind=="dummy":
 		_lift(hit,straw_push(hit))
 		return
-	if super_armor() and not hit.guard_break and not health.dead:
-		# Nothing drives the oni guard back, but every second blow on the head makes him look up.
+	if super_armor() and not hit.guard_break and not health.dead and not tumble.tumbling() and not tumble.lifts(hit):
+		# Only a launcher moves the oni guard. But every second blow on the head makes him look up.
 		if hit.from_above and can_brace():
 			head_blows+=1
 			if head_blows%2==0 and state not in STRIKE_STATES: answer()
 		return
 	super(hit)
+
+## A ghost has no body that walls or the ground would stop. Launched it falls all the same, on whatever lies
+## under it; where nothing does, it catches itself.
+func _tumble(delta: float) -> void:
+	if kind=="yurei":
+		fade=1.0
+		var below:=ground_at(position.x,position.y-14.0)
+		if below.is_empty() and velocity.y>0.0:
+			tumble.stop()
+			change("recover")
+			return
+		tumble.line=below.position.y if not below.is_empty() else 1e6
+	super(delta)
 
 ## How far a blow drives a straw target (px/s). Those of the dojo stand fast; only a launcher lifts them.
 func straw_push(_hit: HitData) -> float: return 0.0

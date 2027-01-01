@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	position.y=clampf(position.y,floor_y-280.0,floor_y-24.0)
+	keep_height(280.0,24.0,delta)
 
 func attack_sound(name: String) -> String:
 	return {"lantern_burst":"fire_burst","hair_whip":"blade_swing","teleport":"ghost_dive","possess":"ghost_wail"}[name]

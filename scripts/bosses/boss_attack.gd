@@ -97,21 +97,27 @@ func _physics_process(delta: float) -> void:
 		return
 	queue_redraw()
 
+## The box in which it strikes now; empty while it can do nothing to anybody. (A shout is round: the box around it.)
+func danger_box() -> Rect2:
+	if not is_dangerous(): return Rect2()
+	var reach: Vector2=Vector2.ONE*dimensions.x if kind=="shout" else dimensions
+	var middle: Vector2=_box_center()
+	if kind=="spikes":
+		# Spikes hurt only as high as they have risen, so the hit matches what is drawn.
+		reach.y*=clampf((age-warning_seconds)/.12,.15,1.0)
+		middle.y=-reach.y*.5
+	return Rect2(global_position+middle-reach*.5,reach)
+
 func _strike() -> void:
+	var struck: Rect2=danger_box()
 	var query:=PhysicsShapeQueryParameters2D.new()
+	shape.size=struck.size
 	query.shape=shape
-	query.transform=Transform2D(0,global_position+_box_center())
+	query.transform=Transform2D(0,struck.get_center())
 	if kind=="shout":
 		var around:=CircleShape2D.new()
 		around.radius=dimensions.x*.5
 		query.shape=around
-	if kind=="spikes":
-		# Spikes hurt only as high as they have risen, so the hit matches what is drawn.
-		var risen: float=clampf((age-warning_seconds)/.12,.15,1.0)
-		var rising:=RectangleShape2D.new()
-		rising.size=Vector2(dimensions.x,dimensions.y*risen)
-		query.shape=rising
-		query.transform=Transform2D(0,global_position+Vector2(0,-rising.size.y*.5))
 	# A deflected kunai looks for the guardians' hurtboxes instead of the ronin's.
 	query.collision_mask=16 if deflected else 8
 	query.collide_with_areas=true

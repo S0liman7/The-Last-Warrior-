@@ -224,16 +224,9 @@ func build(room_id: String) -> void:
 			if body.has_method("hazard_return"): body.call_deferred("hazard_return"))
 		add_child(hazard)
 	var boss_id: String=data.get("boss_id","")
-	var yokai: String="res://scenes/bosses/%s.tscn" % boss_id
-	if (BOSS_SCENES.has(boss_id) or RoninArts.YOKAI.has(boss_id) and ResourceLoader.exists(yokai)) and not Progress.flags.has(boss_id+"_defeated"):
-		# (The ten of the night parade are only loaded behind their own gates.)
-		boss = BOSS_SCENES[boss_id].instantiate() if BOSS_SCENES.has(boss_id) else load(yokai).instantiate()
-		boss.position = Vector2(1120,640-boss.profile.hover)
-		boss.projectile_requested.connect(spawn_projectile)
-		boss.hazard_requested.connect(spawn_boss_hazard)
-		boss.attack_announced.connect(func(text: String) -> void: announcement.emit(text))
+	if has_guardian(boss_id) and not Progress.flags.has(boss_id+"_defeated"):
+		place_guardian(boss_id,1120)
 		boss.defeated.connect(_on_boss_defeated)
-		add_child(boss)
 		# The far gate is locked from the start; the near one closes when the duel begins.
 		arena_gates.append(_sealed(1700))
 	# Back and forward boundaries exist beyond the transition strips.
@@ -302,6 +295,20 @@ func _breakable(rect: Rect2,wall_id: String,style: String,solid: bool) -> Node:
 	wall.solid=solid
 	add_child(wall)
 	return wall
+
+# (The ten of the night parade are only loaded behind their own gates.)
+const PARADE_SCENE: String="res://scenes/bosses/%s.tscn"
+static func has_guardian(id: String) -> bool:
+	return BOSS_SCENES.has(id) or RoninArts.YOKAI.has(id) and ResourceLoader.exists(PARADE_SCENE % id)
+
+## The guardian of this room. Whatever it throws, calls down or says goes through the room.
+func place_guardian(id: String,x: float) -> void:
+	boss=BOSS_SCENES[id].instantiate() if BOSS_SCENES.has(id) else load(PARADE_SCENE % id).instantiate()
+	boss.position=Vector2(x,640-boss.profile.hover)
+	boss.projectile_requested.connect(spawn_projectile)
+	boss.hazard_requested.connect(spawn_boss_hazard)
+	boss.attack_announced.connect(func(text: String) -> void: announcement.emit(text))
+	add_child(boss)
 
 func spawn_enemy(kind: String,at: Vector2) -> Node:
 	var enemy=SAMURAI_ENEMY.instantiate()

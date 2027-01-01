@@ -8,6 +8,8 @@ signal hazard_requested(spec: Dictionary)
 @export var parry_stun: float=1.2
 ## Seconds an enemy reels after an Iaido Strike breaks its guard.
 @export var guard_break_stun: float=0.7
+## It only stands there to be struck (the test room, and the tests): it takes every blow and answers none.
+@export var peaceful: bool=false
 @export_group("When thrown")
 ## Its feet brake a thrown enemy (px/s²); through the air it flies on.
 @export var ground_drag: float=1600.0
@@ -15,9 +17,8 @@ signal hazard_requested(spec: Dictionary)
 ## Share of a throw that goes upward, for the light ones (EnemyProfile.weight up to 1).
 @export_range(0.0,1.0) var hop: float=0.5
 ## Share of a throw that reaches an enemy already in the air, so that an air combo can go on.
+## (How it flies, lies there and gets up after a launcher: the Tumble node.)
 @export_range(0.0,1.0) var air_share: float=0.4
-## A slam drives it into the ground: how fast it bounces up again (px/s, for weight 1).
-@export var crash_bounce: float=150.0
 @export_group("When it falls")
 ## Its last blow throws it this many times as far as the same blow throws a living one.
 @export var fall_share: float=1.5
@@ -48,6 +49,8 @@ var stun_left: float=0
 var frozen_left: float=0
 @onready var health: CourierHealth=$Health
 @onready var strike: DeliveryStrike=$Strike
+## Its flight after a launcher, until it stands again (state "launched").
+@onready var tumble: Tumble=$Tumble
 var kind: String:
 	get: return profile.id
 var player
@@ -65,9 +68,10 @@ var target:=Vector2.ZERO
 var floor_y: float=640
 var aborted: bool=false
 var pips: Node2D
-## The body after its last blow: the side it was thrown to, how far it has turned over (0 upright,
-## 1 lying flat), whether it has struck the ground, and the seconds it has lain still.
+## The body after its last blow: the side it was thrown to, the side its head points to, how far it has turned
+## over (0 upright, 1 lying flat), whether it has struck the ground, and the seconds it has lain still.
 var fall_way: float=1.0
+var head_way: float=1.0
 var tilt: float=0.0
 var fallen: bool=false
 var lying: float=0.0
@@ -76,11 +80,9 @@ var lying: float=0.0
 var pressed_in: int=0
 var last_cut: float=-9.0
 var braced_left: float=0.0
-## In the air: thrown up by a launcher and not on its feet again yet (until then nothing throws it up once
-## more), the seconds left in which a cut keeps it from falling, and the speed at which a slam drives it down.
-var launched: bool=false
-var held_up: float=0.0
-var driven: float=0.0
+## Launched and not on its feet again yet.
+var launched: bool:
+	get: return tumble.tumbling()
 func effects():
 	# The room's decorative effect layer; absent in bare fixtures.
 	var room=get_parent()
@@ -102,6 +104,8 @@ func _ready() -> void:
 	floor_snap_length=0 if flying() else 6
 	health.damaged.connect(_hurt)
 	health.died.connect(_die)
+	tumble.thrown.connect(_on_thrown)
+	tumble.landed.connect(_on_landed)
 ## Flying enemies ignore gravity when knocked about.
 func flying() -> bool: return kind in ["weaver","drifter","ray","cable"]
 func change(next: String) -> void:
@@ -114,7 +118,9 @@ func set_vulnerable(value: bool) -> void:
 	$Hurtbox.collision_layer=16 if value else 0
 	# Deferred: this can run inside a physics callback (a deflected arrow striking its archer).
 	$Hurtbox.set_deferred("monitorable",value)
-func accepts_hit() -> bool: return active and state not in ["burrow","mark","dead"]
+func accepts_hit() -> bool: return active and state not in ["burrow","mark","dead"] and not getting_up()
+## After a flight it lies there and gets up, and nothing can strike it. (In the ice it lies open until it cracks.)
+func getting_up() -> bool: return tumble.on_the_ground() and frozen_left<=0
 func accepts_directional_hit(_direction: Vector2) -> bool: return true
 func visible_in_camera() -> bool:
 	if not is_instance_valid(player): return false
@@ -185,12 +191,16 @@ func _physics_process(delta: float) -> void:
 		# The encounter stood down when the ronin fell. Once he is back on his feet in this
 		# room, so is this enemy (a retry or any revive), with its hurtbox switched back on.
 		if is_instance_valid(player) and not player.health.dead and not player.locked and player.get_parent()==get_parent(): resume_encounter()
-		else: return
+		else:
+			# (Somebody who is in the air comes down all the same.)
+			if tumble.tumbling():
+				_tumble(delta)
+				_move()
+			return
 	if frozen_left<=0: age+=delta
 	clock+=delta
 	braced_left=maxf(0.0,braced_left-delta)
 	block_flash=maxf(0,block_flash-delta)
-	held_up=maxf(0.0,held_up-delta)
 	if frozen_left>0:
 		frozen_left-=delta
 		if frozen_left<=0 or health.dead: _thaw()
@@ -199,7 +209,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_instance_valid(player): return
 	if player.health.dead: abort_encounter(); return
-	if state=="hurt":
+	if tumble.tumbling(): _tumble(delta)
+	elif state=="hurt":
 		hurt_left=maxf(0,hurt_left-delta)
 		_brake(delta)
 		if not flying(): _sink(delta)
@@ -215,41 +226,60 @@ func _physics_process(delta: float) -> void:
 		if flying(): velocity.y=move_toward(velocity.y,0,700*delta)
 		else: _sink(delta)
 		if stun_left<=0 and (flying() or is_on_floor()): change("recover")
+	elif peaceful:
+		_brake(delta)
+		if not flying(): _sink(delta)
 	else:
 		if state in ["rest","approach","guard","recover"] and ronin_kneels(profile.awareness): clock+=delta
 		step(delta,sees_player())
-	move_and_slide()
-	if is_on_floor() and velocity.y>=0.0: _touch_down()
+	_move()
 	if position.y>get_parent().room_size.y+70: health.damage(health.maximum)
 
-## Its weight. A cut of the air combo keeps it from falling for a moment; a slam drives it down.
-func _sink(delta: float) -> void:
-	if held_up>0.0 and velocity.y>=0.0: velocity.y=0.0
-	elif driven>0.0: velocity.y=driven
-	else: velocity.y=minf(700,velocity.y+1450*delta)
+func _move() -> void:
+	move_and_slide()
+	tumble.stop_at_line()
+	if tumble.grounded() and velocity.y>=0.0: tumble.touch()
 
-## It has the ground under its feet.
-func _touch_down() -> void:
-	held_up=0.0
-	if driven>0.0: _crash()
-	elif launched and hurt_left<=0.0 and absf(velocity.x)<60.0: launched=false
-
-## Slammed into the ground: dust, and it bounces once.
-func _crash() -> void:
-	driven=0.0
-	velocity.y=-crash_bounce/maxf(1.0,profile.weight)
-	$Visual.feel_kick(Vector2(.16,-.14))
-	Sound.play("body_fall",-9,.9)
-	var fx=effects()
-	if fx!=null: for side: float in [-1.0,1.0]: fx.dust(position,side,6,1.4)
+## Its weight. A cut of the air combo keeps it from falling for a moment.
+func _sink(delta: float) -> void: tumble.sink(delta)
 
 ## A thrown enemy: its feet brake it on the ground, through the air it flies on.
 func _brake(delta: float) -> void:
-	var sliding: bool=flying() or (is_on_floor() and velocity.y>=0.0)
+	var sliding: bool=flying() or (tumble.grounded() and velocity.y>=0.0)
 	velocity.x=move_toward(velocity.x,0,(ground_drag if sliding else air_drag)*delta)
 
+# --- Launched ----------------------------------------------------------------------
+## Whatever it was doing is over: it can do nothing until it stands again.
+func _on_thrown() -> void:
+	clear_owned_dangers()
+	braced_left=0.0
+	pressed_in=0
+	change("launched")
+	set_vulnerable(true)
+	hurt_started()
+
+func _tumble(delta: float) -> void:
+	_brake(delta)
+	# (Frozen, it goes on lying there.)
+	if tumble.step(0.0 if frozen_left>0 and tumble.on_the_ground() else delta): _stand_up()
+
+func _on_landed(slammed: bool) -> void:
+	$Visual.feel_kick(Vector2(-.16,.1) if slammed else Vector2(-.1,.05))
+	Sound.play("body_fall",-9 if slammed else -14,.9 if slammed else 1.05)
+	var fx=effects()
+	if fx!=null: for side: float in [-1.0,1.0]: fx.dust(position,side,6 if slammed else 3,1.4 if slammed else .8)
+
+## On its feet again. It does not stand about waiting for the next launcher: it answers at once. (The
+## Traveller's foes take their time.)
+func _stand_up() -> void:
+	change("recover")
+	if peaceful or not bool(RoninPath.info(Progress.path()).brace): return
+	clock=maxf(0.0,profile.recovery_seconds-flinch_rest)
+	if sees_player(): answer()
+
 func stun(seconds: float,push: float=0.0) -> void:
-	if health.dead or not active: return
+	# (In the air it is helpless already.)
+	if health.dead or not active or tumble.tumbling(): return
 	clear_owned_dangers()
 	braced_left=0.0
 	pressed_in=0
@@ -289,61 +319,40 @@ func on_hit(hit: HitData) -> void:
 	var thrown: float=_push(hit)
 	# An Iaido Strike or an Earth Breaker also breaks the guard, and throws even the heaviest.
 	if hit.guard_break: stun(maxf(guard_break_stun,hit.chill),hit.direction.x*maxf(180.0,hit.knockback*.9))
-	if not flying(): _lift(hit,thrown)
+	_lift(hit,thrown)
 	if hit.chill>0:
 		frozen_left=hit.chill
 		Sound.play("freeze",-10,1.2)
 
 ## Thrown the way it was cut: a light one flies, a heavy one hardly moves. Gives back how fast (px/s).
 func _push(hit: HitData) -> float:
-	var grounded: bool=is_on_floor() or flying()
+	var grounded: bool=tumble.grounded() or flying()
 	var thrown: float=hit.knockback/profile.weight*(1.0 if grounded else air_share)
 	if braced_left>0: thrown*=brace_share
 	if thrown>0: velocity.x=hit.direction.x*thrown
 	return thrown
 
-## Off its feet it cannot act until it has landed (see "hurt"). A launcher throws it up, once until it stands
-## again; in the air a cut of the air combo holds it where it is, and a slam drives it down.
+## What a blow does to its feet: the launcher, and the blows of the air combo, are a matter of the Tumble node.
+## Any other blow makes a light one hop. Off its feet it cannot act until it has landed (see "hurt").
 func _lift(hit: HitData,thrown: float) -> void:
-	var lift: float=0.0
-	if hit.launch>0.0:
-		if not launched: lift=hit.launch
-		launched=true
-	elif is_on_floor() and profile.weight<=1.0 and frozen_left<=0 and braced_left<=0: lift=thrown*hop
-	if lift>0.0:
-		held_up=0.0
-		driven=0.0
-		velocity.y=-lift
-		if state=="hurt": hurt_left=maxf(hurt_left,lift/1450.0*2.0)
-	elif is_on_floor(): return
-	elif hit.drive>0.0:
-		held_up=0.0
-		driven=hit.drive
-		velocity.y=driven
-	elif hit.hang>0.0:
-		driven=0.0
-		held_up=hit.hang
-		velocity.y=minf(velocity.y,0.0)
+	if flying() and not tumble.lifts(hit): return
+	if tumble.take(hit) or tumble.tumbling() or not is_on_floor(): return
+	var lift: float=hit.launch
+	if lift<=0.0 and profile.weight<=1.0 and frozen_left<=0 and braced_left<=0: lift=thrown*hop
+	if lift<=0.0: return
+	velocity.y=-lift
+	if state=="hurt": hurt_left=maxf(hurt_left,lift/1450.0*2.0)
 
 # --- In the hands of a skill ----------------------------------------------------------------------
 ## In the air it stays where it is for a moment: the ronin dashes past it, or whirls beside it.
 func hold_up(seconds: float) -> void:
-	if health.dead or flying() or is_on_floor(): return
-	driven=0.0
-	held_up=maxf(held_up,seconds)
-	velocity.y=0.0
+	if not health.dead and not flying() and not tumble.grounded(): tumble.hold(seconds)
 
 ## A whirlwind draws it to the ronin's place `to`, `step` px at once, until its near side is `near` px away.
-## On the ground it stays on the ground; in the air it is held, at his height. The heavy ones stand fast.
+## On the ground it stays on the ground, and the heavy ones stand fast; in the air it is held, at his height.
 func draw_in(to: Vector2,near: float,step: float) -> void:
-	if health.dead or not active or state=="dormant" or flying() or ArtEffect.heavy(self): return
-	var apart: float=to.x-position.x
-	var way:=Vector2(signf(apart)*clampf(absf(apart)-near-profile.body_size.x*.5,0.0,step),0.0)
-	if not is_on_floor():
-		hold_up(.05)
-		way.y=clampf(to.y-position.y,-step,step)
-	elif way.x!=0.0 and ground_at(position.x+signf(apart)*(absf(way.x)+12.0),position.y-10.0).get("position",Vector2(0,INF)).y>position.y+30.0: return
-	move_and_collide(way)
+	if health.dead or not active or state=="dormant" or flying(): return
+	if not ArtEffect.heavy(self) or tumble.part=="air": tumble.draw_in(to,near,step)
 
 func _thaw() -> void:
 	frozen_left=0
@@ -353,6 +362,14 @@ func _thaw() -> void:
 
 func _hurt(_amount: int,direction: Vector2) -> void:
 	if health.dead: return
+	if tumble.tumbling():
+		# In the air it is helpless. (A blow on the way down stops its fall.)
+		velocity.y=minf(velocity.y,0.0)
+		pips.flash()
+		Sound.play("impact",-16)
+		var sparks=effects()
+		if sparks!=null: sparks.burst(position+profile.body_center,profile.accent.lightened(.35),6,165)
+		return
 	if state=="stunned":
 		# A stunned enemy keeps reeling; the cut only flashes it.
 		velocity.x=direction.x*80
@@ -378,7 +395,7 @@ func _hurt(_amount: int,direction: Vector2) -> void:
 ## Cutting away at one foe without end does not work: after a few cuts in a row he sets his feet.
 ## Not in the air, not while he reels, and not on the Traveller's path.
 func can_brace() -> bool:
-	return bool(RoninPath.info(Progress.path()).brace) and frozen_left<=0 and state not in ["dormant","waking","dead"] and (flying() or is_on_floor())
+	return not peaceful and bool(RoninPath.info(Progress.path()).brace) and frozen_left<=0 and state not in ["dormant","waking","dead"] and (flying() or is_on_floor())
 
 ## The cut still wounds him, but it no longer drives him back; and he answers it.
 func _brace(direction: Vector2) -> void:
@@ -410,6 +427,12 @@ func _die() -> void:
 	collision_layer=0
 	# It sinks away from the ronin, unless the blow says otherwise (_throw_body comes right after).
 	fall_way=-1.0 if is_instance_valid(player) and position.x<player.position.x else 1.0
+	head_way=fall_way
+	if tumble.tumbling():
+		# Somebody who falls in the air has turned over already.
+		tilt=pow(tumble.turn,1.0/clampf(profile.weight,.8,2.0))
+		head_way=tumble.way
+		tumble.stop()
 	velocity=Vector2(fall_way*60.0,-fall_lift*.5)/profile.weight
 	# A ghost has no body that could lie there: it is blown away at once.
 	if flying(): lying=lie_time
@@ -427,6 +450,7 @@ func _die() -> void:
 ## keeps it low. A heavy body hardly leaves the ground.
 func _throw_body(hit: HitData) -> void:
 	if hit.direction.x!=0.0: fall_way=signf(hit.direction.x)
+	if tilt<=0.0: head_way=fall_way
 	var slant: float=sin(deg_to_rad(hit.mark_angle))
 	velocity.x=fall_way*maxf(maxf(hit.knockback,hit.fling),60.0)*fall_share/profile.weight
 	velocity.y=-maxf(fall_lift*(1.0-slant*.6),hit.launch)/profile.weight
@@ -483,9 +507,7 @@ func resume_encounter() -> void:
 	if health.dead: return
 	aborted=false
 	active=true
-	launched=false
-	held_up=0.0
-	driven=0.0
+	tumble.stop()
 	velocity=Vector2.ZERO
 	change(resume_state)
 	set_vulnerable(true)

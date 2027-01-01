@@ -48,7 +48,7 @@ func _draw() -> void:
 			if b.action=="spit": lean=-.1
 		"attack":
 			if b.action=="grab": reach=1.0; lean=.25
-	draw_colored_polygon(PackedVector2Array([Vector2(-22,0),Vector2(-14,-3),Vector2(14,-3),Vector2(22,0),Vector2(14,3),Vector2(-14,3)]),Color(0,0,0,.4))
+	cast_shadow(22.0,3.0,.4)
 	lean=flow(&"lean",lean+clampf(b.velocity.x*b.facing/2600.0,-.08,.1))
 	crouch=flow(&"crouch",crouch)
 	reach=flow(&"reach",reach)
@@ -110,7 +110,7 @@ func _draw() -> void:
 		for k in 4:
 			var fall: float=fposmod(t*2+k*.25,1.0)
 			DR(Rect2(Vector2(12+k*2,-46+fall*40),Vector2(2,3)),Color(WATER,1-fall))
-	if b.state=="staggered":
+	if dizzy():
 		for i in 3:
 			var angle: float=t*6.0+i*TAU/3.0
 			DR(Rect2(Vector2(cos(angle)*14,-64+sin(angle)*4)-Vector2(2,2),Vector2(4,4)),Color("fff1c2"))
