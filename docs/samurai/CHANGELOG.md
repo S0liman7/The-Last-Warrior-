@@ -1217,9 +1217,9 @@ One combo from the ground into the air and back down, built in six stages. The p
 
 **By hand:** fifteen minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).
 
-## Version 2.9: the combat upgrade, stage 6: hit feel, sounds and controllers (2 January 2027, branch `combat-upgrade`)
+## Version 2.9: the combat upgrade, stage 6: hit feel, sounds and controllers (2 January 2027)
 
-With this stage the combat upgrade is complete. Its six stages together are version 2.9.
+With this stage the combat upgrade is complete. Its six stages together are version 2.9. The branch `combat-upgrade` went into `main` on the same day, and version 2.9 is the first exported game since 2.4.
 
 **What is new**
 - **A blow stops only the two who fight.** The ronin and the foe he has struck stand still for 0.05 s (0.1 s for the launcher, the slam and the last cut of a combo), and everything around them goes on. Until now the whole game slowed down. The same goes for guards, walls, crossed blades, wounds and perfect parries (the table is in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md)). *Freeze on blows* in the settings turns it off.

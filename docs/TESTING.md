@@ -213,7 +213,7 @@ Measured in the same way for versions 2.2 to 2.4, on another machine. (In that s
 - **Version 2.9,** the same two ways: against the four guardians 7.7 to 8.6 ms on average; of 4,381 pictures 35 came late, the slowest after 21.7 ms. Stage 5, measured again on the same day with the same other programs open, took 8.2 to 9.0 ms, and 31 of 4,151 came late. Six foes and the dummy launched together (six times in each version): 10.8 ms on average and 5.8 % of the pictures late, where stage 5 took 11.5 ms and 7.6 % came late. Whoever stands still computes nothing. Only the picture of the blow itself takes longer than before when all seven are struck in the same moment (15.8 ms instead of 13.9).
 - The raw results are in `docs/performance/` (`benchmark-2.8-gtx1650.json`, `-rooms-` and `-yokai-`). Slower PCs have not been measured.
 
-**Packed build:** a pack made with version 2.9 (8.8 MB) passes its own 95 checks (`--main-pack ... -- --qa-smoke`, run by the signed Godot program). It was made for this check only: the exported game on the Desktop is still version 2.4.
+**Packed build:** the exported game of version 2.9 (a pack of 8.8 MB) passes its own 95 checks (`--main-pack ... -- --qa-smoke`, run by the signed Godot program). It is the first one since version 2.4, so it brings versions 2.5 to 2.9 together.
 
 ## What the checks cover
 

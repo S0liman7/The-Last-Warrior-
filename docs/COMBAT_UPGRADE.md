@@ -2,7 +2,7 @@
 
 The goal is **one combo that goes from the ground into the air and back down**: hit the enemy on the ground, launch it and rise with it, keep hitting in the air, use a skill, then slam down.
 
-It was built in six stages on the Git branch `combat-upgrade`, and together they are version 2.9. Each stage was played by hand before the next one began. The branch `main` stays as it is until the whole upgrade is accepted.
+It was built in six stages on the Git branch `combat-upgrade`, and together they are version 2.9. After each stage the work stopped, so that it could be tried by hand. On 2 January 2027 the whole upgrade went into `main`.
 
 | Stage | What | State |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ It was built in six stages on the Git branch `combat-upgrade`, and together they
 | 3 | Launcher, air combo and slam, tried on the dummy | done |
 | 4 | The Spirit bar and the three skills | done |
 | 5 | Normal enemies, then bosses | done |
-| 6 | Hit feel, sounds and controllers | built, to be tried by hand |
+| 6 | Hit feel, sounds and controllers | done; the real PS4 and PS2 controllers are still to be tried by hand |
 
 ## Stage 1: the test room
 

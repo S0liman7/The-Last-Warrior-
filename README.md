@@ -8,7 +8,7 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
 
-**Version 2.9, from the ground into the air and back down (2 January 2027, Git branch `combat-upgrade`):** the combat was built anew in six stages, for one combo: hit the enemy on the ground, launch it and rise with it, keep hitting in the air, use a skill, slam down.
+**Version 2.9, from the ground into the air and back down (2 January 2027):** the combat was built anew in six stages, for one combo: hit the enemy on the ground, launch it and rise with it, keep hitting in the air, use a skill, slam down.
 - **one state for every move,** with its numbers in a file of its own (`data/katana/`), and no press that is lost;
 - **the ground combo** of three cuts carries him a step forward with each hit;
 - **the launcher** (up + attack) throws an enemy as high as he can jump; hold the button, and he rises with it. Three cuts in the air follow, and **the slam** (down + attack) with its shockwave;
@@ -207,7 +207,7 @@ In every land stand two **night gates**: black doors under a paper lantern. Five
 | **Gashadokuro**, the Hunger of the Unburied | Burning Gate | Bone Hand | 35 | A hand of bone waits in the ground and seizes the first foe that steps on it |
 | **Nurarihyon**, Lord of the Night Parade | Burning Gate, after the other nine | Night Parade | 100 | The whole parade runs ahead of him, over everything in its way |
 
-He wears three of them: one for the button alone (**I**, or **L2** on a controller), one with up, one with down. He may change them in the pause menu whenever no foe is near.
+He wears three of them: one for the button alone (**P**, or **R3** on a controller), one with up, one with down. He may change them in the pause menu whenever no foe is near.
 
 ![The ten secret arts](docs/night/the-arts.png)
 
