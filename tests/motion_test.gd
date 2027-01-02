@@ -239,12 +239,12 @@ func forgiveness_checks() -> void:
 	wall.queue_free()
 	progress.skills.erase("wall_jump")
 	await frames(4)
-	# A press made during a freeze-frame is not lost.
+	# A press made while a hit holds him is not lost.
 	await settle_at(300)
-	p.hit_stop.emit(.15,.05)
+	p.freeze(.15,[p])
 	await frames(2)
 	await tap("jump",3)
-	check(Engine.time_scale<.5 and await until(func() -> bool: return p.velocity.y<-300,30),"A jump pressed while the world is frozen by a blow still happens")
+	check(p.hit_freeze.holding and p.velocity.y==0.0 and await until(func() -> bool: return p.velocity.y<-300,30),"A jump pressed while a blow holds him still happens")
 	await until(func() -> bool: return p.is_on_floor(),90)
 
 # --- The dash -------------------------------------------------------------------------------------
@@ -313,8 +313,8 @@ func blade_checks() -> void:
 	foe.queue_free()
 	release_all()
 	await until(func() -> bool: return p.fsm.state_name!="Dash" and p.dash_cooldown_left<=0 and Engine.time_scale>=1.0,120)
-	# The finishing blow stops the world longer than the cuts that lead to it.
-	check(p.finishing_stop>=.08 and p.finishing_stop<=.12,"The finishing blow freezes the world for %.2f s" % p.finishing_stop)
+	# The finishing blow holds both longer than the cuts that lead to it.
+	check(p.finishing_stop>=.08 and p.finishing_stop<=.12,"The finishing blow holds both for %.2f s" % p.finishing_stop)
 
 # --- The shafts -----------------------------------------------------------------------------------
 ## Climbs a shaft from wall to wall: `hold` frames on every press, `wait` frames on every wall.

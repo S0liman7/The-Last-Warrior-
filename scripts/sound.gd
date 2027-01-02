@@ -1,5 +1,7 @@
 extends Node
 ## Original synthesized assets; generator source is included in tools/.
+## Every sound effect that is asked for (also where nothing can be heard, as in the tests).
+signal played(id: String,volume: float,pitch: float)
 const MUSIC_DB: float = -9.0
 const SILENT_DB: float = -45.0
 const CROSSFADE_SECONDS: float = 0.9
@@ -83,6 +85,7 @@ func is_dull() -> bool:
 	return AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("SFX"),0)
 
 func play(id: String, volume: float = -7.0, pitch: float = 1.0, near: bool = false) -> void:
+	played.emit(id,volume,pitch)
 	if DisplayServer.get_name()=="headless":
 		return
 	var path := "res://audio/"+id+".wav"

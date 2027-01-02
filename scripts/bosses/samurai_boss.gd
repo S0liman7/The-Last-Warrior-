@@ -142,6 +142,11 @@ var taunts: int=0
 ## so far.
 var provocations: Array[Vector2]=[]
 var shouts: int=0
+## How tall the ronin is (px).
+const TALL: float=50.0
+## On which side of it the dash began that it is watching (0: he does not dash), and whether that dash counts already.
+var _dash_side: float=0.0
+var _dash_counted: bool=false
 var ember_clock: float=0.0
 
 # Compatibility with the room, the HUD and older fixtures.
@@ -446,6 +451,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if since_hit>1.2: stagger=maxf(0.0,stagger-stagger_decay*delta)
 	_learn(delta)
+	_watch_the_dash()
 	if not provocations.is_empty() and not peaceful: _look_up()
 	match state:
 		"idle":
@@ -710,6 +716,7 @@ func on_hit(hit: HitData) -> void:
 	if hit.from_above: habits.air=minf(1.0,habits.air+.25)
 	var counts: float=_provokes(hit)
 	if counts>0.0: provocations.append(Vector2(age,counts))
+	if hit.kind=="dash": _dash_counted=true
 	if hit.chill>0:
 		# A Frozen Cut does not hold a guardian; it only bites deeper into its balance.
 		var r=room()
@@ -720,9 +727,27 @@ func on_hit(hit: HitData) -> void:
 func _provokes(hit: HitData) -> float:
 	if hit.from_above: return 1.0
 	if resting or state=="staggered": return 0.0
-	if hit.through: return dodge_counts if state=="attack" else 1.0
+	if hit.through: return _run_through()
 	if hit.kind=="cut": return air_cut_counts if hit.hang>0.0 else cut_counts
 	return 0.0
+
+func _run_through() -> float: return dodge_counts if state=="attack" else 1.0
+
+## He dashes right through it: that counts even when his blade has found nothing. (For a moment after every blow it is
+## safe, and a quick dash behind a cut falls into that moment.)
+func _watch_the_dash() -> void:
+	if vanished or player.get("fsm")==null or player.fsm==null or player.fsm.state_name!="Dash":
+		_dash_side=0.0
+		_dash_counted=false
+		return
+	var side: float=1.0 if player.position.x>position.x else -1.0
+	if _dash_side==0.0: _dash_side=side
+	if side==_dash_side or _dash_counted: return
+	# (Over its head, or far below it, is not through it.)
+	var above: float=position.y-player.position.y
+	if above>=profile.body_size.y or above<=-TALL: return
+	_dash_counted=true
+	if not resting and state!="staggered": provocations.append(Vector2(age,_run_through()))
 
 func _on_damaged(_amount: int,_direction: Vector2) -> void:
 	var fraction: float=float(health.current)/float(health.maximum)

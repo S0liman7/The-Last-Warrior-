@@ -8,7 +8,20 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 
 **The name.** Until version 2.2 the game was called *The Last Delivery*, its working title from the courier versions. Version 2.2.1 (9 December 2026) gives it the name used in the project proposal, *The Last Warrior*. Only the name changed: the story still calls the journey the ronin's last delivery, some class names from the courier versions (`CourierHealth`, `DeliveryArt`, `DeliveryHurtbox`, ...) are kept, and the save folder keeps the old name, so saves from every version still load.
 
-**In work: the combat upgrade** (Git branch `combat-upgrade`). One combo from the ground into the air and back down, built in six stages. Five are built: a test room (press F5 and choose *Combat Test Room* on the title); the ground combo, with one state for every cut, a step forward with each hit and no press that is lost; the launcher, the air combo and the slam; the three skills Wind Blade, Dash Slash and Whirlwind; and everybody who can be launched: every enemy of the road, and every guardian once its stagger bar is full. The skills are paid with **Spirit**, which was called Ki until now (the notes of older versions below still say so). Plan, keys, numbers and state: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
+**Version 2.9, from the ground into the air and back down (2 January 2027, Git branch `combat-upgrade`):** the combat was built anew in six stages, for one combo: hit the enemy on the ground, launch it and rise with it, keep hitting in the air, use a skill, slam down.
+- **one state for every move,** with its numbers in a file of its own (`data/katana/`), and no press that is lost;
+- **the ground combo** of three cuts carries him a step forward with each hit;
+- **the launcher** (up + attack) throws an enemy as high as he can jump; hold the button, and he rises with it. Three cuts in the air follow, and **the slam** (down + attack) with its shockwave;
+- **three skills,** on the ground and in the air: Wind Blade, Dash Slash and Whirlwind. They are paid with **Spirit**, which was called Ki until now (the notes of older versions below still say so);
+- **everybody can be launched:** every enemy of the road, and every guardian once its stagger bar is full;
+- **a hit stops only the two who fight;** the launcher and the slam have sounds of their own and shake the camera a little, which can be turned off;
+- **a test room** with visible hitboxes: press F5 and choose *Combat Test Room* on the title.
+
+Keys, numbers and what to try by hand: [docs/COMBAT_UPGRADE.md](docs/COMBAT_UPGRADE.md).
+
+![From the launcher to the slam: the red box is the hitbox](docs/combat-upgrade/3-air-combo.png)
+
+![A cut, the launcher and the slam, from the moment of the blow on](docs/combat-upgrade/6-hits.png)
 
 **Version 2.8, every stone and every leaf (1 January 2027):** nothing was added to what the ronin can do, and nothing is easier or harder. What changed is everything one sees.
 - **425 painted pictures** have taken the place of plain shapes: the ground of every land and what lies buried in it, the mountains, forests and villages behind the road, houses, gates and trees (many of them once more under snow, or charred), the travellers, all that is thrown, called down or let rise in a fight, and the story itself: the title, the letter before the journey and the endings;
@@ -48,7 +61,7 @@ Years ago, Lord Kurogane gave his student a sealed letter: *bring this back to m
 - **recoil:** a cut that lands throws the enemy by its weight (until version 2.8 it pushed him back a little, too; now it carries him forward); a guard or a wall rings and bounces him back;
 - **crossed blades:** when his cut meets an enemy's blade, both bounce off unhurt; and he cuts arrows out of the air;
 - **a slash you can read:** a full white crescent exactly as big as the hitbox, and a slash mark with ink where it lands;
-- **a hit that hurts:** the world stops for a moment, ink bursts out, the screen's edges darken, the sound goes dull and a health seal cracks;
+- **a hit that hurts:** he stands still for a moment (until version 2.8 the whole world did), ink bursts out, the screen's edges darken, the sound goes dull and a health seal cracks;
 - **enemies that fall:** the last cut throws the body the way it was cut;
 - **twelve omamori** (charms), each with its own power, tied on at a shrine with a limited number of cords;
 - **guardians with a rhythm:** two or three attacks in a string, then a clear opening to cut or to heal.
@@ -104,7 +117,7 @@ Choose **New Game**, then your path:
 | **Ronin**, the road as it was meant to be walked | 5 | 3 | they answer a careless blade; a red mark costs two seals; two may strike at once |
 | **Master**, for those who already know every stone | 4 | 2 | stronger and quicker; three may strike at once |
 
-Shrines keep your place as you walk past them. Press **E** at one to rest: your seals and your breaths come back. Press it again to change your omamori or to **travel** to another shrine. If you fall, the death screen lets you retry from the last shrine. **Settings** has music and sound volume, fullscreen, screen shake, screen flashes, freeze on blows, your path and **Key bindings**.
+Shrines keep your place as you walk past them. Press **E** at one to rest: your seals and your breaths come back. Press it again to change your omamori or to **travel** to another shrine. If you fall, the death screen lets you retry from the last shrine. **Settings** has music and sound volume, fullscreen, camera shake, screen flashes, freeze on blows, your path and **Key bindings**.
 
 ## The journey
 
@@ -306,7 +319,7 @@ Saves are written to a temporary file first, then swapped in. Saves of versions 
 ./tools/check.ps1 -Godot 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-This runs **44 entry points with 6,160 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
+This runs **45 entry points with 6,215 assertions**, all passing. It includes a bot that beats all twenty-one bosses (five guardians, five mini-bosses, the one behind the mirror and the ten yokai) and the five named thieves by real input on the Ronin's path, and a walker that crosses every room and reaches every secret with real key presses. See [tests/README.md](tests/README.md) and [docs/TESTING.md](docs/TESTING.md).
 
 Stills are made by the gallery scripts in `tests/`:
 - every room, guardian and menu: `docs/samurai/`;
@@ -315,7 +328,8 @@ Stills are made by the gallery scripts in `tests/`:
 - the controller screens: `docs/controls/`;
 - the harder road of version 2.6, its thieves and its new pages: `docs/road/`;
 - the night parade of version 2.7, its gates and the secret arts: `docs/night/`;
-- the painted road of version 2.8, the marks of a fight and the scroll: `docs/details/`.
+- the painted road of version 2.8, the marks of a fight and the scroll: `docs/details/`;
+- the moves of version 2.9: `docs/combat-upgrade/`.
 
 `tests/perf_benchmark.gd` measures the frame rate of six busy scenes, with `--rooms` of every room of the road, and with `--yokai` of the ten fights of the night parade (results in `docs/performance/`).
 
@@ -331,4 +345,4 @@ Keep the EXE and PCK together. The preset excludes `tests/`, `tools/` and `docs/
 
 ## Limits
 
-By hand, one journey has been finished so far: the main road of version 2.6 on the Traveller's path, the gentlest of the three, in a little under eleven minutes. The Ronin's and the Master's paths, most of the side areas, the night parade of version 2.7, the scroll of version 2.8, key and button rebinding, and the physical PS4 controller or PS2 adapter are covered only by automated checks. Art and audio are generated by code. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md), [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ASSET_CREDITS.md](docs/ASSET_CREDITS.md).
+By hand, two journeys have been finished so far, both along the main road and on the Traveller's path, the gentlest of the three: one in version 2.6, in a little under eleven minutes, and one with the combat upgrade up to stage 4, in thirteen and a half. The Ronin's and the Master's paths, most of the side areas, the night parade of version 2.7, the scroll of version 2.8, key and button rebinding, and the physical PS4 controller or PS2 adapter are covered only by automated checks. Art and audio are generated by code. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md), [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/ASSET_CREDITS.md](docs/ASSET_CREDITS.md).

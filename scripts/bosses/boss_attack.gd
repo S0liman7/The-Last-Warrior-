@@ -66,12 +66,17 @@ func cut_down() -> void:
 		else: fx.halves(position,motion.normalized(),Color("4a4450") if style=="feather" else Color("c9ccd3"))
 	cancel()
 
+## A hit holds its owner still: what he has only marked so far waits with him, and the blow falls when he strikes.
+## (What is on its way already goes on.)
+func waits() -> bool:
+	return age<warning_seconds and HitFreeze.stops(source)
+
 func _box_center() -> Vector2:
 	# Ground attacks stand on the floor line; flying ones are centred on their position.
 	return Vector2(0,-dimensions.y/2) if kind in ["shockwave","spikes","fire","falling"] else Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
-	if cancelled: return
+	if cancelled or waits(): return
 	age+=delta
 	if kind=="shout":
 		# A guardian that reels, falls or changes its shape has no breath left for it.

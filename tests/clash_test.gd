@@ -41,11 +41,11 @@ func crossed() -> void:
 	var its: float=foe.position.x
 	var spark: bool=not p.effects.sparks.is_empty()
 	var held: int=0
-	while Engine.time_scale<1.0 and held<30:
+	while frozen() and frozen(foe) and held<30:
 		held+=1
 		await process_frame
 	check(clashes==1 and p.health.current==p.health.maximum and foe.health.current==20,"Two blades at the same moment: they meet once and nobody is hurt")
-	check(spark and held>=5 and held<=7,"...with sparks, and the world stops for a tenth of a second (%d frames)" % held)
+	check(spark and held>=5 and held<=7,"...with sparks, and both stand still for a tenth of a second (%d frames)" % held)
 	check(is_equal_approx(p.ki,p.feel.ki_per_clash),"...he gains a little Spirit (%d)" % int(p.ki))
 	check(p.invulnerable_left>.2 and p.hurtbox.receive_hit(1,Vector2.LEFT)==false,"...and has a moment of safety (%.2f s)" % p.invulnerable_left)
 	await frames(12)
@@ -121,7 +121,7 @@ func arrows() -> void:
 		await frames(7)
 		press("attack")
 		await until(func() -> bool: return get_nodes_in_group("projectiles").is_empty(),20)
-		var stopped: bool=Engine.time_scale<1.0
+		var stopped: bool=frozen()
 		var halves: int=game.room.fx.bits.filter(func(bit: Dictionary) -> bool: return bit.kind=="half").size()
 		release("attack")
 		await frames(12)

@@ -273,11 +273,11 @@ func _the_spirit_and_the_keys() -> void:
 	await key(KEY_4)
 	await frames(2)
 	check(is_equal_approx(Engine.time_scale,lab.slow_speed),"Key 4 slows time down")
-	game._hit_stop(.05,.05)
+	game._hold_world(.05)
 	await until(func() -> bool: return game.stop_left<=0.0,120)
 	await process_frame
 	await process_frame
-	check(is_equal_approx(Engine.time_scale,lab.slow_speed),"A freeze in between does not end the slow motion")
+	check(is_equal_approx(Engine.time_scale,lab.slow_speed),"A dash in between does not end the slow motion")
 	await key(KEY_ESCAPE)
 	await process_frame
 	await process_frame

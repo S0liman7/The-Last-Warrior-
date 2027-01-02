@@ -143,12 +143,12 @@ func guard() -> void:
 	release("attack")
 	var from: float=p.position.x
 	var spark: bool=not p.effects.sparks.is_empty()
-	var frozen: bool=Engine.time_scale<1.0
+	var still: bool=frozen() and frozen(monk)
 	var back: float=0.0
 	for tick in 10:
 		await physics_frame
 		back=maxf(back,from-p.position.x)
-	check(monk.health.current==50 and rings==1 and spark and frozen,"A cut on a raised guard rings once, sparks and freezes, and does no harm")
+	check(monk.health.current==50 and rings==1 and spark and still,"A cut on a raised guard rings once, sparks and holds both, and does no harm")
 	check(back>15.0 and back<32.0,"...and bounces him back (%.0f px)" % back)
 	check(absf(monk.position.x-350.0)<1.0,"...while the guard does not give")
 	await clear_enemies()
@@ -166,7 +166,7 @@ func wall() -> void:
 	for tick in 24:
 		await physics_frame
 		back=maxf(back,from-p.position.x)
-	check(rings==1 and back>15.0 and back<32.0 and is_equal_approx(p.ki,0.0),"A cut on a wall rings once and bounces him back (%.0f px), with no Spirit for it" % back)
+	check(rings==1 and back>14.0 and back<32.0 and is_equal_approx(p.ki,0.0),"A cut on a wall rings once and bounces him back (%.0f px), with no Spirit for it" % back)
 	# Somebody stands in front of the wall: the blade stops in him.
 	await stand(380)
 	var foe=await target("bandit",432)

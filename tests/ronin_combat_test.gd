@@ -1,7 +1,7 @@
 extends SceneTree
-## Step 2 combat fixtures: the three-cut combo (separate hitboxes, lunge, 0.4 s reset), hit-stop
-## and Spirit, the Iaido Strike (hold/release, Spirit cost, guard break), the 0.15 s parry (deflect,
-## slow motion, sparks, stun), hurt and death, dash i-frames and the Wind Blade.
+## Step 2 combat fixtures: the three-cut combo (separate hitboxes, lunge, 0.4 s reset), the
+## freeze of a hit and Spirit, the Iaido Strike (hold/release, Spirit cost, guard break), the 0.15 s parry (deflect,
+## both stand still, sparks, stun), hurt and death, dash i-frames and the Wind Blade.
 const HIT:=0
 const BLOCKED:=1
 const PARRIED:=2
@@ -128,7 +128,7 @@ func run() -> void:
 	check(p.visual.logical==&"attack_1","After 0.4 s the combo starts again from the first cut")
 	await frames(30)
 
-	# A landed cut: damage, knockback, Spirit, hit-stop and sparks.
+	# A landed cut: damage, knockback, Spirit, a short freeze and sparks.
 	await settle_at(300)
 	var dummy=spawn("bandit",352)
 	var hp: int=dummy.health.current
@@ -137,13 +137,13 @@ func run() -> void:
 	for i in 14:
 		await physics_frame
 		if i==2: Input.action_release("attack")
-		if Engine.time_scale<1: stopped=true
+		if p.hit_freeze.holding and dummy.get_node("HitFreeze").holding and Engine.time_scale==1.0: stopped=true
 	check(dummy.health.current==hp-1,"The first cut damages an enemy through its hurtbox")
 	check(is_equal_approx(p.ki,p.ki_per_hit),"A landed cut fills Spirit (%.0f)" % p.ki)
-	check(stopped,"A landed cut freezes time briefly (hit-stop)")
+	check(stopped,"A landed cut holds both for a moment, and only them")
 	check(dummy.velocity.x>50,"The cut knocks the enemy back")
 	await frames(8)
-	check(is_equal_approx(Engine.time_scale,1.0),"Time returns to normal after the hit-stop")
+	check(not p.hit_freeze.holding and not dummy.get_node("HitFreeze").holding,"Then both move again")
 	dummy.queue_free()
 	await frames(20)
 
@@ -202,7 +202,7 @@ func run() -> void:
 	check(result==PARRIED and p.health.current==hp,"A blow inside the parry window is deflected without damage")
 	check(foe.parried==1,"The attacker is told it was parried (and stuns)")
 	check(is_equal_approx(p.ki,p.ki_per_parry),"A parry fills Spirit")
-	check(Engine.time_scale<=.25,"A parry plays slow motion")
+	check(p.hit_freeze.holding and p.hit_freeze.left>.15,"A parry holds him still for a long moment")
 	check(not p.effects.sparks.is_empty(),"A parry throws sparks")
 	strike(foe,Vector2(-1,0))
 	check(is_equal_approx(p.ki,p.ki_per_parry),"The same attacker is only rewarded once per parry")

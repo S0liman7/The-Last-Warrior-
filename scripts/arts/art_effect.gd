@@ -71,7 +71,7 @@ func hit_one(area: DeliveryHurtbox,blow: Dictionary,side: float) -> bool:
 	hit.launch=float(blow.get("lift",0.0))
 	hit.guard_break=float(blow.get("breaks",0.0))>0.0
 	if area.take_hit(hit)!=HitData.Result.HIT: return false
-	if is_instance_valid(ronin): ronin.on_skill_hit(area)
+	if is_instance_valid(ronin): ronin.on_skill_hit(area,hit)
 	return true
 
 ## The foes of this room and its guardian, as long as they stand and can be struck.

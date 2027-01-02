@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	for tail in tails:
 		if moved.length()>TELEPORT:
 			for i in tail.at.size(): tail.at[i]+=moved
-		# In a freeze-frame the cloth holds still with everything else.
+		# While the world holds its breath (a dash begins), the cloth holds still with everything else.
 		if delta>.002: _step(tail,delta)
 		else: tail.at[0]=knot
 	queue_redraw()

@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/player/scarf.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/player/state_machine.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/player/combat_feel.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/components/hit_freeze.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/player/states/idle.gd" id="s1"]
 [ext_resource type="Script" path="res://scripts/player/states/run.gd" id="s2"]
 [ext_resource type="Script" path="res://scripts/player/states/jump.gd" id="s3"]
@@ -84,6 +85,9 @@ meets_blades = true
 
 [node name="CombatFeel" type="Node" parent="."]
 script = ExtResource("9")
+
+[node name="HitFreeze" type="Node" parent="."]
+script = ExtResource("10")
 
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("7")
@@ -188,9 +192,11 @@ script = ExtResource("8")
 script = ExtResource("5")
 
 [node name="Effects" type="Node2D" parent="."]
+process_mode = 1
 script = ExtResource("6")
 
 [node name="Camera2D" type="Camera2D" parent="."]
+process_mode = 1
 position = Vector2(0, -140)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0

@@ -1216,3 +1216,31 @@ One combo from the ground into the air and back down, built in six stages. The p
 - Edited: `scripts/player.gd`, `scripts/controls.gd`, `scripts/enemy_tactical.gd`, `samurai_enemy.gd`, `champion.gd`, `samurai_enemy_visual.gd`, `pixel_figure.gd`, `boss_profile.gd`, `boss_hazard.gd`, `projectile.gd`, `room.gd`, `main.gd`, `scripts/bosses/` (the shared script, those that move by rules of their own, and the figures), `scripts/components/` (`hit_data.gd`, `hurtbox.gd`, `health.gd`), `scripts/player/states/dash.gd`, `dash_slash.gd`, `whirlwind.gd`, `scripts/lab/`, `ui/interface.gd`, `ui/health_frame.gd`, `scenes/enemy_tactical.tscn`, `scenes/bosses/samurai_boss.tscn`, nine files in `bosses/`, and the tests.
 
 **By hand:** fifteen minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).
+
+## Version 2.9: the combat upgrade, stage 6: hit feel, sounds and controllers (2 January 2027, branch `combat-upgrade`)
+
+With this stage the combat upgrade is complete. Its six stages together are version 2.9.
+
+**What is new**
+- **A blow stops only the two who fight.** The ronin and the foe he has struck stand still for 0.05 s (0.1 s for the launcher, the slam and the last cut of a combo), and everything around them goes on. Until now the whole game slowed down. The same goes for guards, walls, crossed blades, wounds and perfect parries (the table is in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md)). *Freeze on blows* in the settings turns it off.
+- **No press is lost in that time,** and both go on in the same frame, with all their clocks.
+- **Two new sounds:** the launcher (rising steel and wind) and the slam (a deep drum and breaking stone). Every other cut sounds a little higher or lower than the one before it. Which sound a blow makes, how loud and how high, is in its file in `data/katana/`.
+- **The camera shakes a little for the launcher and the slam.** Other cuts, guards, crossed blades and parries leave it still; they used to push it. The setting is called *Camera shake* now.
+- **Sparks** burst along the way of the blade, with a crimson edge, and slow down in the air.
+- **Menus ask for actions of the Input Map,** never for the number of a button. Whoever puts "back" or "pause" on other buttons finds them there.
+- **The test room** shows how long the last stop was.
+
+**What is different from before**
+- **A perfect parry** holds both for 0.18 s. Before, the whole game ran in slow motion for 0.22 s.
+- **The dash** still holds the whole world for its first two frames. Without that it would feel different, and running, jumping and dashing have to stay as they are (`same_moves_test`).
+- **The warnings of a guardian** (marks on the ground, the signs over its head) wait while it is held, so a blow never makes them come sooner. What already flies goes on.
+- **A guardian notices every dash that goes right through it,** once for each dash. In stage 5 only a dash whose blade had struck it counted for the shout. For a tenth of a second after every blow a guardian is safe, and a quick dash behind a cut falls into that time.
+- **The safety after a blow** lasts exactly as long as its number says. A rounding error made it one frame longer now and then.
+
+**How hard are the guardians now?** For whoever fights fairly, as hard as before: the bot that parries and dodges won 140 of 208 fights in stage 5 and wins 141 now. The blind one, which knows only three cuts and a dash through the guardian, won 34 of 126 and wins 19. Seven other patterns, each played again and again without looking, win 22 of 140 together, as in stage 5.
+
+**Files**
+- Created: `scripts/components/hit_freeze.gd`, `audio/launch_hit.wav`, `audio/slam_hit.wav`, `tests/hit_freeze_test.gd`.
+- Edited: `scripts/player.gd`, `scripts/main.gd`, `scripts/player/` (`combat_feel.gd`, `katana_cut.gd`, `skill_cut.gd`, `scarf.gd`, `states/dash.gd`, `parry.gd`, `rising_cut.gd`, `falling_cut.gd`), `data/katana/`, `scripts/player_effects.gd`, `scripts/sound.gd`, `scripts/components/` (`hit_data.gd`, `hitbox.gd`, `health.gd`), `scripts/bosses/samurai_boss.gd`, `boss_attack.gd`, `night_attack.gd`, `scripts/boss_hazard.gd`, `enemy_spore.gd`, `earth_wave.gd`, `kunai.gd`, `scripts/arts/`, `scripts/lab/`, `ui/interface.gd`, `ui/screen_tint.gd`, `scenes/player.tscn`, `enemy_tactical.tscn`, `bosses/samurai_boss.tscn`, `tools/generate_samurai_audio.gd`, and the tests that knew the old stop.
+
+**By hand:** ten minutes in the test room, listed in [docs/COMBAT_UPGRADE.md](../COMBAT_UPGRADE.md).

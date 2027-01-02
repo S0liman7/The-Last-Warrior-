@@ -15,7 +15,7 @@ func ring_out() -> void:
 		fx().ring(position+Vector2(0,-30),light.lightened(.4),n.radius,.34)
 		fx().burst(position+Vector2(0,-30),Color("ffe9c0"),16,300)
 	Sound.play("kettle_ring",-2)
-	if is_instance_valid(ronin): ronin.hit_stop.emit(.06,.05)
+	if is_instance_valid(ronin): ronin.freeze(.06,[ronin])
 
 func _physics_process(delta: float) -> void:
 	age+=delta

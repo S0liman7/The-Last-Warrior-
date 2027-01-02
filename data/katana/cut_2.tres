@@ -6,6 +6,7 @@
 script = ExtResource("1")
 animation = &"attack_2"
 sound = "katana_2"
+hit_pitch = 1.06
 startup = 0.05
 active = 0.08
 recovery = 0.15

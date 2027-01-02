@@ -41,9 +41,9 @@ var transition_cooldown: float = 0
 var shake: float = 0
 ## The upper limit of the view (px), see _hold_view().
 var view_top: float = 0.0
-## A short push of the camera that settles back: toward a landed cut, away from a blow taken.
+## A short push of the camera that settles back: as he dashes, lands after a long fall, or is struck.
 var kick := Vector2.ZERO
-## Real seconds of hit-stop left; Engine.time_scale stays low until it runs out.
+## Real seconds for which the world still holds its breath (_hold_world); Engine.time_scale stays low until then.
 var stop_left: float = 0
 ## The time scale this frame's delta was computed with (set at the end of the previous frame).
 var frame_scale: float = 1
@@ -69,6 +69,9 @@ const DUEL_FLOOR: float=500.0
 const DUEL_HEADROOM: float=130.0
 ## How fast the view settles there, and lets go again (px/s).
 const DUEL_VIEW_SPEED: float=420.0
+## How fast time runs while the world holds its breath, and how long he and a thief stand still when the thief falls (s).
+const HELD: float=.05
+const FALL_STOP: float=.25
 ## Guardians whose pre-fight words were already heard this session (not repeated on a retry).
 var heard_dialogue: Array[String] = []
 ## What happens when the conversation on screen is closed (a gift changes hands).
@@ -98,7 +101,7 @@ func _notification(what: int) -> void:
 
 func show_title() -> void:
 	get_tree().paused = false
-	_clear_hit_stop()
+	_let_world_go()
 	end_boss_rush()
 	Progress.in_adventure = false
 	playing = false
@@ -155,13 +158,13 @@ func _on_command(action: String) -> void:
 			ui.toast("Carry the letter to Burning Castle. The glowing stones along the road remember what your master taught you.",7)
 		"pause":
 			if playing and not busy and ending_clock<0:
-				_clear_hit_stop()
+				_let_world_go()
 				get_tree().paused=true
 				ui.pause_menu(rush_status())
 		"resume": resume()
 		"map":
 			if playing and not busy and ending_clock<0:
-				_clear_hit_stop()
+				_let_world_go()
 				get_tree().paused=true
 				ui.map_menu(room_id)
 		"settings_title": ui.settings_menu(false)
@@ -245,10 +248,11 @@ func begin_session(id: String, at: Vector2) -> void:
 	player=PLAYER.instantiate()
 	player.died.connect(_on_player_died)
 	player.hit_confirmed.connect(_on_hit_confirmed)
-	player.hit_stop.connect(_hit_stop)
+	player.world_held.connect(_hold_world)
 	player.parried.connect(_on_player_parried)
 	player.rang.connect(_on_player_rang)
 	player.clashed.connect(_on_player_clashed)
+	player.jolted.connect(_on_player_jolted)
 	player.damaged.connect(_on_player_damaged)
 	player.jumped.connect(func() -> void: room.fx.dust(player.position,0,3,.7))
 	player.dashed.connect(_on_player_dashed)
@@ -309,7 +313,7 @@ func _on_pad_connected(_id: int,name: String,known: bool) -> void:
 func _on_pad_disconnected(id: int,name: String) -> void:
 	var in_hands: bool=Controls.gamepad and id==Controls.device
 	if in_hands and playing and not busy and ui.mode=="none" and ending_clock<0:
-		_clear_hit_stop()
+		_let_world_go()
 		if is_instance_valid(player): player.cancel_actions(false)
 		get_tree().paused=true
 		ui.pad_lost_menu(name)
@@ -320,7 +324,7 @@ func _on_pad_disconnected(id: int,name: String) -> void:
 func _on_pad_needs_mapping(id: int) -> void:
 	if ui.mode in ["pad_map","pad_map_offer"] or not Controls.pads.has(id): return
 	if playing and not busy and ui.mode=="none" and ending_clock<0:
-		_clear_hit_stop()
+		_let_world_go()
 		if is_instance_valid(player): player.cancel_actions(false)
 		get_tree().paused=true
 		ui.pad_map_offer(id,"game")
@@ -451,7 +455,7 @@ func _process(delta: float) -> void:
 		# Delta was scaled by the time scale in force when this frame began; dividing by that
 		# scale (not one a hit set mid-frame) restores real seconds.
 		stop_left-=delta/maxf(frame_scale,.001)
-		if stop_left<=0: _clear_hit_stop()
+		if stop_left<=0: _let_world_go()
 	frame_scale=Engine.time_scale
 	if not playing or not is_instance_valid(player) or not is_instance_valid(player.camera):
 		return
@@ -757,8 +761,8 @@ func _on_champion_fallen(who: String,at: Vector2) -> void:
 	retry_streak=0
 	shake=maxf(shake,7.0)
 	Controls.rumble(.6,.9,.4)
-	_hit_stop(.35,.3)
 	if not is_instance_valid(player) or player.health.dead: return
+	player.freeze(FALL_STOP,[player,room.champion])
 	player.refill_breaths()
 	player.add_ki(player.max_ki)
 	room.fx.orb(at+Vector2(0,-40),player.position+Vector2(0,-30),info.aura,1.7,player)
@@ -835,7 +839,7 @@ func _show_gift(words: Array) -> void:
 
 func speak(lines: Array[String]) -> void:
 	player.cancel_actions(false)
-	_clear_hit_stop()
+	_let_world_go()
 	get_tree().paused=true
 	# Notices name keys or pad buttons to match the device in the player's hands.
 	var spoken: Array[String]=[]
@@ -846,7 +850,7 @@ func interact(object: Node2D) -> void:
 	match object.kind:
 		"checkpoint" when _can_change_omamori(object):
 			player.cancel_actions(false)
-			_clear_hit_stop()
+			_let_world_go()
 			get_tree().paused=true
 			ui.omamori_menu(player.cords(),true,false,_can_travel())
 		"checkpoint":
@@ -976,10 +980,7 @@ func _on_player_died() -> void:
 	if busy:
 		return
 	busy=true
-	# A fall during a parry's slow motion must not leave the world slowed: only the last blow itself
-	# still stops it.
-	_clear_hit_stop()
-	_hit_stop(player.feel.hurt_stop,.02)
+	_let_world_go()
 	shake=8
 	ui.damage_flash()
 	ui.update_hud(0,player.health.maximum,player.ki,player.max_ki,false,rush_status() if rush_active else room.data.name)
@@ -1007,7 +1008,7 @@ func _on_player_died() -> void:
 func retry_from_shrine() -> void:
 	if not playing or ui.mode!="death": return
 	ui.dismiss()
-	_clear_hit_stop()
+	_let_world_go()
 	var target_room: String=RUSH_ARENAS[rush_index] if rush_active else Progress.checkpoint_room
 	var target_at: Vector2=RUSH_START if rush_active else Progress.checkpoint_position
 	# Revive the ronin BEFORE the room is rebuilt. Enemies created by load_room() start thinking
@@ -1082,7 +1083,7 @@ func _rush_finished() -> void:
 	if record:
 		Progress.set_setting("rush_best",rush_time)
 		best=rush_time
-	_clear_hit_stop()
+	_let_world_go()
 	get_tree().paused=true
 	ui.rush_results(rush_time,best,record,rush_falls)
 
@@ -1101,41 +1102,38 @@ func rush_status() -> String:
 	if not rush_active: return ""
 	return "BOSS RUSH  ·  %d / %d  ·  %s" % [mini(rush_index+1,RUSH_ARENAS.size()),RUSH_ARENAS.size(),ui.rush_clock(rush_time)]
 
+## A cut that lands is felt in the hands. The picture stays still...
 func _on_hit_confirmed() -> void:
-	shake=maxf(shake,2.5)
-	# The camera leans into a cut that lands, giving it weight.
-	if is_instance_valid(player): kick+=Vector2(player.facing*4.0,0)
 	Controls.rumble(.25,.1,.07)
+
+## ...but for two of his cuts: the launcher when it strikes, and the slam when it comes down (KatanaCut.shake).
+func _on_player_jolted(strength: float) -> void:
+	shake=maxf(shake,strength)
+	Controls.rumble(.35,.55,.13)
 
 ## His blade rang on a guard or a wall: the jolt runs back through his arms.
 func _on_player_rang(_at: Vector2) -> void:
-	shake=maxf(shake,3.0)
-	kick+=Vector2(-player.facing*5.0,0)
 	Controls.rumble(.35,.2,.09)
 
-## Two blades met and threw both men back. A perfect parry still shakes the world more.
+## Two blades met and threw both men back.
 func _on_player_clashed(at: Vector2) -> void:
-	shake=maxf(shake,3.5)
-	kick+=Vector2(-player.facing*7.0,-1.0)
 	room.fx.ring(at,Color("ffe1a1"),40,.22)
 	Controls.rumble(.45,.5,.12)
 
 func _on_player_parried(at: Vector2) -> void:
-	shake=maxf(shake,4.0)
-	if is_instance_valid(player): kick+=Vector2(-player.facing*3.0,-1.0)
 	Controls.rumble(.4,.7,.12)
 	# A perfect parry: the screen flashes white (the petals come from the ronin's effects).
 	ui.white_flash()
 	if is_instance_valid(room): room.fx.ring(at,Color("fff1c2"),46,.3)
 
-func _hit_stop(seconds: float, scale: float) -> void:
-	# Freeze-frame on impact (40-80 ms) or the parry's slow motion. Overlapping requests keep
-	# the longer duration and the slower scale.
+## The world holds its breath for so many real seconds, as a dash begins. Nothing else slows it down: a hit stops only
+## the two fighters (Player.freeze).
+func _hold_world(seconds: float) -> void:
 	if not playing or not Progress.settings.freeze: return
-	Engine.time_scale=minf(Engine.time_scale,scale) if stop_left>0 else scale
+	Engine.time_scale=HELD
 	stop_left=maxf(stop_left,seconds)
 
-func _clear_hit_stop() -> void:
+func _let_world_go() -> void:
 	stop_left=0
 	Engine.time_scale=1
 
@@ -1148,7 +1146,7 @@ const ENDING_PANELS: Array = [
 
 func ending_cutscene() -> void:
 	player.cancel_actions(true)
-	_clear_hit_stop()
+	_let_world_go()
 	get_tree().paused=true
 	ui.cutscene(ENDING_PANELS)
 

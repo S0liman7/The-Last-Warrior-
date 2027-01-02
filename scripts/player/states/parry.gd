@@ -1,13 +1,13 @@
 extends PlayerState
 ## Raise the blade for a short window. A parryable hit from in front, inside the window, is
-## deflected: no damage, a slow-motion hit-stop and sparks; the attacker is stunned and Ki
-## fills. A riposte (attack or dash) may follow at once. A missed parry has a short recovery
+## deflected: no damage, both men stand still for a long moment, and sparks fly; the attacker is stunned and
+## Ki fills. A riposte (attack or dash) may follow at once. A missed parry has a short recovery
 ## and then a cooldown, so it cannot be held up like a shield.
 @export var window: float=0.15
 @export var recovery: float=0.24
 @export var cooldown: float=0.3
-@export var slow_motion: float=0.22
-@export var slow_scale: float=0.2
+## He and the one whose blow he has turned stand still for this long (s).
+@export var stop: float=0.18
 @export var success_invulnerability: float=0.35
 var succeeded: bool=false
 ## Attackers already deflected during this parry, so one blow is rewarded once.
@@ -33,7 +33,7 @@ func deflect(hit: HitData) -> void:
 	succeeded=true
 	p.add_ki(p.ki_per_parry)
 	p.invulnerable_left=maxf(p.invulnerable_left,success_invulnerability)
-	p.hit_stop.emit(slow_motion,slow_scale)
+	p.freeze(stop,[p,hit.source])
 	var at: Vector2=p.global_position+Vector2(p.facing*18,-36)
 	p.effects.parry_spark(at)
 	p.parried.emit(at)

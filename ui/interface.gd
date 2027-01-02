@@ -211,8 +211,8 @@ func _input(event: InputEvent) -> void:
 		if mode=="settings": settings_menu(return_to_pause,"fullscreen")
 		get_viewport().set_input_as_handled()
 		return
-	# On a pad, B backs out of any menu; during play the same button stays the dash.
-	var back: bool=event.is_action_pressed("pause_game") or (mode not in ["none","title"] and event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)
+	# On a pad, ○ (the action ui_cancel) backs out of any menu; during play the same button stays the dash.
+	var back: bool=event.is_action_pressed("pause_game") or (mode not in ["none","title"] and event.is_action_pressed("ui_cancel"))
 	if back:
 		if mode in ["dialog","letter"]:
 			command.emit("resume")
@@ -596,7 +596,7 @@ func settings_menu(from_pause: bool,focus: String="back") -> void:
 		focus_box(slider)
 		card.add_child(slider)
 	var targets: Dictionary={}
-	var toggles: Array=[["shake","Screen shake  ·  vibration is in Controls"],["freeze","Freeze on blows  ·  cuts, wounds and parries"],["flashes","Screen flashes  ·  wounds and perfect parries"],["fullscreen","Fullscreen  ·  F11"]]
+	var toggles: Array=[["shake","Camera shake  ·  vibration is in Controls"],["freeze","Freeze on blows  ·  only the two who fight"],["flashes","Screen flashes  ·  wounds and perfect parries"],["fullscreen","Fullscreen  ·  F11"]]
 	for index in toggles.size():
 		var key: String=toggles[index][0]
 		var check := CheckButton.new()
@@ -828,7 +828,7 @@ func _capture_rebind(event: InputEvent) -> bool:
 	if rebinding.is_empty(): return false
 	var key_press: bool=event is InputEventKey and event.pressed and not event.echo
 	var mouse_press: bool=event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE,MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2]
-	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_START,JOY_BUTTON_B]:
+	if event is InputEventJoypadButton and (event.is_action_pressed("pause_game") or event.is_action_pressed("ui_cancel")):
 		# A pad user who chose a keyboard row can back out without a keyboard.
 		var waiting: String=rebinding
 		rebinding=""
@@ -858,7 +858,7 @@ func _capture_pad_rebind(event: InputEvent) -> bool:
 	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion): return false
 	# Every controller event belongs to the rebind while it waits (no menu moves meanwhile).
 	if rebind_ignore>0: return true
-	if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START:
+	if event.is_action_pressed("pause_game"):
 		rebinding_pad=""
 		controls_menu(return_to_pause,"pad:"+action)
 		return true
@@ -1009,7 +1009,7 @@ func pad_lost_menu(name: String) -> void:
 ## The controller came back while the game waited.
 func pad_found(name: String) -> void:
 	if mode!="pad_lost" or not is_instance_valid(lost_label): return
-	lost_label.text="%s is back. Press %s to carry on." % [name,Controls.button_name(JOY_BUTTON_A)]
+	lost_label.text="%s is back. Press %s to carry on." % [name,Controls.pad_names("ui_accept")]
 	lost_label.add_theme_color_override("font_color",TEAL)
 
 func map_menu(room_id: String,focus: String="resume") -> void:
@@ -1193,8 +1193,7 @@ func set_ki_costs(costs: Dictionary) -> void:
 func damage_flash() -> void:
 	if Progress.settings.flashes: tint.flash()
 
-## A perfect parry: the whole screen flashes white for a moment (in real time, through the slow
-## motion that follows).
+## A perfect parry: the whole screen flashes white for a moment (in real time).
 func white_flash(strength: float=.55,seconds: float=.18) -> void:
 	if not Progress.settings.flashes: return
 	if is_instance_valid(white_tween): white_tween.kill()

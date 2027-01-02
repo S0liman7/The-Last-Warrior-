@@ -1,14 +1,14 @@
-﻿# Known limitations (version 2.8 and the combat upgrade up to stage 5)
+﻿# Known limitations (version 2.9)
 
-**Hardly tried by a person yet.** One journey has been finished by hand: the main road of version 2.6 on the Traveller's path, the gentlest of the three, in 10:43 minutes of play with two falls. Nobody has written down how it felt. Everything below has automated checks, but no such playthrough yet:
+**Hardly tried by a person yet.** Two journeys have been finished by hand, both along the main road and on the Traveller's path, the gentlest of the three: one in version 2.6, in 10:43 minutes of play with two falls, and one with the combat upgrade up to stage 4, in 13:32 minutes without a fall. Nobody has written down how they felt. Everything below has automated checks, but no such playthrough yet:
 - the full journey on the Ronin's and the Master's path, and the side areas (their length is not measured);
-- the movement of version 2.3: jump arc, forgiveness, dash and the freeze-frames (tuned by measurement, film and the boss bot);
+- the movement of version 2.3: jump arc, forgiveness, dash and its short stop of the world (tuned by measurement, film and the boss bot);
 - the twelve skills of version 2.4 and learning eight of them so early: whether two areas are enough to remember all the buttons, and how much easier a good player finds the guardians (tuned by film and two bots);
 - the combat of version 2.5: whether the freezes, the recoil and the crossed blades feel right in the hands (measured frame by frame, not felt), and which omamori are too strong or too weak together (each one was measured alone);
 - the three paths of version 2.6: whether the Ronin's path is hard but fair, whether the Traveller's is easy enough for somebody who never plays, and whether the Master's can be beaten at all (tuned with the boss bot only, which has faster reactions than a person but none of the techniques);
 - the night parade of version 2.7: whether the ten yokai are fair and different enough from each other, whether their warnings can be read at a glance, and which three secret arts a player likes to wear (every move was looked at frame by frame and measured with the boss bot, nobody has fought them yet);
 - the painted road of version 2.8: whether the many small things please or distract, and whether every foe and every warning stands out from them for eyes other than ours (every room and every attack of the guardians and yokai was looked at as a still picture, and scenery is kept lower in contrast than whatever hurts);
-- the combat upgrade: how the combo, the skills and launching a guardian feel with a real controller, and whether guardians that can be launched are too easy or too hard for a person (each stage has a list of things to try by hand in [COMBAT_UPGRADE.md](COMBAT_UPGRADE.md));
+- the combat upgrade: how the combo, the skills and launching a guardian feel with a real controller, whether the short stop of a blow, its sounds and the small shake of the camera are too weak or too strong, and whether guardians that can be launched are too easy or too hard for a person (each stage has a list of things to try by hand in [COMBAT_UPGRADE.md](COMBAT_UPGRADE.md));
 - the new rooms: every road, jump and secret was walked by a program with real key presses, but nobody has yet got lost in them;
 - whether players find the thieves' readers, the trials, the Jizō, the hidden caves, the two hidden entrances and the cracked walls without help (the journal and the map give hints);
 - key and button rebinding with a real keyboard and controller;

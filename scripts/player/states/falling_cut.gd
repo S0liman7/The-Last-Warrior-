@@ -128,12 +128,14 @@ func _land() -> void:
 	var p=player
 	phase="land"
 	landed_at=elapsed
+	# He and whoever he has brought down with him stand still for a moment.
+	if p.cut_landed: p.freeze(cut.freeze_time,[p]+p.katana.victims())
 	_shake_the_ground()
 	p.katana.deactivate()
 	p.effects.ghosting=false
-	Sound.play("stone_land",-10,.9)
+	Sound.play(cut.land_sound,-3.0 if p.cut_landed else -10.0)
+	p.jolted.emit(cut.shake if p.cut_landed else cut.shake*.5)
 	for side: float in [-1.0,1.0]: p.scuffed.emit(side,1.0)
-	if p.cut_landed: p.hit_stop.emit(cut.freeze_time,.05)
 
 ## The shockwave strikes everybody near by whom the blade has not struck already. No Ki comes of it.
 func _shake_the_ground() -> void:
@@ -153,6 +155,7 @@ func _shake_the_ground() -> void:
 	wave.knockback=cut.wave_push
 	wave.reach=cut.wave_reach
 	wave.height=36.0
+	wave.freeze=cut.freeze_time
 	wave.run_time=.1
 	wave.linger=.24
 	wave.struck.assign(p.katana.struck)

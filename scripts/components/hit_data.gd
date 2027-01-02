@@ -22,8 +22,10 @@ var source: Node=null
 ## Free label for effects and sound: "cut", "heavy", "skill", "wind", "enemy", "hazard". A "skill" is paid with
 ## Spirit, so it gives none.
 var kind: String="enemy"
-## Real-time hit-stop the attacker wants when this lands (0 = none).
+## The two fighters stand still for this long (s) when it lands (0 = not at all). See HitFreeze.
 var freeze: float=0.0
+## The cut of the katana it comes from, with all its numbers; null for everything else.
+var cut: KatanaCut=null
 ## Push on the attacker himself when it lands, in px/s (0 = none).
 var recoil: float=0.0
 ## The mark the ronin's blade leaves where it lands: its slant (degrees, facing right) and length (px).

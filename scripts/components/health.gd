@@ -21,8 +21,13 @@ var wounds: float = 0.0
 func _ready() -> void:
 	current = maximum
 
-func _physics_process(delta: float) -> void:
-	immune_left = maxf(0.0, immune_left - delta)
+func _physics_process(delta: float) -> void: run_out(delta)
+
+## His moment of safety after a blow runs out.
+func run_out(delta: float) -> void:
+	immune_left -= delta
+	# (Six frames of a sixtieth are not quite 0.1 s in a computer: what is left over is no frame more.)
+	if immune_left < 0.001: immune_left = 0.0
 
 ## True when the blow counted, even if it has not taken a whole point yet.
 func damage(amount: float = 1.0, direction: Vector2 = Vector2.ZERO) -> bool:

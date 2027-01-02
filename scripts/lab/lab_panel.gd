@@ -56,6 +56,7 @@ func _draw() -> void:
 	_text(EDGE,_y,"%d FPS" % Engine.get_frames_per_second(),DIM,13,HORIZONTAL_ALIGNMENT_RIGHT)
 	_y+=8.0
 	_row("State",p.fsm.state_name)
+	if p.hit_freeze.length>0.0: _text(EDGE,_y,"freeze %.2f s" % p.hit_freeze.length,GOLD if p.hit_freeze.holding else DIM,13,HORIZONTAL_ALIGNMENT_RIGHT)
 	_row("Move",CombatLab.move_name(p),BoxView.PARTS[p.fsm.current.part()])
 	_parts(p.fsm.current)
 	_row("Spirit","%d / %d" % [p.ki,p.max_ki],SPIRIT)

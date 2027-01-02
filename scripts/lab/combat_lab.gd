@@ -102,7 +102,7 @@ func _put_the_journey_aside() -> void:
 	Progress.checkpoint_position=START
 
 func _process(_delta: float) -> void:
-	# A hit-stop sets the speed of time itself, and back to 1 when it is over.
+	# As a dash begins, the game sets the speed of time itself, and back to 1 a moment later.
 	if slow and game.stop_left<=0.0: Engine.time_scale=1.0 if get_tree().paused else slow_speed
 
 func _physics_process(delta: float) -> void:

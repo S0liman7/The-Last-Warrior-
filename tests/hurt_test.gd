@@ -1,5 +1,5 @@
 extends "res://tests/combat_case.gd"
-## A blow that reaches him: the world stops for a fifth of a second, ink bursts out, the edges of the
+## A blow that reaches him: he stands still for a fifth of a second, ink bursts out, the edges of the
 ## screen darken, the sound goes dull, a health seal cracks, and then he is safe for 1.3 s. Freeze,
 ## shake and flashes follow the game's settings.
 const SETTINGS_FILE:="user://hurt_test_settings.json"
@@ -24,10 +24,10 @@ func open_to_blows(x: float=300.0) -> void:
 func ink() -> int:
 	return game.room.fx.bits.filter(func(bit: Dictionary) -> bool: return bit.kind=="ink").size()
 
-## Counts the pictures shown while the world stands still.
+## Counts the pictures shown while he stands still.
 func still() -> int:
 	var held: int=0
-	while Engine.time_scale<.1 and held<60:
+	while frozen() and held<60:
 		held+=1
 		await process_frame
 	return held
@@ -40,7 +40,7 @@ func a_real_blow() -> void:
 	var full: int=p.health.maximum
 	await until(func() -> bool: return p.health.current<full,40)
 	check(p.health.current==full-1 and p.fsm.state_name=="Hurt","A bandit's blow costs him one seal")
-	check(Engine.time_scale<=.05,"The world stops")
+	check(frozen() and frozen(foe) and Engine.time_scale==1.0,"He and the bandit stand still, and the world goes on")
 	check(ink()>=p.feel.wound_drops,"Ink bursts out of him (%d drops)" % ink())
 	check(p.effects.marks.any(func(mark: Dictionary) -> bool: return mark.has("wound")),"...in long strokes")
 	check(sound.is_dull(),"The sound goes dull")
@@ -66,7 +66,7 @@ func safe_time() -> void:
 	await open_to_blows()
 	p.health.damage(1,Vector2.RIGHT)
 	await frames(2)
-	await until(func() -> bool: return Engine.time_scale>=1.0,40)
+	await until(func() -> bool: return not frozen(),40)
 	var safe: int=0
 	while p.health.immune_left>0 and safe<200:
 		if safe==60: check(p.hurtbox.receive_hit(1,Vector2.LEFT)==false and p.health.current==p.health.maximum-1,"A second blow a second later does nothing")
@@ -77,25 +77,25 @@ func safe_time() -> void:
 	await frames(90)
 
 func comfort() -> void:
-	# Freeze off: neither a wound nor a cut nor a parry touches the clock.
+	# Freeze off: neither a wound nor a cut holds anybody.
 	progress.settings.freeze=false
 	await open_to_blows()
 	p.health.damage(1,Vector2.RIGHT)
-	var slowest: float=1.0
+	var held: int=0
 	for tick in 10:
-		slowest=minf(slowest,Engine.time_scale)
+		held+=int(frozen())
 		await physics_frame
-	check(slowest==1.0 and p.fsm.state_name=="Hurt" and ink()>0,"With freezes turned off a wound does not stop the world, the rest stays")
+	check(held==0 and p.fsm.state_name=="Hurt" and ink()>0,"With freezes turned off a wound does not hold him, the rest stays")
 	await stand(300)
 	var foe=spawn("dummy",350)
 	await frames(3)
 	var health: int=foe.health.current
 	press("attack")
 	for tick in 12:
-		slowest=minf(slowest,Engine.time_scale)
+		held+=int(frozen())+int(frozen(foe))
 		await physics_frame
 	release("attack")
-	check(slowest==1.0 and foe.health.current<health,"...nor does a cut that lands")
+	check(held==0 and foe.health.current<health,"...nor does a cut that lands")
 	await clear_enemies()
 	progress.settings.freeze=true
 	# Shake and flashes.
@@ -104,7 +104,7 @@ func comfort() -> void:
 	await open_to_blows()
 	p.health.damage(1,Vector2.RIGHT)
 	await frames(3)
-	check(p.camera.offset==Vector2.ZERO and game.ui.tint.hit==0.0 and Engine.time_scale<.1,"With shake and flashes off the camera is still and the edges stay clear")
+	check(p.camera.offset==Vector2.ZERO and game.ui.tint.hit==0.0 and frozen(),"With shake and flashes off the camera is still and the edges stay clear")
 	progress.settings.shake=true
 	progress.settings.flashes=true
 	await frames(60)
@@ -124,7 +124,9 @@ func a_fall() -> void:
 	p.safe_position=Vector2(420,639)
 	p.position=Vector2(700,900)
 	p.hazard_return()
-	check(p.position==Vector2(420,639) and p.health.current==p.health.maximum-1 and Engine.time_scale<=.05,"A fall into a pit hurts the same, where he climbs back")
+	var back: bool=p.position==Vector2(420,639)
+	await frames(1)
+	check(back and p.health.current==p.health.maximum-1 and frozen(),"A fall into a pit hurts the same, where he climbs back")
 	check(game.room.fx.bits.any(func(bit: Dictionary) -> bool: return bit.kind=="ink" and absf(bit.at.x-420)<30),"...and the ink bursts out there")
 	await frames(70)
 
@@ -148,11 +150,12 @@ func the_last_blow() -> void:
 	p.health.current=1
 	await frames(60)
 	p.health.damage(1,Vector2.RIGHT)
-	check(p.health.dead and Engine.time_scale<=.05 and ink()>=p.feel.wound_drops,"The last blow stops the world too")
+	var bleeds: bool=ink()>=p.feel.wound_drops
 	await process_frame
 	await process_frame
+	check(p.health.dead and bleeds and frozen(),"The last blow holds him too")
 	check(game.ui.stamp_art.cracks.size()==1 and game.ui.stamp_art.cracks[0].seal==0 and game.ui.tint.hit>.9,"...and breaks the last seal")
-	check(await until(func() -> bool: return game.ui.mode=="death",120) and is_equal_approx(Engine.time_scale,1.0),"Then he falls, and time runs on")
+	check(await until(func() -> bool: return game.ui.mode=="death",120) and not frozen() and is_equal_approx(Engine.time_scale,1.0),"Then he falls")
 	await game.retry_from_shrine()
 	p=game.player
 	check(not p.health.dead and game.ui.stamp_art.cracks.is_empty(),"He rises at the shrine with whole seals")

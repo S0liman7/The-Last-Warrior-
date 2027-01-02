@@ -1,6 +1,6 @@
 extends SceneTree
 ## After the ronin dies and retries from a shrine, his katana must still hurt enemies and
-## bosses: three deaths in a row, and deaths during an attack, a dash, a parry and a hit-stop.
+## bosses: three deaths in a row, and deaths during an attack, a dash, a parry and the freeze of a hit.
 ## Every check uses real input for the cut. QA save path only.
 const QA_SAVE:="user://qa-respawn.json"
 var game
@@ -88,11 +88,12 @@ func run() -> void:
 		await die_and_retry()
 		Input.action_release(action)
 		await cut_nearest("Death during a "+action)
-	# Dying during a hit-stop (the slow motion of a parry).
-	game._hit_stop(.5,.2)
+	# Dying while a hit holds him still, and in the breath the world holds as a dash begins.
+	game.player.freeze(.5,[game.player])
+	game._hold_world(.5)
 	await die_and_retry()
-	check(is_equal_approx(Engine.time_scale,1.0),"A death during a hit-stop leaves time at normal speed")
-	await cut_nearest("Death during a hit-stop")
+	check(is_equal_approx(Engine.time_scale,1.0) and not game.player.hit_freeze.holding,"A death in the freeze of a hit: after it time runs, and so does he")
+	await cut_nearest("Death in a freeze")
 	# The second safeguard: an enemy that stood down when the ronin fell (hurtbox off) stands back
 	# up by itself once he is alive in its room again.
 	var standing: Array=enemies()

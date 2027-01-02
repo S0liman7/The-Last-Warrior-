@@ -4,12 +4,15 @@ extends Control
 const INK:=Color("0b0810")
 const RED:=Color("c9584f")
 ## How dark the edges go (0..1), how far they reach into the picture (px), and how long they take to
-## clear (seconds; the freeze of the blow holds them). Interface sets these from its Inspector group.
+## clear (seconds). Interface sets these from its Inspector group.
 var darkness: float=.9
 var reach: float=230.0
 var clearing: float=.6
+## They stay as dark as they are for this long, while the blow holds him still (s, as CombatFeel.hurt_stop).
+var stays: float=.2
 ## 1 at the moment of the blow, falling to 0.
 var hit: float=0
+var stays_left: float=0
 var low: bool=false
 var time: float=0
 var drawn: float=0
@@ -20,6 +23,7 @@ func _ready() -> void:
 
 func flash() -> void:
 	hit=1
+	stays_left=stays
 
 func pulse() -> float:
 	return .36+.12*sin(time*4.2) if low else 0.0
@@ -30,7 +34,8 @@ func strength() -> float:
 func _process(delta: float) -> void:
 	if get_tree().paused: return
 	time+=delta
-	hit=maxf(0,hit-delta/maxf(clearing,.01))
+	stays_left-=delta
+	if stays_left<=0: hit=maxf(0,hit-delta/maxf(clearing,.01))
 	var value: float=strength()
 	if value>0 or drawn>0: queue_redraw()
 	drawn=value

@@ -19,6 +19,14 @@ extends Node2D
 ## How long the mark of a cut stays on what it struck, and how thick it is (px).
 @export var mark_life: float=0.26
 @export var mark_width: float=9.0
+@export_group("Hit sparks")
+## How many sparks fly from a blow that lands (more from a long cut), how fast the fastest start (px/s), how hard
+## the air holds them back (1/s), and how long they glow (s). They go on the way the blade went: up with the
+## launcher, down with the slam.
+@export var hit_sparks: int=12
+@export var spark_speed: float=860.0
+@export var spark_drag: float=10.0
+@export var spark_life: float=.3
 @export_group("Whirlwind")
 ## The ribbons that go round him: the height of each over the middle of the hitbox and its radius (shares of
 ## the box), its thickness (px), how far it reaches back and how far it follows behind the blade (turns).
@@ -199,9 +207,12 @@ func _follow(item: Dictionary,delta: float) -> void:
 func impact(at: Vector2,direction: int,slant: float=0.0,length: float=70.0) -> void:
 	var way: Vector2=Vector2.from_angle(deg_to_rad(slant))*Vector2(direction,1)
 	marks.append({"at":at,"angle":way.angle(),"length":length,"life":mark_life,"max":mark_life})
-	for index in range(7):
-		var angle: float=(-.9+index*.29)+(PI if direction<0 else 0)
-		particles.append({"at":at,"velocity":Vector2.from_angle(angle)*(65+index%3*23),"life":.22,"max":.22,"color":spark_colour if index%3!=1 else Color.WHITE})
+	var count: int=roundi(hit_sparks*length/70.0)
+	for index in count:
+		# (The further one turns aside, the slower it is.)
+		var aside: float=(index+.5)/count*2.0-1.0
+		var speed: float=spark_speed*(1.0-absf(aside)*.55)*(1.0-index*3%4*.15)
+		particles.append({"at":at,"velocity":way.rotated(aside*1.2)*speed,"life":spark_life,"max":spark_life,"color":[Color.WHITE,GOLD,spark_colour][index%3],"edge":slash_colour,"drag":spark_drag})
 	while particles.size()>64: particles.pop_front()
 
 ## He is struck: ink bursts out of him in long strokes, away from the blow.
@@ -331,11 +342,17 @@ func _physics_process(delta: float) -> void:
 	if not showing and not _shown_last:
 		return
 	_shown_last=showing
-	whirl_left=maxf(0.0,whirl_left-delta)
-	for list in [afterimages,particles,flashes,marks,sparks,cut_lines,petals,glints,motes]:
+	# While a hit holds him still, the crescent and the marks of the blade stay whole; only the sparks fly.
+	var still: float=0.0 if HitFreeze.stops(get_parent()) else delta
+	whirl_left=maxf(0.0,whirl_left-still)
+	for list in [afterimages,marks,cut_lines]:
+		for item in list: item.life-=still
+	for list in [particles,flashes,sparks,petals,glints,motes]:
 		for item in list: item.life-=delta
-	for item in slashes: _follow(item,delta)
-	for particle in particles: particle.at+=particle.velocity*delta
+	for item in slashes: _follow(item,still)
+	for particle in particles:
+		particle.at+=particle.velocity*delta
+		if particle.has("drag"): particle.velocity*=exp(-particle.drag*delta)
 	for mote in motes: mote.at+=mote.velocity*delta
 	for petal in petals:
 		# Light, swaying fall: a little gravity, air drag, and a sideways flutter.
@@ -454,7 +471,14 @@ func _draw_front() -> void:
 		front.draw_circle(spark.at,5*weight+2,Color(1,1,1,weight))
 	for particle in particles:
 		var colour: Color=particle.color
-		front.draw_line(particle.at,particle.at-particle.velocity.normalized()*4,Color(colour,particle.life/particle.max*.8),1.8)
+		var weight: float=particle.life/particle.max
+		if not particle.has("edge"):
+			front.draw_line(particle.at,particle.at-particle.velocity.normalized()*4,Color(colour,weight*.8),1.8)
+			continue
+		# A hit spark: a bright streak with a crimson edge, to be seen before a pale wall and a dark one.
+		var tail: Vector2=particle.at-particle.velocity*.035-particle.velocity.normalized()*3.0
+		front.draw_line(particle.at+particle.velocity.normalized(),tail,Color(particle.edge,minf(1.0,weight*2.0)),1.5+2.5*weight)
+		front.draw_line(particle.at,tail,Color(colour,minf(1.0,weight*2.0)),.8+1.2*weight)
 	for flash in flashes:
 		var weight: float=flash.life/.11
 		front.draw_circle(flash.at,4*weight,Color(1,.95,.9,weight))

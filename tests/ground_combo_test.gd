@@ -85,20 +85,20 @@ func the_numbers() -> void:
 	foe=await target("bandit",350)
 	var timeline: Dictionary={"startup":0,"active":0,"recovery":0}
 	var from: float=foe.position.x
-	var freeze: Array[float]=[0.0]
-	var note:=func(seconds: float,_scale: float) -> void: freeze[0]=seconds
-	p.hit_stop.connect(note)
+	var freeze: float=0.0
+	var clock: float=-1.0
 	press("attack")
 	for tick in 60:
 		await physics_frame
 		if tick==2: release("attack")
-		# (While a hit freezes the world, the clock of the cut stands still.)
-		if p.fsm.state_name=="Cut1" and Engine.time_scale==1.0:
+		freeze=maxf(freeze,p.hit_freeze.left)
+		# (While a hit holds him, the clock of the cut stands still.)
+		if p.fsm.state_name=="Cut1" and p.fsm.current.elapsed!=clock:
+			clock=p.fsm.current.elapsed
 			var now: String=p.fsm.current.part()
 			timeline[now]=int(timeline[now])+1
-	p.hit_stop.disconnect(note)
 	check(absi(timeline.startup-12)<=1 and absi(timeline.active-6)<=1 and absi(timeline.recovery-18)<=1,"Start-up, active and recovery time can be tuned in the Inspector (frames: %s)" % str(timeline))
-	check(is_equal_approx(taken(foe),2.5) and foe.position.x-from>90.0 and is_equal_approx(freeze[0],.12),"...and damage, knockback and freeze time too (%.1f points, %.0f px, %.2f s)" % [taken(foe),foe.position.x-from,freeze[0]])
+	check(is_equal_approx(taken(foe),2.5) and foe.position.x-from>90.0 and is_equal_approx(freeze,.12),"...and damage, knockback and freeze time too (%.1f points, %.0f px, %.2f s)" % [taken(foe),foe.position.x-from,freeze])
 	state.cut=kept
 	await clear_enemies()
 	var last: KatanaCut=p.fsm.get_state("Cut3").cut
@@ -333,7 +333,7 @@ func memory() -> void:
 	var foe=await target("bandit",348)
 	p.fsm.get_state("Cut1").cut.freeze_time=.3
 	await tap("attack")
-	await until(func() -> bool: return Engine.time_scale<1.0,20)
+	await until(frozen,20)
 	for down: bool in [true,false]:
 		var event:=InputEventKey.new()
 		event.physical_keycode=KEY_J
@@ -342,8 +342,8 @@ func memory() -> void:
 		Input.parse_input_event(event)
 		await process_frame
 		await process_frame
-	var frozen: bool=Engine.time_scale<1.0
-	check(frozen and await until(func() -> bool: return p.fsm.state_name=="Cut2",60),"A tap inside the freeze of a hit is not lost")
+	var still: bool=frozen()
+	check(still and await until(func() -> bool: return p.fsm.state_name=="Cut2",60),"A tap inside the freeze of a hit is not lost")
 	p.fsm.get_state("Cut1").cut.freeze_time=.05
 	await clear_enemies()
 	await frames(20)
@@ -510,8 +510,8 @@ func clean_exits() -> void:
 				p.health.restore()
 				if p.fsm.state_name!="Idle": rest.append("he does not come to rest (%s)" % p.fsm.state_name)
 				if p.effects.lantern_lit: rest.append("the umbrella is still open")
-				# (A dash and a blow hold the world for a moment.)
-				if not await until(func() -> bool: return is_equal_approx(Engine.time_scale,1.0),20): rest.append("time runs at %.2f" % Engine.time_scale)
+				# (A dash holds the world for a moment, and a blow holds him.)
+				if not await until(func() -> bool: return is_equal_approx(Engine.time_scale,1.0) and not frozen(),20): rest.append("time runs at %.2f%s" % [Engine.time_scale,", he stands still" if frozen() else ""])
 				if p.locked: rest.append("he is locked")
 				# He can run and cut again.
 				var from: float=p.position.x

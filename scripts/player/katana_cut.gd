@@ -3,9 +3,13 @@ extends Resource
 ## The numbers of one attack with the katana: timing, reach, damage, footwork and freeze. Every attack has
 ## a file of its own in data/katana, so each can be tuned in the Inspector without touching code.
 @export var animation: StringName=&"attack_1"
+## The sound of the blade in the air. Pitch: 1 plays it as it is; more is higher.
 @export var sound: String="katana_1"
-## 1 plays the sound as it is; more is higher.
 @export_range(0.5,2.0) var pitch: float=1.0
+## The sound of the blade when it strikes somebody, how loud it is (dB), and its pitch.
+@export var hit_sound: String="katana_hit"
+@export_range(-30.0,6.0) var hit_volume: float=-6.0
+@export_range(0.5,2.0) var hit_pitch: float=1.0
 @export_group("Timing (seconds)")
 ## He draws back. Until this is over he can still turn round.
 @export var startup: float=0.06
@@ -45,14 +49,19 @@ extends Resource
 @export var hang_time: float=0.0
 ## The slam: drives a foe who is in the air down at this speed (px/s).
 @export var drive: float=0.0
-## The blow holds still for this long (real seconds) when the cut lands.
+## He and the foe stand still for this long (s) when the cut lands, and nobody else does (HitFreeze).
 @export var freeze_time: float=0.05
+## The camera shakes a little (px) when the launcher strikes, and when the slam comes down. Only these two do it:
+## for every other cut it is 0. (The settings of the game can turn it off.)
+@export var shake: float=0.0
 @export_group("Shockwave")
 ## Where the slam lands, the ground shakes this far to both sides (px), and whoever stands there takes this much
 ## damage and is pushed away at this speed (px/s). 0: no shockwave.
 @export var wave_reach: float=0.0
 @export var wave_damage: float=0.0
 @export var wave_push: float=0.0
+## The sound of the slam when it comes down. (It is quieter if he has brought nobody with him.)
+@export var land_sound: String=""
 @export_group("Slash effect")
 ## The crescent bends along this arc (radians, facing right: 0 is ahead, negative is up). Its size
 ## is not set here: it always fills the hitbox.

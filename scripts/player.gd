@@ -10,8 +10,9 @@ signal dashed
 signal landed(speed: float)
 ## His feet scrape the ground: a skidding turn, a hard stop, the end of a dash. Main raises dust.
 signal scuffed(direction: float,strength: float)
-## Ask Main for a hit-stop: real seconds and the time scale to hold meanwhile.
-signal hit_stop(seconds: float,scale: float)
+## A dash begins: Main lets the whole world hold its breath for so many real seconds. (A hit stops only the two
+## fighters: see freeze().)
+signal world_held(seconds: float)
 signal ki_changed(value: float,maximum: float)
 ## A Ki move was pressed without enough Ki; the HUD flashes the bar.
 signal ki_short
@@ -20,6 +21,8 @@ signal parried(at: Vector2)
 signal rang(at: Vector2)
 ## His cut and an enemy's blade met in the air.
 signal clashed(at: Vector2)
+## The launcher has struck, or the slam has come down: the camera shakes this much (KatanaCut.shake).
+signal jolted(strength: float)
 ## The Earth Breaker struck the ground here; and a breath gave back a health seal.
 signal slammed(at: Vector2)
 signal healed(at: Vector2)
@@ -88,7 +91,7 @@ signal breath_short
 @export_group("Blade")
 ## Seconds after a cut of the ground combo in which another press still goes on with it.
 @export var combo_window: float=0.4
-## Freeze (real seconds) when a cut finishes an opponent; ordinary cuts carry their own freeze_time.
+## He and his foe stand still for this long (s) when a cut finishes it; other cuts have their own freeze_time.
 @export var finishing_stop: float=0.10
 ## The Spirit bar. (In the code it still has its first name: Ki.)
 @export_group("Spirit (Ki)")
@@ -118,6 +121,7 @@ var omamori: Omamori:
 @onready var effects=$Effects
 ## How blows feel: recoil, crossed blades and wounds, with all their numbers.
 @onready var feel=$CombatFeel
+@onready var hit_freeze: HitFreeze=$HitFreeze
 @onready var camera: Camera2D=$Camera2D
 
 var facing: int=1
@@ -127,6 +131,8 @@ var jump_buffer: float=0.0
 var leaping: bool=false
 ## What he pressed a moment too early, and where he aimed with it (see wants() and take()).
 var presses:=PressMemory.new()
+## The frame in which he last listened to the buttons (listen()).
+var _heard: int=-1
 ## The wall he has just let go of (-1 left, 1 right) and the seconds left to kick off it.
 var wall_side: float=0.0
 var wall_coyote: float=0.0
@@ -399,6 +405,7 @@ func make_cut_hit(cut: KatanaCut) -> HitData:
 	hit.drive=cut.drive
 	hit.recoil=cut.recoil
 	hit.kind="cut"
+	hit.cut=cut
 	hit.freeze=cut.freeze_time
 	hit.mark_angle=cut.mark_angle
 	hit.mark_length=cut.mark_length
@@ -427,9 +434,46 @@ func is_invulnerable() -> bool:
 	return invulnerable_left>0
 
 func on_hit(hit: HitData) -> void:
+	# Whoever struck him with his own blade stands still with him.
+	freeze(feel.hurt_stop,[self,hit.source])
 	feel.prick(hit)
 
+# --- The stop on a hit ------------------------------------------------------------------------
+## The moves that send something on its way (a blade, a wave, a shock through the ground, a secret art).
+const SENDING: Array[String]=["Throw","WindBlade","FallingCut","GroundSlam","Art"]
+
+## These stand still for so many seconds, and nobody else does (HitFreeze). It can be turned off in the settings.
+## Among them may be somebody whom nothing can stop: a wall, a bell, or nobody at all.
+func freeze(seconds: float,who: Array) -> void:
+	if not Progress.settings.freeze: return
+	for fighter: Variant in who:
+		var stop:=HitFreeze.of(fighter)
+		if stop!=null: stop.hold(seconds)
+
+## Something that has left his hand has struck this foe. He stands still with it only while he is still in such a
+## move: nothing that lands far away may stop him on the run.
+func _freeze_far_off(foe: Node,seconds: float) -> void:
+	var stop:=HitFreeze.of(foe)
+	if stop!=null and Progress.settings.freeze: stop.hold(seconds,true)
+	if fsm.state_name in SENDING and not hit_freeze.holding: freeze(seconds,[self])
+
 # --- Frame -----------------------------------------------------------------------------------
+## What he presses is remembered until a move can answer it. Once in every frame, also while a hit holds him still
+## (then HitFreeze calls it, and no time passes): so no press is lost. True if he wants to slip through a ledge.
+func listen(delta: float) -> bool:
+	if _heard==Engine.get_physics_frames() or (locked and not health.dead): return false
+	_heard=Engine.get_physics_frames()
+	if not fsm.current.keeps("jump"): jump_buffer=maxf(0.0,jump_buffer-delta)
+	var dropping: bool=pressed("jump") and _on_a_ledge()
+	if pressed("jump") and not dropping:
+		jump_buffer=jump_buffer_time
+		presses.jump_pressed()
+	presses.grow_older(delta,aim_y(),fsm.current)
+	# (Two buttons in the same frame: the one that stands first here comes first.)
+	for action: String in ["dash","parry","skill","dash_slash","whirlwind","art","heavy","attack"]:
+		if pressed(action): presses.add(action,aim_y(),dash_buffer_time if action=="dash" else action_buffer_time,aim_grace)
+	return dropping
+
 func _physics_process(delta: float) -> void:
 	action_block=maxf(0.0,action_block-delta)
 	dash_cooldown_left=maxf(0.0,dash_cooldown_left-delta)
@@ -451,15 +495,7 @@ func _physics_process(delta: float) -> void:
 		coyote=maxf(0.0,coyote-delta)
 		peak_y=minf(peak_y,position.y)
 	wall_coyote=maxf(0.0,wall_coyote-delta)
-	if not fsm.current.keeps("jump"): jump_buffer=maxf(0.0,jump_buffer-delta)
-	var dropping: bool=pressed("jump") and _on_a_ledge()
-	if pressed("jump") and not dropping:
-		jump_buffer=jump_buffer_time
-		presses.jump_pressed()
-	presses.grow_older(delta,aim_y(),fsm.current)
-	# (Two buttons in the same frame: the one that stands first here comes first.)
-	for action: String in ["dash","parry","skill","dash_slash","whirlwind","art","heavy","attack"]:
-		if pressed(action): presses.add(action,aim_y(),dash_buffer_time if action=="dash" else action_buffer_time,aim_grace)
+	var dropping: bool=listen(delta)
 	var room=get_parent()
 	surface_grip=room.surface_grip(position) if is_on_floor() and room.has_method("surface_grip") else 1.0
 	wind=room.wind_at(position+Vector2(0,-20)) if room.has_method("wind_at") else 0.0
@@ -578,6 +614,7 @@ func winding_up() -> bool:
 
 func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
 	var at: Vector2=katana.contact(hurtbox_area)
+	var target: Node=hurtbox_area.get_parent()
 	if result in [HitData.Result.HIT,HitData.Result.BLOCKED]: cut_landed=true
 	if result==HitData.Result.HIT:
 		# (A Whirlwind strikes to both sides of him.)
@@ -585,30 +622,31 @@ func _on_katana_landed(hurtbox_area: Area2D,hit: HitData,result: int) -> void:
 		effects.impact(at,side,hit.mark_angle,hit.mark_length)
 		# Each of the five old omamori adds a little Ki to every cut that lands, and the Deep Well more.
 		# A bell or a lantern has no Ki to give, and no ink to spill.
-		if not hurtbox_area.get_parent().is_in_group("road_traps"):
+		if not target.is_in_group("road_traps"):
 			# (A skill is paid with Spirit, and gives none back.)
 			if hit.kind!="skill": add_ki(ki_per_hit+Progress.charms()+omamori.ki_per_cut)
 			feel.bleed(at,hit.mark_angle,side)
 			hang_left=0.0 if is_on_floor() else hit.hang
 		# The blow that finishes an opponent holds a moment longer.
-		var target=hurtbox_area.get_parent()
-		var finishing: bool=target!=null and target.get("health")!=null and target.health.dead
-		if hit.freeze>0: hit_stop.emit(maxf(hit.freeze,finishing_stop) if finishing else hit.freeze,.05)
+		var finishing: bool=target.get("health")!=null and target.health.dead
+		if hit.freeze>0.0: freeze(maxf(hit.freeze,finishing_stop) if finishing else hit.freeze,[self,target])
 		feel.recoil(hit.recoil)
-		Sound.play("katana_hit",-6)
+		feel.sound_the_hit(hit)
+		# (The slam shakes the ground when it comes down: falling_cut.gd.)
+		if hit.cut!=null and hit.cut.shake>0.0 and hit.drive<=0.0: jolted.emit(hit.cut.shake)
 		hit_confirmed.emit()
-	elif result==HitData.Result.BLOCKED: feel.ring(at)
+	elif result==HitData.Result.BLOCKED: feel.ring(at,target)
 
-## Something that has left his hand has landed: a kunai, or what a secret art has left in the world.
-func on_skill_hit(_area: Area2D) -> void:
-	hit_stop.emit(.04,.08)
+## Something that has left his hand has landed: a kunai, a shockwave, or what a secret art has left in the world.
+func on_skill_hit(area: Area2D,hit: HitData) -> void:
+	_freeze_far_off(area.get_parent(),hit.freeze if hit.freeze>0.0 else feel.far_stop)
 	hit_confirmed.emit()
 
 ## The wave of a Wind Blade has landed: it leaves the mark of a cut.
-func on_wave_hit(_area: Area2D,at: Vector2,hit: HitData) -> void:
+func on_wave_hit(area: Area2D,at: Vector2,hit: HitData) -> void:
 	effects.impact(at,int(hit.direction.x),hit.mark_angle,hit.mark_length)
 	feel.bleed(at,hit.mark_angle,int(hit.direction.x))
-	hit_stop.emit(hit.freeze,.05)
+	_freeze_far_off(area.get_parent(),hit.freeze)
 	Sound.play("katana_hit",-9,1.15)
 	hit_confirmed.emit()
 
@@ -629,6 +667,7 @@ func _on_died() -> void:
 func cancel_actions(clear_visuals: bool=false) -> void:
 	# Interrupts whatever the ronin is doing (conversations, room changes, boss intros), so a
 	# frozen ronin stands or falls instead of running or swinging in place.
+	if is_instance_valid(hit_freeze): hit_freeze.release()
 	if is_instance_valid(katana): katana.deactivate()
 	presses.clear()
 	hang_left=0.0
@@ -641,6 +680,7 @@ func cancel_actions(clear_visuals: bool=false) -> void:
 
 func reset_motion() -> void:
 	# Fresh movement resources on arrival in a room; Ki and health are kept.
+	hit_freeze.release()
 	katana.deactivate()
 	velocity=Vector2.ZERO
 	dash_cooldown_left=0.0
@@ -678,6 +718,7 @@ func reset_player_state(at: Variant=null) -> void:
 		var room=get_parent()
 		position=room.safe_spawn(at) if room!=null and room.has_method("safe_spawn") else at
 	safe_position=position
+	hit_freeze.release()
 	health.restore()
 	refill_breaths()
 	ki=0.0

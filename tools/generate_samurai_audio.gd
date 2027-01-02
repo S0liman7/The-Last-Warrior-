@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 func generate() -> void:
 	var sounds: Dictionary={
-		"katana_1":.17,"katana_2":.18,"katana_3":.24,"katana_hit":.2,"iaido_charge":.55,"ki_ready":.4,
+		"katana_1":.17,"katana_2":.18,"katana_3":.24,"katana_hit":.2,"launch_hit":.36,"slam_hit":.62,"iaido_charge":.55,"ki_ready":.4,
 		"iaido":.42,"parry":.7,"parry_whiff":.13,"parry_stun":.35,"wall_jump":.2,"wall_slide":.32,
 		"ronin_death":1.0,"spirit_slash":.5,"ki_empty":.14,
 		# His blade on a raised guard or a wall.
@@ -60,6 +60,22 @@ func _write(id: String,duration: float) -> void:
 				var thump: float=sin(TAU*95*t)*exp(-t*22)*.55
 				var ring: float=(sin(TAU*1520*t)+sin(TAU*2410*t)*.7+sin(TAU*3690*t)*.4)*exp(-t*28)*.22
 				value=crack+thump+ring
+			"launch_hit":
+				# The launcher: the crack of the blade from below, then steel and wind that go up with the foe.
+				low=lerpf(low,noise,lerpf(.12,.62,f))
+				band=low-high_prev
+				high_prev=lerpf(high_prev,low,.1)
+				var knock: float=noise*exp(-t*85)*.6+sin(TAU*120*t)*exp(-t*20)*.5
+				var up: float=(sin(TAU*(560*t+1900*t*t))+sin(TAU*(905*t+3070*t*t))*.6)*exp(-t*8)*.2
+				value=knock+up+band*1.1*sin(sqrt(f)*PI)
+			"slam_hit":
+				# The slam comes down: a drum that drops deep, the crack of stone, a dull note of steel, and
+				# earth that settles.
+				low=lerpf(low,noise,.07)
+				var drop: float=sin(TAU*(44*t+3.4*(1.0-exp(-t*24))))*exp(-t*6.5)*.95
+				var stone: float=noise*exp(-t*48)*.6
+				var steel: float=(sin(TAU*720*t)+sin(TAU*1130*t)*.6)*exp(-t*18)*.14
+				value=(drop+stone+steel+low*exp(-t*5.5)*1.3)*.84
 			"iaido_charge":
 				# The blade eased back into its scabbard: a rising hum with a soft rattle.
 				var hum: float=sin(TAU*(140+160*f)*t)*.25+sin(TAU*(280+320*f)*t)*.1

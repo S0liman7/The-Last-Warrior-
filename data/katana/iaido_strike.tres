@@ -6,6 +6,8 @@
 script = ExtResource("1")
 animation = &"heavy_attack"
 sound = "iaido"
+hit_volume = -4.0
+hit_pitch = 0.84
 startup = 0.22
 active = 0.13
 recovery = 0.28

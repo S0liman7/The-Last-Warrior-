@@ -15,7 +15,7 @@ func _ready() -> void:
 	if get_parent().has_signal("tremor"): get_parent().tremor.emit(5.0)
 	if fx()!=null: fx().dust(ronin.position,0,10,1.6)
 	Sound.play("kiai",-2)
-	if held>0 and is_instance_valid(ronin): ronin.hit_stop.emit(.05,.06)
+	if held>0 and is_instance_valid(ronin): ronin.freeze(.05,[ronin])
 
 func _physics_process(delta: float) -> void:
 	age+=delta

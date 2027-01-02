@@ -200,7 +200,8 @@ func immortal(kind: String,x: float) -> Node:
 func stuck(body: Node) -> bool:
 	return body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(0,-.1)) and body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(4,0)) and body.test_move(body.global_transform.translated(Vector2(0,-2)),Vector2(-4,0))
 
-func frozen() -> bool: return Engine.time_scale<1.0
+## Whether a hit holds him still now, or somebody else.
+func frozen(who: Node=p) -> bool: return who.process_mode==Node.PROCESS_MODE_DISABLED
 
 # --- Devices --------------------------------------------------------------------------------------
 ## A real key, or a button of a controller, as the system reports it.

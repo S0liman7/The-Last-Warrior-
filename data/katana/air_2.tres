@@ -7,6 +7,7 @@ script = ExtResource("1")
 animation = &"rising_cut"
 sound = "katana_2"
 pitch = 1.05
+hit_pitch = 1.1
 startup = 0.04
 active = 0.1
 recovery = 0.14

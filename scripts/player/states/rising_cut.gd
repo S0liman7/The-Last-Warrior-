@@ -5,9 +5,9 @@ extends "res://scripts/player/states/ground_cut.gd"
 ## Upward speed of the leap, from the ground and in the air (px/s).
 @export var ground_lift: float=628.0
 @export var air_lift: float=430.0
-## He rises if attack is still down when the freeze of the cut that landed is over (so he leaves the ground in
-## the same moment as the foe), or, if the cut meets nobody, this long after it began (s). If the launcher had to
-## wait for the end of another cut, it is enough that the button was down for this long.
+## He rises if he holds the button for this long (s). The freeze of a cut that has landed counts as well: he leaves
+## the ground in the same moment as the foe. If the launcher had to wait for the end of another cut, he may have
+## let go by now.
 @export var hold_time: float=0.15
 ## The push forward of the cut in the air (px/s and seconds).
 @export var air_push: float=150.0
@@ -21,15 +21,12 @@ var in_the_air: bool=false
 var risen: bool=false
 var settled: bool=false
 var _just_risen: bool=false
-## The physics frame in which the blade struck somebody; -1 before that.
-var _struck_at: int=-1
 
 func begin(previous: String) -> void:
 	in_the_air=not player.is_on_floor()
 	risen=false
 	settled=in_the_air
 	_just_risen=false
-	_struck_at=-1
 	super(previous)
 
 func strip() -> StringName: return cut.animation if in_the_air or risen else standing_strip
@@ -60,19 +57,16 @@ func move(delta: float) -> void:
 ## Does he still hold the button? Then he goes up with the foe.
 func _settle_it() -> void:
 	var p=player
-	if p.feel.recoil_left>0.0:
+	var press: PressMemory.Press=p.presses.answered.get("attack")
+	if press==null or p.feel.recoil_left>0.0:
 		# A guard has thrown him back: there is nobody to rise with.
 		settled=true
 		return
-	var too_early: bool=elapsed<hold_time
-	if p.cut_landed:
-		# (The freeze is counted in frames: the clock of the cut stands still in it.)
-		if _struck_at<0: _struck_at=Engine.get_physics_frames()
-		too_early=Engine.get_physics_frames()-_struck_at<ceili(cut.freeze_time*Engine.physics_ticks_per_second)
-	if too_early: return
+	# (The clock of the cut stands still in the freeze, that of his finger does not.)
+	var long_enough: bool=press.held>=hold_time
+	if elapsed<hold_time and not (p.cut_landed and (long_enough or press.released)): return
 	settled=true
-	var press: PressMemory.Press=p.presses.answered.get("attack")
-	if press!=null and (not press.released or press.held>=hold_time): _rise(ground_lift)
+	if long_enough or not press.released: _rise(ground_lift)
 
 func _rise(lift: float) -> void:
 	var p=player

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/components/hurtbox.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/components/strike_area.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/components/tumble.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/components/hit_freeze.gd" id="5"]
 [sub_resource type="RectangleShape2D" id="Body"]
 size = Vector2(36,64)
 [sub_resource type="RectangleShape2D" id="Hurt"]
@@ -33,3 +34,5 @@ script = ExtResource("4")
 slam_topples = false
 through_ledges = true
 bounce = 90.0
+[node name="HitFreeze" type="Node" parent="."]
+script = ExtResource("5")

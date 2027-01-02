@@ -54,8 +54,8 @@ func gets_up(foe: Node,struck: Array[int]) -> float:
 	while foe.tumble.on_the_ground() and seconds<2.0:
 		if strike(foe,"Cut1")==HitData.Result.HIT: struck[0]+=1
 		await physics_frame
-		# (A freeze stretches the frames, not the time.)
-		seconds+=Engine.time_scale/60.0
+		# (While a hit holds it, its clock stands still.)
+		if not frozen(foe): seconds+=1.0/60.0
 	return seconds
 
 ## A guardian in his arena who does nothing of his own accord, and the ronin at arm's length in front of him.
@@ -400,8 +400,40 @@ func running_through() -> void:
 			await until(func() -> bool: return p.dash_available(),90)
 		if runs!=3 or b.shouts!=1 or the_shout()==null: wrong.append("%s shouts %d times after %d runs (at %s)" % [id,b.shouts,runs,str(at)])
 	check(wrong.is_empty(),"Whoever runs through a guardian three times in a few seconds is shouted off%s" % ("" if wrong.is_empty() else ": "+"; ".join(wrong)))
+	# Right behind a cut it is safe, and the blade finds nothing. It has felt him all the same, once for each dash.
+	var b=await face("kagemaru")
+	b.health.configure(400)
+	hold_still(b)
+	var counted: Array[float]=[]
+	for safe: float in [0.0,10.0]:
+		b.provocations.clear()
+		b.health.immune_left=safe
+		var had: float=taken(b)
+		p.health.immune_left=100.0
+		p.facing=1 if b.position.x>p.position.x else -1
+		p.position.x=b.position.x-p.facing*(b.profile.body_size.x*.5+26.0)
+		await until(func() -> bool: return p.dash_available(),90)
+		await tap("dash")
+		await until(func() -> bool: return p.fsm.state_name!="Dash",40)
+		await frames(2)
+		counted.append(b.provocations.reduce(func(sum: float,one: Vector2) -> float: return sum+one.y,0.0))
+		counted.append(taken(b)-had)
+	b.health.immune_left=0.0
+	check(counted==[1.0,1.0,1.0,0.0],"A dash through it counts once, also when his blade finds it safe %s" % [counted])
+	# High over its head he is not in its way.
+	b.provocations.clear()
+	p.facing=1 if b.position.x>p.position.x else -1
+	var side: int=p.facing
+	p.position=Vector2(b.position.x-side*60.0,b.position.y-b.profile.body_size.y-14.0)
+	p.velocity=Vector2.ZERO
+	p.air_dashes=1
+	p.dash_cooldown_left=0.0
+	await tap("dash")
+	await until(func() -> bool: return p.fsm.state_name=="Dash",6)
+	await until(func() -> bool: return p.fsm.state_name!="Dash",40)
+	check((p.position.x-b.position.x)*side>0.0 and b.provocations.is_empty(),"A dash over its head does not")
 	# The same with the skill.
-	var b=await face("yukiko")
+	b=await face("yukiko")
 	b.health.configure(400)
 	hold_still(b)
 	var cuts: int=0
@@ -534,7 +566,7 @@ func no_endless_combo() -> void:
 			_chain_step(b,tick)
 			await physics_frame
 			if b.state=="staggered":
-				helpless+=1.0/60.0*Engine.time_scale
+				if not frozen(b): helpless+=1.0/60.0
 				longest=maxf(longest,helpless)
 			else: helpless=0.0
 			if b.state=="attack" and was!="attack": blows+=1

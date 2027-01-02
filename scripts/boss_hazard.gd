@@ -40,6 +40,10 @@ func is_dangerous() -> bool:
 ## The box in which it strikes now; empty while it can do nothing to anybody.
 func danger_box() -> Rect2: return collider.global_transform*collider.shape.get_rect() if is_dangerous() else Rect2()
 
+## Whoever has prepared it. While a hit holds him still, what is only marked so far waits with him (see boss_attack.gd).
+func owner_of_it() -> Node: return spec.get("source")
+func waits() -> bool: return age<warning_seconds and HitFreeze.stops(owner_of_it())
+
 func cancel() -> void:
 	cancelled=true
 	collision_layer=0
@@ -48,7 +52,7 @@ func cancel() -> void:
 	queue_free()
 
 func _physics_process(delta: float) -> void:
-	if cancelled: return
+	if cancelled or waits(): return
 	age+=delta
 	if is_dangerous():
 		if kind=="surge":

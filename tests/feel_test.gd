@@ -1,8 +1,8 @@
 extends SceneTree
 ## Game feel: the Old Ronin stretches into jumps, dashes and cuts, squashes on landing (deeper from
 ## higher) and when struck, pinches as he turns, kicks up dust as he runs, and settles back to his
-## exact pixels; the camera leans into a cut that lands; guardians and enemies squash under blows,
-## crouch into their warnings and stretch into attacks, pinch as they turn and breathe at rest.
+## exact pixels; the camera stays still under his cuts and shakes only for the launcher and the slam;
+## guardians and enemies squash under blows, crouch into their warnings and stretch into attacks, pinch as they turn and breathe at rest.
 ## Test mode: nothing of the player's is written.
 var game
 var progress
@@ -95,19 +95,25 @@ func run() -> void:
 	await frames(2)
 	check(v.scale.y<.95,"A blow squashes him (%.2f tall)" % v.scale.y)
 	p.health.restore()
-	# The camera leans into a cut that lands.
+	# The camera stays still when a cut lands. Only the launcher and the slam shake it.
 	await settle()
 	progress.settings.shake=true
 	game.kick=Vector2.ZERO
-	game._on_hit_confirmed()
-	check(game.kick.x>3.0,"A cut that lands pushes the camera toward it")
-	await frames(30)
-	check(game.kick.length()<.5,"...and the camera settles back")
-	progress.settings.shake=false
-	game.kick=Vector2.ZERO
+	game.shake=0.0
 	game._on_hit_confirmed()
 	await frames(2)
-	check(p.camera.offset==Vector2.ZERO,"With screen shake off the camera never moves")
+	check(game.kick==Vector2.ZERO and game.shake==0.0 and p.camera.offset==Vector2.ZERO,"A cut that lands leaves the camera still")
+	p.jolted.emit(4.0)
+	var jolt: float=game.shake
+	await frames(40)
+	check(jolt==4.0 and game.shake<.5,"The launcher shakes it a little (%.1f), and it settles" % jolt)
+	progress.settings.shake=false
+	var moved: float=0.0
+	p.jolted.emit(6.0)
+	for i in 12:
+		await frames(1)
+		moved=maxf(moved,p.camera.offset.length())
+	check(moved==0.0,"With camera shake off the camera never moves")
 	# Enemies and guardians.
 	progress.flags.erase("kagemaru_defeated")
 	await game.load_room("kagemaru_arena",Vector2(530,600))

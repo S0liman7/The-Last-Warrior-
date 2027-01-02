@@ -566,7 +566,7 @@ func broken_off() -> void:
 			p.health.immune_left=1000
 			if not await until(func() -> bool: return p.is_on_floor() and p.fsm.state_name=="Idle",150): rest.append("he does not come down")
 			if p.air_cuts_left()!=3 or p.spare_combo or p.locked: rest.append("no new air combo")
-			if not is_equal_approx(Engine.time_scale,1.0): rest.append("time runs at %.2f" % Engine.time_scale)
+			if not is_equal_approx(Engine.time_scale,1.0) or frozen(): rest.append("time runs at %.2f%s" % [Engine.time_scale,", he stands still" if frozen() else ""])
 			if not rest.is_empty(): wrong.append("%s: %s" % [moment,", ".join(rest)])
 			# The foe is free again and comes down as well.
 			if is_instance_valid(foe) and way in ["struck","in a conversation"] and not await until(func() -> bool: return foe.is_on_floor(),90): wrong.append("%s: the foe stays up there" % moment)

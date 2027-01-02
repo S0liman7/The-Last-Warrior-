@@ -17,5 +17,5 @@ extends KatanaCut
 ## Whirlwind: light foes this close (px) are drawn in, this fast (px/s).
 @export var pull_reach: float=0.0
 @export var pull: float=0.0
-## Whirlwind: the last turn holds still for this long (real seconds), the others for `freeze_time`.
+## Whirlwind: the freeze of the last turn (s); that of the others is `freeze_time`.
 @export var last_freeze: float=0.0

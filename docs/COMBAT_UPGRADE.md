@@ -2,7 +2,7 @@
 
 The goal is **one combo that goes from the ground into the air and back down**: hit the enemy on the ground, launch it and rise with it, keep hitting in the air, use a skill, then slam down.
 
-It is built in six stages on the Git branch `combat-upgrade`. Each stage is played by hand before the next one begins. The branch `main` stays as it is until the whole upgrade is accepted.
+It was built in six stages on the Git branch `combat-upgrade`, and together they are version 2.9. Each stage was played by hand before the next one began. The branch `main` stays as it is until the whole upgrade is accepted.
 
 | Stage | What | State |
 | --- | --- | --- |
@@ -10,8 +10,8 @@ It is built in six stages on the Git branch `combat-upgrade`. Each stage is play
 | 2 | State machine, attack data and the ground combo | done |
 | 3 | Launcher, air combo and slam, tried on the dummy | done |
 | 4 | The Spirit bar and the three skills | done |
-| 5 | Normal enemies, then bosses | built, to be tried by hand |
-| 6 | Hit feel, sounds and controllers | |
+| 5 | Normal enemies, then bosses | done |
+| 6 | Hit feel, sounds and controllers | built, to be tried by hand |
 
 ## Stage 1: the test room
 
@@ -324,14 +324,95 @@ Nobody dies in this room: everybody keeps one point of health, and key 2 makes t
 8. Run through him again and again with Shift (Circle) after each combo. After a few times he draws breath: *Get away from it!* (Only on the paths Ronin and Master: Esc, *Settings*.)
 9. Esc, *Leave the test room*, *Continue*. Launch what you meet on the road, and then a guardian at the end of his road.
 
-**Not yet:** the freeze still stops the whole game, launcher and slam have no sounds of their own, and there is no setting for the camera shake (stage 6).
-
 **The files**
 
 - Created: `scripts/components/tumble.gd` (the whole flight: up, down, lying, getting up; one for everybody), `scripts/launch_mark.gd` (the arrows), `tests/launch_test.gd`, `tests/lab_foes_test.gd`.
 - Edited, the enemies: `scripts/enemy_tactical.gd`, `samurai_enemy.gd`, `champion.gd`, `samurai_enemy_visual.gd`, `pixel_figure.gd` (the poses), `scenes/enemy_tactical.tscn`.
 - Edited, the guardians: `scripts/bosses/samurai_boss.gd`, `scripts/boss_profile.gd`, nine files in `bosses/`, those guardians that move by rules of their own, and the figures in `scripts/bosses/`.
 - Edited, the rest: `scripts/components/` (`hit_data.gd`, `hurtbox.gd`, `health.gd`), `scripts/player/states/dash.gd`, `dash_slash.gd` and `whirlwind.gd`, `scripts/room.gd`, `scripts/boss_hazard.gd`, `projectile.gd`, `scripts/lab/`, `ui/interface.gd`, `ui/health_frame.gd`.
+
+## Stage 6: hit feel, sounds and controllers
+
+**What is different when you play**
+
+- **A blow stops only the two who fight.** Until now a cut that landed slowed the whole game down. Now the ronin and the foe he has struck stand still for 0.05 seconds (0.1 for the launcher, the slam and the last cut of a combo). Everything else goes on: the other enemies, arrows, leaves, sparks.
+- **No press is lost in that time.** The game reads the buttons while he stands still, and the move comes out as soon as he is free.
+- **The launcher and the slam have sounds of their own:** rising steel with wind in it, and a deep drum with breaking stone. All other cuts sound like the blade, a little higher or lower from one cut to the next.
+- **The camera shakes a little for the launcher and the slam,** and for no other cut. *Camera shake* on the page *Settings* turns every shake off.
+- **Sparks fly the way the blade went:** forwards with a cut, up with the launcher, down with the slam. The foe flashes white, and the white crescent stands in the air as long as the two stand still.
+- **Menus, moves and the page for the buttons** go by the actions of the Input Map, whatever numbers a controller gives its buttons.
+- Running, jumping and dashing are exactly as they were.
+
+![A cut, the launcher and the slam, from the moment of the blow on](combat-upgrade/6-hits.png)
+
+**Who stands still, and for how long**
+
+| What happens | Who | Seconds | The number in the Inspector |
+| --- | --- | ---: | --- |
+| cuts 1 and 2, air cuts 1 and 2, the three skills | he and the foe | 0.05 | *Freeze Time* in `data/katana/*.tres` |
+| cut 3, air cut 3, the launcher, the slam as both strike the ground | he and the foe | 0.10 | the same |
+| the last turn of the Whirlwind | he and the foe | 0.10 | *Last Freeze* in `data/katana/whirlwind.tres` |
+| the Iaido Strike | he and the foe | 0.08 | *Freeze Time* in `data/katana/iaido_strike.tres` |
+| any cut that kills | he and the foe | 0.10 | *Finishing Stop* on `Player` |
+| a raised guard, a wall | he, and the one who guards | 0.04 | *Ring Stop* on `CombatFeel` |
+| crossed blades | both | 0.10 | *Clash Stop* on `CombatFeel` |
+| an arrow cut out of the air | he | 0.03 | *Arrow Stop* on `CombatFeel` |
+| a perfect parry | he and the attacker | 0.18 | *Stop* on `StateMachine/Parry` |
+| a wound | he, and the attacker if it was his own blade | 0.20 | *Hurt Stop* on `CombatFeel` |
+| a kunai or a secret art that strikes | the foe; he too while he is still in that move | 0.05 | *Far Stop* on `CombatFeel` |
+
+`Player`, `CombatFeel` and `StateMachine` are in the scene `player.tscn`. The node that does it is `HitFreeze` (`scripts/components/hit_freeze.gd`); the ronin, every enemy and every guardian has one. It switches its owner off and on again. His clocks stand still with him, also the moment in which he cannot be struck again, so both of them go on exactly where they were. (Whatever has left his hand flies on while the foe stands still. Then the foe's moment runs on as well.) Whoever is set down in another room or begins again is let go at once.
+
+*Freeze on blows* on the page *Settings* turns all of this off.
+
+**The dash is the one exception.** It still holds the world for the first two frames (*Dash Freeze* on `Player`, 0.034 s), as it always has. Without that a dash would feel different, and it must not.
+
+**What shakes the camera.** Of his own moves the launcher (4 px) and the slam (6 px, or 3 if it brings nobody down): *Shake* in the two files of `data/katana/`. What strikes *him* or the ground still shakes it as before: a wound, the blows of the heaviest guardians, the first and the last moment of a duel.
+
+**The sounds.** Each file in `data/katana/` says what a landing blow sounds like: *Hit Sound*, *Hit Volume*, *Hit Pitch*, and for the slam *Land Sound*. The two new sounds are made by `tools/generate_samurai_audio.gd`, like all the others.
+
+**The sparks:** node `PlayerEffects` in `player.tscn`, group *Hit Sparks*.
+
+**Controllers**
+
+| | PS4 controller | PS2 controller on a USB adapter |
+| --- | --- | --- |
+| To begin | plug it in and play | the game asks for one button after the other, once (*Map your controller*). The light *Analog* must be on |
+| To change a button | Esc, *Controls*: choose a line, press the button | the same |
+| To ask again | *Controls*, *Map your controller* | the same |
+
+Adapters number their buttons differently. So the game never asks for a number: the answers of *Map your controller* become the names of the buttons, and every move and every menu asks for an action of the Input Map (`attack`, `jump`, `wind_blade` ...). Only `scripts/controls.gd`, which fills the Input Map, and `scripts/build_verifier.gd`, which checks it, know any numbers.
+
+| Move | Keyboard | Controller |
+| --- | --- | --- |
+| move, aim up or down | A, D, W, S | left stick or the cross |
+| jump, dash | Space, Shift | Cross, Circle |
+| attack | J | Square |
+| launcher, slam | W + J, S + J in the air | up + Square, down + Square in the air |
+| Iaido Strike, parry | K held, L | Triangle held, R1 |
+| Wind Blade, Dash Slash, Whirlwind | U, I, O | L1, L2, R2 |
+| secret art | P | R3 (press the right stick) |
+
+**As hard as before.** A bot that parries and dodges as a person would won 141 of 208 fights (140 in stage 5). The bot that plays three cuts and a dash through the guardian again and again won 19 of 126 (34 in stage 5). For that a guardian now notices every dash that goes right through it. In stage 5 it noticed only those whose blade struck, and a quick dash behind the third cut would have slipped through now.
+
+**To try by hand** (about ten minutes; the PS4 button stands behind the key)
+
+1. F5, *Combat Test Room*. Press J (Square) three times at the dummy. Beside *State* the panel says how long the last stop was: *freeze 0.05 s*, and *0.10 s* for the third cut.
+2. Press **4** (slow motion) and do it again. He and the dummy stand still, the dummy is white, and the sparks fly on.
+3. W + J held (up + Square), then S + J (down + Square) in the air: each has its own sound, and the camera shakes a little. J never shakes it.
+4. Press **5** for a bandit and **7** so that he fights. Parry him with L (R1), and let him strike you once: only the two of you stand still.
+5. **The whole way, with an empty bar** (key 3): J, J, J, then W + J held, then J, J, J, then O, then J, J, J, then S + J. On the controller: Square three times, up + Square held, Square three times, R2, Square three times, down + Square. The panel says *17 hits, 1530%* and *Lost presses: none*.
+6. Esc, *Settings*: turn *Camera shake* off and do step 3 again. Then turn *Freeze on blows* off and do step 1 again. Turn both on again.
+7. Esc, *Controls*: put the Whirlwind on another button, try it, and put it back.
+8. With your PS2 controller: Esc, *Controls*, *Map your controller*, answer all the questions, then step 5.
+9. Esc, *Leave the test room*, *Continue*. Fight three or four enemies at once: those you do not strike keep coming while you cut.
+
+**The files**
+
+- Created: `scripts/components/hit_freeze.gd`, `audio/launch_hit.wav`, `audio/slam_hit.wav`, `tests/hit_freeze_test.gd`.
+- Edited, the freeze: `scripts/player.gd`, `scripts/main.gd`, `scripts/player/combat_feel.gd`, `scripts/player/states/` (`dash.gd`, `parry.gd`, `rising_cut.gd`, `falling_cut.gd`), `scripts/components/` (`hit_data.gd`, `hitbox.gd`, `health.gd`), `scripts/earth_wave.gd`, `scripts/kunai.gd`, `scripts/arts/`, the marks on the ground that wait for their owner (`scripts/boss_hazard.gd`, `scripts/bosses/boss_attack.gd` and `night_attack.gd`, `scripts/enemy_spore.gd`), `scenes/player.tscn`, `scenes/enemy_tactical.tscn`, `scenes/bosses/samurai_boss.tscn`.
+- Edited, sounds, sparks and shake: `scripts/player/katana_cut.gd`, `data/katana/`, `scripts/player_effects.gd`, `scripts/sound.gd`, `tools/generate_samurai_audio.gd`, `ui/screen_tint.gd`.
+- Edited, the rest: `ui/interface.gd` (menus and settings), `scripts/lab/lab_panel.gd`, `scripts/bosses/samurai_boss.gd` (see *As hard as before*).
 
 ## How combat works before the upgrade (version 2.8)
 
@@ -352,7 +433,7 @@ Nobody dies in this room: everybody keeps one point of health, and key 2 makes t
 | 3 | the same, and `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/earth_wave.gd`, `scripts/lab/` |
 | 4 | `scripts/player/states/`, `scripts/wind_wave.gd`, `scripts/skills.gd`, `scripts/controls.gd`, `project.godot`, the pages and the HUD in `ui/`, two stones in `scripts/world/ronin_rooms.gd` |
 | 5 | `scripts/components/tumble.gd`, `scripts/enemy_tactical.gd`, `scripts/samurai_enemy.gd`, `scripts/champion.gd`, `scripts/bosses/samurai_boss.gd` and bosses with rules of their own, `scripts/lab/` |
-| 6 | `scripts/main.gd` (freeze and shake), `scripts/player_effects.gd`, `scripts/player/blade_art.gd`, `scripts/sound.gd`, `ui/` (settings) |
+| 6 | `scripts/components/hit_freeze.gd`, `scripts/player.gd`, `scripts/player/combat_feel.gd`, `scripts/player/katana_cut.gd`, `data/katana/`, `scripts/main.gd` (shake), `scripts/player_effects.gd`, `scripts/sound.gd`, `ui/` |
 
 Running, jumping and dashing stay as they are. `tests/same_moves_test.gd` measures them against version 2.8 after each stage.
 

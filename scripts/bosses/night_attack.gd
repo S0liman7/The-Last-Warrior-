@@ -52,7 +52,7 @@ func _box_center() -> Vector2:
 	return Vector2(0,-dimensions.y*.5) if kind in STANDS else Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
-	if cancelled: return
+	if cancelled or waits(): return
 	age+=delta
 	spin+=delta*14.0
 	if source!=null and not is_instance_valid(source) or is_instance_valid(source) and source.health.dead:

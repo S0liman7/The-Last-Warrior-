@@ -40,7 +40,7 @@ func enter(_previous: String,_data: Dictionary) -> void:
 		elapsed=-tick
 		p.invulnerable_left+=tick
 		p.velocity=Vector2.ZERO
-		p.hit_stop.emit(p.dash_freeze,.05)
+		p.world_held.emit(p.dash_freeze)
 
 func physics_update(_delta: float) -> void:
 	var p=player

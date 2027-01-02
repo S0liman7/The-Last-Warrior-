@@ -12,6 +12,8 @@ var core: float=170.0
 var stagger: float=40.0
 var knockback: float=280.0
 var launch: float=260.0
+## Whoever it strikes stands still for this long (s).
+var freeze: float=0.1
 var reach: float=170.0
 var height: float=62.0
 ## Seconds the front takes to run its reach, and how long the broken earth stays up after it.
@@ -86,7 +88,8 @@ func _strike() -> void:
 		hit.knockback=knockback
 		hit.launch=launch
 		hit.stagger=stagger
-		if area.take_hit(hit)==HitData.Result.HIT and is_instance_valid(source) and source.has_method("on_skill_hit"): source.on_skill_hit(area)
+		hit.freeze=freeze
+		if area.take_hit(hit)==HitData.Result.HIT and is_instance_valid(source) and source.has_method("on_skill_hit"): source.on_skill_hit(area,hit)
 
 func _draw() -> void:
 	# Slabs of the ground tip up one after another as the front passes, then sink again. They take a

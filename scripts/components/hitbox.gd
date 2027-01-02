@@ -45,6 +45,10 @@ func deactivate() -> void:
 	# from the query below; the collider only shows the area in the editor's debug view.
 	if is_instance_valid(collider): collider.set_deferred("disabled",true)
 
+## Those it has struck in this swing.
+func victims() -> Array:
+	return struck.filter(is_instance_id_valid).map(func(id: int) -> Node: return instance_from_id(id).get_parent())
+
 ## The part of the world it covers now.
 func box() -> Rect2:
 	return Rect2(global_position-shape.size*.5,shape.size)

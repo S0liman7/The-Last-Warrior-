@@ -1,15 +1,16 @@
 extends Node
 ## What a blow feels like in his hands and on his body: his own cut pushes him back a little; a guard
 ## or a wall throws the blade back, and him with it; a cut that meets an enemy's blade throws both men
-## back; and a blow that reaches him stops the world. Every number of it is here, on the node
-## Player > CombatFeel. What it all looks like is drawn by PlayerEffects.
+## back; and a blow that reaches him goes through and through him. Every number of it is here, on the node
+## Player > CombatFeel. Whoever takes part in a blow stands still for a moment, and nobody else (Player.freeze).
+## What it all looks like is drawn by PlayerEffects.
 @export_group("Recoil")
 ## His own cut pushes him back for this long (s), at the speed the cut asks for (KatanaCut.recoil).
 ## Meanwhile no key moves him; then he has the speed of his legs again, so a run goes straight on.
 @export var recoil_time: float=0.065
 ## A raised guard or a wall throws the blade back, and him with it (px/s).
 @export var bounce_speed: float=300.0
-## Freeze (real seconds) when the blade rings on a guard or a wall.
+## Freeze (s) when the blade rings on a guard or a wall.
 @export var ring_stop: float=0.04
 ## Every push is multiplied by this: 0 takes the recoil away.
 @export var recoil_share: float=1.0
@@ -23,15 +24,18 @@ extends Node
 ## When his last cut has thrown the foe away, he goes after it, at most this far in one step (px).
 @export var longest_step: float=48.0
 @export_group("Crossed blades")
-## His cut and an enemy's blade meet at the same moment: the world stops for this long (real
-## seconds), nobody is hurt, and he has a moment of safety. A perfect parry gives more of everything.
+## His cut and an enemy's blade meet at the same moment: both stand still for this long (s), nobody is hurt,
+## and he has a moment of safety. A perfect parry gives more of everything.
 @export var clash_stop: float=0.10
 @export var clash_safety: float=0.30
 @export var ki_per_clash: float=8.0
-## Freeze when he cuts an arrow out of the air.
+## Freeze (s) when he cuts an arrow out of the air.
 @export var arrow_stop: float=0.03
+@export_group("From afar")
+## Freeze of a foe (s) that is struck by something that has left his hand: a kunai, or a secret art.
+@export var far_stop: float=0.05
 @export_group("Wounds")
-## When he is struck the world stops for this long (real seconds). How long he is safe afterwards is
+## When he is struck, he and whoever did it stand still for this long (s). How long he is safe afterwards is
 ## set on his Health node (invulnerability).
 @export var hurt_stop: float=0.20
 ## The ink that bursts out of him: how many drops, and how fast (px/s).
@@ -66,11 +70,11 @@ func _edge_behind(distance: float) -> bool:
 func _ray(from: Vector2,to: Vector2) -> Dictionary:
 	return p.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from,to,1))
 
-## Steel on steel, or on stone: sparks, a short freeze, and he bounces off.
-func ring(at: Vector2) -> void:
+## Steel on steel, or on stone: sparks, a short freeze, and he bounces off. `foe`: whoever raised his guard.
+func ring(at: Vector2,foe: Node=null) -> void:
 	p.effects.clang(at,p.facing)
 	Sound.play("blade_ring",-8)
-	if ring_stop>0.0: p.hit_stop.emit(ring_stop,.05)
+	p.freeze(ring_stop,[p,foe])
 	# Nothing stops a slam on its way down, nor a Whirlwind.
 	if not p.fsm.current.stands_firm(): recoil(bounce_speed)
 	if p.is_on_floor() and recoil_left>0.0: p.scuffed.emit(-p.facing,.5)
@@ -84,6 +88,13 @@ func strike_wall(reach: float) -> bool:
 	if wall.is_empty() or wall.position.x<=0.0 or wall.position.x>=p.get_parent().room_size.x: return false
 	ring(wall.position)
 	return true
+
+# --- Sound ----------------------------------------------------------------------------------------
+## The blade has struck somebody. Every cut says what that sounds like (KatanaCut.hit_sound), and no two blows
+## sound quite the same.
+func sound_the_hit(hit: HitData) -> void:
+	if hit.cut==null: Sound.play("katana_hit",-6)
+	else: Sound.play(hit.cut.hit_sound,hit.cut.hit_volume,hit.cut.hit_pitch*randf_range(.97,1.03))
 
 # --- Footwork -------------------------------------------------------------------------------------
 ## How far he can still go before he stands at arm's length of the nearest foe in front of him (px), as
@@ -136,6 +147,7 @@ func meets(hit: HitData) -> bool:
 
 func _clash(blade: DeliveryStrike) -> void:
 	var at: Vector2=p.katana.contact(blade)
+	var foe: Node=blade.get_parent()
 	blade.turned=true
 	p.katana.deactivate()
 	p.cut_landed=true
@@ -144,29 +156,28 @@ func _clash(blade: DeliveryStrike) -> void:
 	recoil(bounce_speed)
 	p.effects.clash(at)
 	Sound.play("clash",-3)
-	p.hit_stop.emit(clash_stop,.03)
+	p.freeze(clash_stop,[p,foe])
 	if p.is_on_floor(): p.scuffed.emit(-p.facing,.7)
 	p.clashed.emit(at)
-	var foe: Node=blade.get_parent()
 	if foe.has_method("on_clash"): foe.on_clash(p)
 
 func _cut_down(arrow: Node2D) -> void:
 	p.cut_landed=true
 	p.effects.clang(arrow.global_position,p.facing)
 	Sound.play("arrow_cut",-6)
-	if arrow_stop>0.0: p.hit_stop.emit(arrow_stop,.05)
+	p.freeze(arrow_stop,[p])
 	arrow.cut_down()
 
 # --- Wounds ---------------------------------------------------------------------------------------
-## What every blow that reaches him does, the last one too: the world stops, ink bursts out of him to
-## the `side` it drives him to, and his ears ring.
+## What every blow that reaches him does, the last one too: he stands still, ink bursts out of him to the
+## `side` it drives him to, and his ears ring.
 func wound(side: float) -> void:
 	var at: Vector2=p.global_position+Vector2(0,-28)
 	p.effects.wound(at,side)
 	spill(at,Vector2(side,-.45),wound_drops,wound_speed)
 	Sound.play("wound",-2,1.0,true)
 	Sound.dull(dull_time,dull_pitch)
-	p.hit_stop.emit(hurt_stop,.02)
+	p.freeze(hurt_stop,[p])
 
 ## The ink of a cut that landed, thrown the way the blade went (degrees, facing right) to this `side`.
 func bleed(at: Vector2,slant: float,side: int) -> void:

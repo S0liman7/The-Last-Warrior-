@@ -28,11 +28,11 @@ func _ready() -> void:
 	hitbox.activate(Vector2.ZERO,Vector2(28,12),hit)
 	hitbox.landed.connect(_on_landed)
 
-func _on_landed(area: Area2D,_hit: HitData,result: int) -> void:
+func _on_landed(area: Area2D,hit: HitData,result: int) -> void:
 	# An enemy that cannot be struck right now lets it pass.
 	if result==HitData.Result.IGNORED: return
 	if result==HitData.Result.HIT:
-		if is_instance_valid(source) and source.has_method("on_skill_hit"): source.on_skill_hit(area)
+		if is_instance_valid(source) and source.has_method("on_skill_hit"): source.on_skill_hit(area,hit)
 	else: Sound.play("guard_block",-12,1.2)
 	_sparks()
 	hitbox.deactivate()

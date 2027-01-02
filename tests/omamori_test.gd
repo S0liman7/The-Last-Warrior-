@@ -253,7 +253,7 @@ func safe_frames() -> int:
 	await open_to_blows()
 	p.health.damage(1,Vector2.RIGHT)
 	await frames(2)
-	await until(func() -> bool: return Engine.time_scale>=1.0,40)
+	await until(func() -> bool: return not frozen(),40)
 	var safe: int=0
 	while p.health.immune_left>0 and safe<200:
 		safe+=1
