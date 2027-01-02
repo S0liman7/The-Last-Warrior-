@@ -78,6 +78,7 @@ func run() -> void:
 	await updraft_checks()
 	await fire_checks()
 	await ambush_checks()
+	await cut_checks()
 	release_all()
 	print("TRAPS: ",checks," checks, ",errors," failures")
 	DirAccess.remove_absolute(QA_SAVE)
@@ -118,6 +119,22 @@ func log_checks() -> void:
 	var straw=room.spawn_enemy("bandit",Vector2(1000,640))
 	await until(func() -> bool: return straw.health.current<straw.health.maximum,200)
 	check(straw.health.current==straw.health.maximum-trap.FOE_DAMAGE,"Foes are struck by it too")
+
+## A trap has no blade that could meet his: what strikes him in the middle of a cut wounds him. (Its strike() is
+## something it does. Once it was taken for a blade, and the game stopped there.)
+func cut_checks() -> void:
+	for kind: String in ["log","jet","icicle","wisp"]:
+		for front: bool in [true,false]:
+			var trap=await field(kind,Vector2(1700,400))
+			on("attack")
+			await frames(2)
+			off("attack")
+			var cutting: bool=await until(func() -> bool: return p.katana.active,30)
+			var before: int=p.health.current
+			trap.strike(Rect2(p.position-Vector2(20,40),Vector2(40,40)),Vector2.LEFT if front else Vector2.RIGHT)
+			await frames(2)
+			check(cutting and p.health.current==before-1 and not p.katana.active,"A %s strikes him in the middle of a cut, %s: one seal, and the cut is over" % [kind,"from in front" if front else "from behind"])
+			await frames(30)
 
 func spring_checks() -> void:
 	var trap=await field("spring",Vector2(1000,640),{"lift":900.0},Vector2(1000,520))

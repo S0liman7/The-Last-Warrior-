@@ -16,7 +16,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `ronin_slice` | 30 / 30 (bandit duel won by input at full health) |
 | `samurai_enemy_test` | 47 / 47 (each of the ten enemy types beaten by input, with the new enemy tactics) |
 | `difficulty_test` | 92 / 92 (the three paths, foes who answer, heavy blows, the limited breath, the last stand, the shout, the view in duels) |
-| `traps_test` | 56 / 56 (the twelve moving things of the road) |
+| `traps_test` | 64 / 64 (the twelve moving things of the road) |
 | `ronin_adventure_test` | 291 / 291 |
 | `adventure_test` | 396 / 396 (thieves, letters, trials, Jizō, travel, journal, map and the black mirror) |
 | `boss_lifecycle_test` | 2,267 / 2,267 (five guardians, five mini-bosses, Kage and the ten yokai of the night parade) |
@@ -27,7 +27,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `expansion_test` | 95 / 95 |
 | `respawn_test` | 46 / 46 |
 | `identity_test` | 554 / 554 |
-| `controls_test` | 110 / 110 (new: the buttons of the three skills, older key files, and a mapping that lacks a button or is mixed up) |
+| `controls_test` | 111 / 111 (new: the buttons of the three skills, older key files, and a mapping that lacks a button or is mixed up) |
 | `feel_test` | 17 / 17 |
 | `tactics_test` | 29 / 29 |
 | `motion_test` | 58 / 58 (how moving feels, the scarf, the wind, the comfort settings) |
@@ -50,7 +50,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `launch_test` | 46 / 46 (new: who can be launched, when, and how he comes down: every enemy, the thieves and all twenty-one guardians; what keeps one trick from winning; nobody is caught for ever) |
 | `lab_foes_test` | 22 / 22 (new: every enemy, guardian and thief in the test room, still and fighting) |
 | `same_moves_test` | 22 / 22 (running, jumping and dashing as in version 2.8, frame by frame, 21 ways) |
-| **Total** | **6,151 assertions, 0 failures** |
+| **Total** | **6,160 assertions, 0 failures** |
 
 ## The ten yokai: how hard are they?
 

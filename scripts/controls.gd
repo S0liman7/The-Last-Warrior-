@@ -596,7 +596,7 @@ func load_controls() -> void:
 				if mapping is String and mapping.begins_with(guid+","):
 					mappings[guid]=mapping
 					Input.add_joy_mapping(mapping,true)
-					var list=config.get_value("asked",guid,null)
+					var list=config.get_value("asked",guid,[]) if config.has_section_key("asked",guid) else null
 					if list is Array: asked[guid]=list
 	elif FileAccess.file_exists(legacy_path):
 		_load_legacy()

@@ -1205,6 +1205,8 @@ One combo from the ground into the air and back down, built in six stages. The p
 - The attacks and phases of the guardians are the same.
 - **Lord Kurogane** has 78 points of health instead of 90. Three cuts have been worth 3.5 points instead of 4 since stage 2, and his fight is the longest of all: it takes as many combos as in version 2.8 again.
 - The sign in the Moonlit Clearing says what the gold bar is for.
+- **A crash on the road is gone.** When a swinging log (or a jet of fire, an icicle or a will-o'-the-wisp) struck him from in front in the middle of a plain cut, the game looked for the blade of the trap, found a function instead and stopped with a script error. This has been so since version 2.5 (`meets()` in `scripts/player/combat_feel.gd`).
+- **A harmless error at the start is gone,** too: a file with a controller mapping from before the skills had buttons made the engine complain once (`load_controls()` in `scripts/controls.gd`).
 - **The Windows key** only takes the one key with it that is pressed together with it (Win+Shift+S must not make him dash). Before, no button worked as long as the game believed that it was down, not even one of the controller, and Windows sometimes keeps its release to itself.
 
 **How hard are the guardians now?** For whoever fights fairly, as hard as before: the bot that parries and dodges won 136 of 208 fights in stage 4 and wins 140 now. The blind one, which knows only three cuts and a dash through the guardian, won 68 of 126 and wins 34.

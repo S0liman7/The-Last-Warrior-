@@ -128,8 +128,9 @@ func cross(blades: Array) -> void:
 ## A blow reaches him from in front while his own cut is out: the two blades meet instead.
 func meets(hit: HitData) -> bool:
 	if not p.katana.active or p.katana.hit.kind!="cut" or hit.direction.x*p.facing>0.3 or not is_instance_valid(hit.source): return false
+	# (A trap has no blade: its strike() is something it does.)
 	var blade=hit.source.get("strike")
-	if blade==null or not blade.crossable(): return false
+	if not blade is DeliveryStrike or not blade.crossable(): return false
 	_clash(blade)
 	return true
 
