@@ -43,7 +43,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `rhythm_test` | 267 / 267 (strings, openings and parries of all twenty-one guardians) |
 | `night_parade_test` | 132 / 132 (the night gates, the ten secret arts by real input, their button, their page and what is saved) |
 | `detail_test` | 149 / 149 (the painted pictures, the plants, prints and animals, the marks of a fight, the painted blows, the scroll with its records, and the painted title and endings) |
-| `lab_test` | 68 / 68 (the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
+| `lab_test` | 69 / 69 (the combat test room, its dummy, its boxes and its panel, and that it never touches the saved journey) |
 | `ground_combo_test` | 64 / 64 (the three cuts, their numbers and their reach, no lost press in any rhythm on both devices, a dash out of every attack, a clean way out of every state) |
 | `air_combo_test` | 48 / 48 (the launcher, the air combo and the slam, the whole way up and back down in every rhythm on both devices, corners and ceilings, and that nobody stays in the air for ever) |
 | `skill_combo_test` | 68 / 68 (the Spirit bar and its prices, the three skills on the ground and in the air, one more air combo and never a second, the whole way with each skill in every rhythm on both devices, crowds, corners and drops, and that nobody stays in the air for ever) |
@@ -51,7 +51,7 @@ Command: `tools/check.ps1 -Godot <Godot_v4.7.2-stable_win64_console.exe>`. It im
 | `hit_freeze_test` | 53 / 53 (a blow stops only the two who fight, and for how long; no press is lost in that time; the sounds, the sparks and the camera; menus by the actions of the Input Map) |
 | `lab_foes_test` | 22 / 22 (every enemy, guardian and thief in the test room, still and fighting) |
 | `same_moves_test` | 22 / 22 (running, jumping and dashing as in version 2.8, frame by frame, 21 ways) |
-| **Total** | **6,215 assertions, 0 failures** |
+| **Total** | **6,216 assertions, 0 failures** |
 
 ## The ten yokai: how hard are they?
 

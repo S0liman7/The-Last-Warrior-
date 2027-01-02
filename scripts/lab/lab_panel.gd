@@ -46,6 +46,11 @@ func _bar(share: float,colour: Color) -> void:
 	draw_rect(Rect2(EDGE,_y,(WIDE-EDGE*2.0)*clampf(share,0.0,1.0),9),colour)
 	_y+=9.0
 
+## How long his last stop was. With "Freeze on blows" off there is none.
+func stop_words(stop: HitFreeze) -> String:
+	if not Progress.settings.freeze: return "freeze off"
+	return "freeze %.2f s" % stop.length if stop.length>0.0 else ""
+
 func _draw() -> void:
 	var p=lab.game.player
 	if not is_instance_valid(p) or p.fsm==null or p.fsm.current==null: return
@@ -56,7 +61,7 @@ func _draw() -> void:
 	_text(EDGE,_y,"%d FPS" % Engine.get_frames_per_second(),DIM,13,HORIZONTAL_ALIGNMENT_RIGHT)
 	_y+=8.0
 	_row("State",p.fsm.state_name)
-	if p.hit_freeze.length>0.0: _text(EDGE,_y,"freeze %.2f s" % p.hit_freeze.length,GOLD if p.hit_freeze.holding else DIM,13,HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(EDGE,_y,stop_words(p.hit_freeze),GOLD if p.hit_freeze.holding else DIM,13,HORIZONTAL_ALIGNMENT_RIGHT)
 	_row("Move",CombatLab.move_name(p),BoxView.PARTS[p.fsm.current.part()])
 	_parts(p.fsm.current)
 	_row("Spirit","%d / %d" % [p.ki,p.max_ki],SPIRIT)

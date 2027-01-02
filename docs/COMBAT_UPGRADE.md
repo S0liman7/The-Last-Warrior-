@@ -400,11 +400,11 @@ Adapters number their buttons differently. So the game never asks for a number: 
 1. F5, *Combat Test Room*. Press J (Square) three times at the dummy. Beside *State* the panel says how long the last stop was: *freeze 0.05 s*, and *0.10 s* for the third cut.
 2. Press **4** (slow motion) and do it again. He and the dummy stand still, the dummy is white, and the sparks fly on.
 3. W + J held (up + Square), then S + J (down + Square) in the air: each has its own sound, and the camera shakes a little. J never shakes it.
-4. Press **5** for a bandit and **7** so that he fights. Parry him with L (R1), and let him strike you once: only the two of you stand still.
-5. **The whole way, with an empty bar** (key 3): J, J, J, then W + J held, then J, J, J, then O, then J, J, J, then S + J. On the controller: Square three times, up + Square held, Square three times, R2, Square three times, down + Square. The panel says *17 hits, 1530%* and *Lost presses: none*.
-6. Esc, *Settings*: turn *Camera shake* off and do step 3 again. Then turn *Freeze on blows* off and do step 1 again. Turn both on again.
+4. **The whole way, with an empty bar** (key 3 empties it): J, J, J, then W + J held, then J, J, J, then O, then J, J, J, then S + J. On the controller: Square three times, up + Square held, Square three times, R2, Square three times, down + Square. The panel says *17 hits, 1530%* and *Lost presses: none*.
+5. Press **5** for a bandit and **7** so that he fights. Parry him with L (R1), and let him strike you once: only the two of you stand still. Then **7** again, and he is quiet.
+6. Esc, *Settings*: turn *Camera shake* off and do step 3 again. Then turn *Freeze on blows* off and do step 1 again: the panel says *freeze off*, and nobody stands still. Turn both on again.
 7. Esc, *Controls*: put the Whirlwind on another button, try it, and put it back.
-8. With your PS2 controller: Esc, *Controls*, *Map your controller*, answer all the questions, then step 5.
+8. With your PS2 controller: Esc, *Controls*, *Map your controller*, answer all the questions, then step 4.
 9. Esc, *Leave the test room*, *Continue*. Fight three or four enemies at once: those you do not strike keep coming while you cut.
 
 **The files**

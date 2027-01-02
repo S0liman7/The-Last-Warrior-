@@ -201,6 +201,11 @@ func _the_whole_way() -> void:
 	check(lab.combo==17 and is_equal_approx(lab.combo_share,15.3) and lab.last_blow=="Slam","From an empty bar to the slam: %d hits, %d%%" % [lab.combo,roundi(lab.combo_share*100.0)])
 	check(lab.moves.slice(-12)==WHOLE_WAY and lab.lost==0,"The list shows the whole way, and no press was lost: %s" % " › ".join(lab.moves.slice(-12)))
 	check(spare[0] and p.ki==38.0,"The Whirlwind gave three more cuts, and %d Spirit are left" % p.ki)
+	var stop: String=lab.panel.stop_words(p.hit_freeze)
+	progress.settings.freeze=false
+	var off: String=lab.panel.stop_words(p.hit_freeze)
+	progress.settings.freeze=true
+	check(stop=="freeze 0.10 s" and off=="freeze off","Beside State the panel says how long the slam held them (%s), or that it is turned off (%s)" % [stop,off])
 	await frames(90)
 	# The other two are named and measured as well.
 	for skill: Array in [["skill","Wind Blade",1.5],["dash_slash","Dash Slash",2.0]]:
